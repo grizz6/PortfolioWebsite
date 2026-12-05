@@ -12,7 +12,6 @@ const projects = await Promise.all(
       cover: entry.data.poster ? (await getImage({ src: entry.data.poster, width: 1200, format: "webp" })).src : undefined,
     })),
 );
-const tilt = [-2.2, 1.6, -1.1, 2];
 const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).pathname.replace(/\/$/, "");
 ---
 
@@ -34,7 +33,7 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
       projects.map(({ data: p, cover }, i) => {
         const href = p.live ?? p.repo;
         return (
-          <li class="card-in" data-card style={`--tilt:${tilt[i % tilt.length]}deg`}>
+          <li class="card-in" data-card>
             <article class="card">
               <div class="frame">
                 <div class="bar" aria-hidden="true">
@@ -149,20 +148,22 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
   .all {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding-bottom: 0.15em;
-    font: italic 400 clamp(1.15rem, 1.7vw, 1.45rem) / 1.2 var(--serif);
+    gap: 0.5rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid #c9c4b7;
+    font: 500 0.75rem/1 var(--sans);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
     text-decoration: none;
-    background: linear-gradient(var(--ink), var(--ink)) left bottom / 100% 1px no-repeat;
-    transition: background-size 0.4s cubic-bezier(0.3, 0.7, 0.4, 1);
+    transition: border-color 0.25s;
   }
   .all:hover,
   .all:focus-visible {
-    background-size: 0% 1px;
+    border-color: var(--ink);
   }
   .all svg {
-    width: 1em;
-    height: 1em;
+    width: 1.1em;
+    height: 1.1em;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
@@ -182,36 +183,37 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
     padding: 0;
     list-style: none;
   }
-  /* staggered heights */
-  .card-in:nth-child(2) {
-    margin-top: clamp(2rem, 6vw, 5rem);
-  }
-  .card-in:nth-child(3) {
-    margin-top: clamp(0.75rem, 2vw, 1.75rem);
+  /* cards share a top edge and a height; the links always sit on the bottom line */
+  .card-in {
+    display: flex;
   }
   .card {
     position: relative;
-    padding: 0.85rem 0.85rem 1.25rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem 0.75rem 1.3rem;
+    border: 1px solid #e3dfd5;
+    border-radius: 12px;
     background: #fbfaf7;
     box-shadow:
-      0 2px 3px rgb(22 21 15 / 0.08),
-      0 18px 32px -12px rgb(22 21 15 / 0.22);
-    transform: rotate(var(--tilt));
+      0 1px 2px rgb(22 21 15 / 0.05),
+      0 14px 30px -16px rgb(22 21 15 / 0.22);
     transition:
       transform 0.35s cubic-bezier(0.3, 0.7, 0.4, 1),
       box-shadow 0.35s;
   }
   .card:hover,
   .card:focus-within {
-    transform: translateY(-6px) rotate(0deg);
+    transform: translateY(-6px);
     box-shadow:
-      0 4px 6px rgb(22 21 15 / 0.08),
-      0 28px 44px -14px rgb(22 21 15 / 0.28);
+      0 2px 4px rgb(22 21 15 / 0.06),
+      0 26px 44px -18px rgb(22 21 15 / 0.3);
   }
   .frame {
     overflow: hidden;
-    border: 1px solid #d9d4c8;
-    border-radius: 8px;
+    border: 1px solid #e0dcd2;
+    border-radius: 7px;
     background: #fff;
   }
   .bar {
@@ -249,22 +251,17 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
   }
   .note {
     position: absolute;
-    top: -0.9rem;
-    right: -0.6rem;
+    top: -0.85rem;
+    right: 1rem;
     padding: 0.35rem 0.65rem 0.3rem;
     background: var(--note);
     font-size: clamp(0.85rem, 1vw, 1rem);
     line-height: 1.1;
-    transform: rotate(5deg);
+    transform: rotate(3deg);
     box-shadow: 0 2px 3px rgb(22 21 15 / 0.12), 0 8px 14px -6px rgb(22 21 15 / 0.2);
   }
-  .card-in:nth-child(2) .note {
-    right: auto;
-    left: -0.6rem;
-    transform: rotate(-6deg);
-  }
   h3 {
-    margin: 1.1rem 0.2rem 0.3rem;
+    margin: 1.2rem 0.35rem 0.4rem;
     font: 400 clamp(1.6rem, 2.2vw, 2.1rem) / 1.05 var(--serif);
   }
   h3 a {
@@ -278,6 +275,7 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
   .card:focus-within {
     outline: 3px solid var(--ink);
     outline-offset: 4px;
+    border-radius: 12px;
   }
   h3 a:focus-visible {
     outline: none;
@@ -286,17 +284,26 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
     position: relative;
     z-index: 1;
     display: flex;
-    gap: 1rem;
-    margin-top: 0.7rem !important;
-    font-size: 0.9rem;
+    gap: 1.4rem;
+    margin-top: auto !important;
+    padding-top: 1.1rem;
   }
   .links a {
     color: var(--ink);
-    font-weight: 500;
-    text-underline-offset: 0.2em;
+    font: 500 0.72rem/1 var(--sans);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid #c9c4b7;
+    transition: border-color 0.25s;
+  }
+  .links a:hover,
+  .links a:focus-visible {
+    border-color: var(--ink);
   }
   .card p {
-    margin: 0 0.2rem;
+    margin: 0 0.35rem;
     color: var(--ink-2);
     font-size: 0.98rem;
     line-height: 1.45;
@@ -390,9 +397,6 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
       grid-template-columns: minmax(0, 1fr);
       max-width: 30rem;
       gap: 3rem;
-    }
-    .card-in:nth-child(n) {
-      margin-top: 0;
     }
   }
 </style>
