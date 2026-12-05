@@ -18,7 +18,10 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
 
 <section class="work" id="work" aria-labelledby="work-title">
   <div class="head">
-    <h2 id="work-title" data-write>Things I've built</h2>
+    <div>
+      <p class="eyebrow" data-n="01" aria-hidden="true"><span>Work</span></p>
+      <h2 class="section-title" id="work-title" data-write>Things I've built</h2>
+    </div>
     <a class="all" data-reveal href={site.github} target="_blank" rel="noopener">
       Everything else is on my GitHub
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14 L14 6 M7 6 H14 V13" /></svg>
@@ -137,7 +140,7 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
   .head {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 0.8rem 2rem;
     max-width: 82rem;
@@ -169,11 +172,6 @@ const host = (u: string) => new URL(u).host.replace(/^www\./, "") + new URL(u).p
   }
   .all:hover svg {
     translate: 2px -2px;
-  }
-  h2 {
-    margin: 0;
-    font: 400 clamp(2.6rem, 6vw, 5.5rem) / 1 var(--serif);
-    letter-spacing: -0.01em;
   }
   .cards {
     display: grid;

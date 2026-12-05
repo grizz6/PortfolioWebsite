@@ -34,7 +34,10 @@ const photos = await Promise.all(
 <section class="photos" id="photos" aria-labelledby="photos-title" data-photos>
   <div class="pin" data-pin>
     <div class="head">
-      <h2 id="photos-title" class="marker" data-write>through my lens</h2>
+      <div>
+        <p class="eyebrow" data-n="02" aria-hidden="true"><span>Photos</span></p>
+        <h2 class="section-title" id="photos-title" data-write>Through my lens</h2>
+      </div>
       <p class="meta" aria-hidden="true"><span data-now>01</span> / {String(photos.length).padStart(2, "0")}</p>
     </div>
 
@@ -110,16 +113,10 @@ const photos = await Promise.all(
   }
   .head {
     display: flex;
-    align-items: baseline;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 1rem;
     padding-inline: var(--edge);
-  }
-  h2 {
-    margin: 0;
-    font-size: clamp(2.2rem, 5vw, 4.4rem);
-    font-weight: 400;
-    line-height: 1;
   }
   .meta {
     margin: 0;
