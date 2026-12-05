@@ -57,6 +57,7 @@ const socials = [
       skills.map((s, i) => (
         <div class={`tick-row${i % 2 ? " rev" : ""}`} style={`--dur:${42 + i * 6}s`}>
           <span class="tick-label">{s.group}</span>
+          <div class="tick-window">
           <div class="tick-track">
             {[0, 1].map(() => (
               <div class="tick-set">
@@ -70,6 +71,7 @@ const socials = [
                 ))}
               </div>
             ))}
+          </div>
           </div>
         </div>
       ))
@@ -101,8 +103,9 @@ const socials = [
   .row {
     padding: clamp(3.5rem, 9vh, 6rem) var(--edge);
   }
+  /* a hairline between rows, drawn only across the content column */
   .row + .row {
-    border-top: 1px dashed #c9c4b7;
+    background: linear-gradient(#d8d3c8, #d8d3c8) top center / calc(100% - 2 * var(--edge)) 1px no-repeat;
   }
 
   /* About */
@@ -159,11 +162,11 @@ const socials = [
     display: flex;
     align-items: center;
     padding: 0.7rem 0;
-    border-top: 1px solid #d3cec2;
+    border-top: 1px solid #ddd8cd;
     overflow: hidden;
   }
   .tick-row:last-child {
-    border-bottom: 1px solid #d3cec2;
+    border-bottom: 1px solid #ddd8cd;
   }
   /* the label holds still on a solid strip; the words slide out from under a soft fade */
   .tick-label {
@@ -179,16 +182,14 @@ const socials = [
     font: 500 0.72rem/1 var(--sans);
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    background: var(--paper);
   }
-  .tick-label::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 100%;
-    width: 3rem;
-    background: linear-gradient(to right, var(--paper), transparent);
+  /* the words slide out of a soft fade instead of from under a box */
+  .tick-window {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 4rem);
+    mask-image: linear-gradient(to right, transparent, #000 4rem);
   }
   .tick-track {
     display: flex;
@@ -246,7 +247,7 @@ const socials = [
   /* Contact gets a whole screen: the heading sits where every other section's does,
      and the email waits in the middle of the page */
   .row + .contact {
-    border-top: 0;
+    background: none;
   }
   .contact {
     display: flex;
