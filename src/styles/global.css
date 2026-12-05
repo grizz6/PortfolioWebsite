@@ -13,6 +13,8 @@
   --marker: "Permanent Marker", "Permanent Marker Fallback", "Comic Sans MS", cursive;
 
   --gutter: clamp(1rem, 3vw, 2.5rem);
+  /* every section starts at the same left edge: the gutter on small screens, a centered 82rem column on wide ones */
+  --edge: max(var(--gutter), calc((100vw - 82rem) / 2));
   --shadow: drop-shadow(0 3px 2px rgb(22 21 15 / 0.14)) drop-shadow(0 10px 14px rgb(22 21 15 / 0.12));
   --shadow-up: drop-shadow(0 6px 4px rgb(22 21 15 / 0.12)) drop-shadow(0 22px 26px rgb(22 21 15 / 0.16));
 

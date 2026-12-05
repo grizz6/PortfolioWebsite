@@ -97,9 +97,7 @@ const socials = [
 
 <style>
   .row {
-    max-width: 82rem;
-    margin: 0 auto;
-    padding: clamp(3.5rem, 9vh, 6rem) var(--gutter);
+    padding: clamp(3.5rem, 9vh, 6rem) var(--edge);
   }
   .row + .row {
     border-top: 1px dashed #c9c4b7;
@@ -156,7 +154,7 @@ const socials = [
   .ticker {
     display: grid;
     gap: 0.4rem;
-    margin: 2rem calc(var(--gutter) * -1) 0;
+    margin: 2rem calc(var(--edge) * -1) 0;
   }
   .tick-row {
     position: relative;
@@ -177,8 +175,8 @@ const socials = [
     align-self: stretch;
     display: flex;
     align-items: center;
-    width: clamp(7.5rem, 13vw, 11rem);
-    padding-left: var(--gutter);
+    width: calc(var(--edge) + clamp(6rem, 10vw, 8.5rem));
+    padding-left: var(--edge);
     font-size: clamp(1.05rem, 1.6vw, 1.4rem);
     line-height: 1;
     background: var(--paper);
@@ -241,7 +239,7 @@ const socials = [
     .tick-set {
       flex-wrap: wrap;
       white-space: normal;
-      padding: 0 var(--gutter) 0 0;
+      padding: 0 var(--edge) 0 0;
     }
   }
 
