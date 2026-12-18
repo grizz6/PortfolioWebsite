@@ -22,14 +22,15 @@ export const projects = [
       circle: "background:#000;width:58vh;height:58vh;right:-10vh;top:28vh",
       kicker: "Lead project, 2026",
       caption: "Macro F1 from a linear SVM, the best of five classifiers compared on CFPB data across 11 products.",
-      desc: "Classifies consumer finance complaints by product. A daily AWS pipeline covers 19.8 million complaints, served through a FastAPI classifier, a Tableau dashboard and a React site, with 104 tests in CI.",
+      desc: "Classifies consumer finance complaints by product. A daily AWS pipeline covers 19.8 million complaints, served through a FastAPI classifier, a Tableau dashboard and a React site, all tested in CI.",
       tags: ["Python", "AWS", "FastAPI", "React", "Tableau"], tagsLabel: "Tools",
       links: [
         { label: "Live site", href: "https://complaint-radar-site.onrender.com" },
+        { label: "Dashboard", href: "https://public.tableau.com/views/ComplaintRadar_17972048001850/Theradar" },
         { label: "Code", href: "https://github.com/grizz6/complaint-radar" }
       ]
     },
-    words: ["Complaint Radar", "0.726", "Macro F1", "19.8 million", "104 tests", "FastAPI", "Tableau"]
+    words: ["Complaint Radar", "0.726", "Macro F1", "19.8 million", "11 products", "FastAPI", "Tableau"]
   },
   {
     id: "ec",
@@ -38,7 +39,7 @@ export const projects = [
     block: {
       tone: "white",
       figure: ["In progress"],
-      tags: ["Python", "SQL"], tagsLabel: "Tools"
+      tags: ["Python", "SQL", "dbt"], tagsLabel: "Tools"
     },
     poster: {
       field: "black",
@@ -46,11 +47,14 @@ export const projects = [
       figure: ["In", "progress"],
       circle: "width:44vh;height:44vh;left:44vw;top:46vh",
       kicker: "Selected work, in progress",
-      desc: "This project is in progress.",
-      tags: ["Python", "SQL"], tagsLabel: "Tools",
-      links: [{ label: "Code", href: "https://github.com/grizz6/ecommerce-analytics-platform" }]
+      desc: "An analytics engineering pipeline on the Google Analytics 4 sample store: 4,295,584 events extracted from BigQuery, loaded into Snowflake, modelled with dbt and scheduled with Airflow. The dashboards are still to come.",
+      tags: ["Python", "SQL", "BigQuery", "Snowflake", "dbt", "Airflow"], tagsLabel: "Tools",
+      links: [
+        { label: "Docs site", href: "https://grizz6.github.io/ecommerce-analytics-platform/" },
+        { label: "Code", href: "https://github.com/grizz6/ecommerce-analytics-platform" }
+      ]
     },
-    words: ["E-commerce", "Analytics", "Platform", "In progress", "Python", "SQL"]
+    words: ["E-commerce", "Analytics", "Platform", "In progress", "BigQuery", "Snowflake", "dbt"]
   },
   {
     id: "mp",
@@ -69,11 +73,14 @@ export const projects = [
       circle: "width:70vh;height:70vh;left:-16vh;bottom:-34vh",
       kicker: "Selected work",
       caption: "AUC across four models.",
-      desc: "Predicts loan default with logistic, mixed-effects, random forest and gradient boosting models, balanced with ROSE.",
+      desc: "Predicts loan default with logistic, mixed-effects, bagging and gradient boosting models. Lowering the cutoff from 0.50 to 0.35 raised their sensitivity to defaults to 0.78 to 0.82.",
       tags: ["Machine learning", "Finance"], tagsLabel: "Topics",
-      links: []
+      links: [
+        { label: "Report (PDF)", href: "files/mortgage-payback.pdf" },
+        { label: "Code", href: "https://github.com/grizz6/Academic-Project---Webster-University/tree/main/Project%203" }
+      ]
     },
-    words: ["Mortgage", "Payback", "AUC 0.84 to 0.90", "ROSE", "Random forest", "Gradient boosting"]
+    words: ["Mortgage", "Payback", "AUC 0.84 to 0.90", "Mixed effects", "Bagging", "Gradient boosting"]
   },
   {
     id: "sm",
@@ -95,7 +102,10 @@ export const projects = [
       figs: [["2,000", "customers"], ["3", "segments"], ["0.92", "test AUC"]],
       desc: "Segmented 2,000 catalog customers into 3 groups with k-means and hierarchical clustering, then predicted buyers with logistic regression at a test AUC of 0.92.",
       tags: ["Clustering", "Classification"], tagsLabel: "Topics",
-      links: []
+      links: [
+        { label: "Report (PDF)", href: "files/software-mailing.pdf" },
+        { label: "Code", href: "https://github.com/grizz6/Academic-Project---Webster-University/tree/main/Project%202" }
+      ]
     },
     words: ["Software Mailing", "2,000 customers", "3 segments", "k-means", "AUC 0.92"]
   },
@@ -115,10 +125,10 @@ export const projects = [
       figure: ["49%"],
       circle: "width:96vh;height:96vh;left:24vw;top:-48vh",
       kicker: "Selected work",
-      figs: [["99,492", "emergency calls"], ["49%", "were EMS"], ["3 to 5 PM", "EMS peak"]],
-      desc: "Explored emergency calls with pandas and seaborn.",
+      figs: [["99,492", "emergency calls"], ["49%", "were EMS"], ["3 to 5 PM", "busiest hours"]],
+      desc: "Explored emergency calls in Montgomery County, Pennsylvania, from December 2015 to August 2016 with pandas and seaborn.",
       tags: ["Python", "pandas"], tagsLabel: "Tools",
-      links: [{ label: "Code", href: "https://github.com/grizz6/Python-mini-projects" }]
+      links: [{ label: "Code", href: "https://github.com/grizz6/Python-mini-projects/tree/main/911%20Call%20data" }]
     },
     words: ["911 Calls", "99,492", "EMS 49%", "3 to 5 PM", "pandas", "seaborn"]
   }
