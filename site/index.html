@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grishma Gajurel</title>
+<meta name="description" content="Grishma Gajurel, a software engineer working in data and machine learning. Selected work, experience, and a way to get in touch.">
+<link rel="canonical" href="https://www.grishmagajurel.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.grishmagajurel.com/">
+<meta property="og:title" content="Grishma Gajurel">
+<meta property="og:description" content="Software engineer working in data and machine learning.">
+<meta property="og:image" content="https://www.grishmagajurel.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e4002b">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter-tight-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/poster.css">
+<link rel="stylesheet" href="css/stations.css">
+<link rel="stylesheet" href="css/projects.css">
+<link rel="stylesheet" href="css/chrome.css">
+<link rel="stylesheet" href="css/responsive.css">
+<script>
+  // posters are hidden until the script places them; if the script never starts (a very old
+  // browser, or a failed load), fall back to the posters stacked one under another
+  document.documentElement.classList.add("js");
+  setTimeout(function () { if (!window.__posterReady) document.documentElement.classList.remove("js"); }, 8000);
+</script>
+<script nomodule>document.documentElement.classList.remove("js");</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+
+<main id="stage">
+
+  <header class="st f-white" id="s-hero" data-label="Name" data-field="white" data-detail="the counter of the a" aria-label="Introduction">
+    <i class="circle hero-c" aria-hidden="true"></i>
+    <div class="grid">
+      <div class="hero-intro">
+        <p class="role">Software engineer working in data and machine learning.</p>
+        <p class="small">I build data products end to end, from the pipeline and the model to the API and the page people actually use.</p>
+      </div>
+      <div class="hero-name fitbox">
+        <h1 class="disp fit" data-fit>Grishm<i class="bl"></i><span class="tg" data-kind="counter">a</span><br><span class="ind">Gajurel</span></h1>
+      </div>
+    </div>
+    <div class="vbar" aria-hidden="true"><span>Open to software engineering, data science and analytics roles</span></div>
+    <p class="sr-only">Open to software engineering, data science and analytics roles.</p>
+  </header>
+
+  <section class="st f-red" id="s-work" data-label="Work" data-field="red" data-detail="the counter of the o" aria-labelledby="t-work">
+    <div class="grid">
+      <div class="w-head fitbox"><h2 class="disp fit" id="t-work" data-fit>W<i class="bl"></i><span class="tg" data-kind="counter">o</span>rk</h2></div>
+      <p class="w-note"></p>
+
+    </div>
+  </section>
+
+  <section class="st f-black" id="s-exp" data-label="Experience" data-field="black" data-detail="the red circle of 2026" aria-labelledby="t-exp">
+    <div class="grid">
+      <div class="x-head fitbox"><h2 class="disp fit" id="t-exp" data-fit>Experience</h2></div>
+      <p class="x-side">Where I have worked and studied.</p>
+      <div class="tl"></div>
+    </div>
+  </section>
+
+  <section class="st f-white" id="s-about" data-label="About" data-field="white" data-detail="the counter of the b" aria-labelledby="t-about">
+    <div class="grid">
+      <div class="a-head fitbox"><h2 class="disp fit" id="t-about" data-fit>A<i class="bl"></i><span class="tg" data-kind="counter">b</span>out</h2></div>
+      <p class="a-text">Off screen I hike, run, lift at the gym, take photos and listen to a lot of music.</p>
+    </div>
+  </section>
+
+  <section class="st f-red" id="s-contact" data-label="Contact" data-field="red" data-detail="the @" aria-labelledby="t-co">
+    <i class="circle c-circ" aria-hidden="true"></i>
+    <h2 class="c-head" id="t-co">Let&rsquo;s work together</h2>
+    <p class="c-say">Open to software engineering, data science and analytics roles. Click the address to copy it.</p>
+    <button class="mail" id="mail" type="button" aria-label="Copy the email address gajurel.grizma@gmail.com"><span class="ln l1 fit" aria-hidden="true">gajurel.grizma</span><span class="ln l2 fit" aria-hidden="true"><i class="bl"></i><span class="tg" data-kind="counter">@</span>gmail.com</span></button>
+    <div class="c-bar">
+      <button class="btn solid" type="button" id="copyBtn">Copy email</button>
+      <a class="btn" href="mailto:gajurel.grizma@gmail.com">Email me</a>
+      <a class="btn" href="https://www.linkedin.com/in/grishmagajurel" target="_blank" rel="noopener">LinkedIn <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      <a class="btn" href="https://github.com/grizz6" target="_blank" rel="noopener">GitHub <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+      <span class="sp"></span>
+      <p id="copyState" role="status" aria-live="polite"></p>
+      <p>&copy; 2026 Grishma Gajurel</p>
+      <button class="btn" type="button" data-go="0">Back to the name</button>
+    </div>
+  </section>
+
+  <!-- the project posters are built from data/projects.js -->
+
+</main>
+
+<canvas id="tun" aria-hidden="true"></canvas>
+
+<div class="chrome" id="chrome">
+  <nav class="nav" aria-label="Primary">
+    <button class="brand" type="button" data-go="0">Grishma Gajurel</button>
+    <div class="links2">
+      <button type="button" data-go="1">Work</button>
+      <button type="button" data-go="3">About</button>
+      <button type="button" data-go="4">Contact</button>
+    </div>
+  </nav>
+  <div class="dots" id="dots" role="group" aria-label="Stops"></div>
+  <p class="cue" id="cue" aria-hidden="true"></p>
+</div>
+<p class="sr-only" id="live" aria-live="polite"></p>
+
+</body>
+</html>

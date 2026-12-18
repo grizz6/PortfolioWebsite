@@ -1,4 +1,4 @@
-# Builds the Astro site and publishes it to GitHub Pages on every push to main.
+# Publishes the static site in site/ to GitHub Pages on every push to main. There is no build step.
 name: Deploy to GitHub Pages
 
 on:
@@ -17,36 +17,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out
-        uses: actions/checkout@v5
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install
-        run: npm ci
-        env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-      - name: Check types
-        run: npm run check
-      - name: Build
-        run: npm run build
-      - name: Upload the site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check out
+        uses: actions/checkout@v5
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

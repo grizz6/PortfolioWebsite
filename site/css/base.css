@@ -1,0 +1,32 @@
+/* Inter Tight, served with the site so the letter counters are always measured on the real face */
+@font-face { font-family: "Inter Tight"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/inter-tight-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fonts/inter-tight-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-style: normal; font-weight: 900; font-display: swap; src: url("../fonts/inter-tight-latin-900-normal.woff2") format("woff2"); }
+
+:root {
+  --red: #e4002b;
+  --sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gx: clamp(28px, 2.8vw, 44px);
+  --top: 84px;
+  --bot: 68px;
+  --gap: 16px;
+  color-scheme: light;
+}
+html { background: #fff; color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; }
+body {
+  margin: 0; background: #fff; color: #000; overflow-x: clip;
+  font-family: var(--sans); font-weight: 400; font-size: 15px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+html.js, html.js body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* swipes move between posters; pinch zoom still works */
+html.js body { touch-action: pinch-zoom; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+[tabindex="-1"]:focus-visible { outline: none; }
+::selection { background: #000; color: #fff; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
