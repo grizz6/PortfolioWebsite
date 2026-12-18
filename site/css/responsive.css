@@ -73,7 +73,7 @@
   .tl .lab b { font-size: clamp(20px, 5.6vw, 30px); margin-bottom: 4px; }
   .tl .lab span { font-size: 14px; }
   .tl .lab small { font-size: 12px; }
-  .tl .ms { left: auto; right: 0; top: var(--a); bottom: auto; width: clamp(96px, 30vw, 170px); transform: translateY(-50%); }
+  .tl .ms { left: auto; right: 0; top: var(--a); bottom: auto; width: clamp(96px, 30vw, 170px); height: clamp(96px, 30vw, 170px); transform: translateY(-50%); }
   .tl .lab.ms-lab { left: auto; right: 0; top: var(--a); bottom: auto; text-align: right; transform: translateY(calc(-100% - clamp(48px, 15vw, 85px) - 10px)); max-width: 60%; }
 
   /* about */
@@ -84,7 +84,7 @@
   .ph2 { grid-area: 5 / 4 / 9 / 7; }
   .ph3 { grid-area: 9 / 1 / 13 / 4; }
   .ph4 { grid-area: 9 / 4 / 13 / 7; }
-  .ph:has(img) figcaption { font-size: 11px; }
+  .ph.has-photo figcaption { font-size: 11px; }
 
   /* contact */
   .c-circ { width: 100vw; height: 100vw; right: -42vw; top: 36vh; }
@@ -127,6 +127,19 @@
   .hero-intro .small { display: none; }
 }
 
+/* ---------- short laptop windows: a little more room for the name and the timeline ---------- */
+@media (min-aspect-ratio: 1/1) and (max-height: 760px) and (min-height: 521px) {
+  .hero-name { grid-area: 4 / 1 / 9 / 13; }
+  .hero-intro .small { max-width: 52ch; }
+  .vbar { width: 52px; padding: 14px 0; align-items: stretch; }
+  .vbar span { display: block; font-size: 12px; line-height: 1.25; white-space: normal; text-align: right; }
+  .x-head { grid-area: 1 / 1 / 3 / 13; }
+  .x-side { grid-area: 3 / 1 / 4 / 6; }
+  .tl { grid-area: 3 / 1 / 9 / 13; }
+  .tl .ms { width: clamp(120px, min(14vw, 24vh), 200px); height: clamp(120px, min(14vw, 24vh), 200px); }
+  .tl .lab.ms-lab { left: calc(var(--a) - clamp(60px, min(7vw, 12vh), 100px)); bottom: calc(100px + clamp(120px, min(14vw, 24vh), 200px)); }
+}
+
 /* ---------- short landscape screens: phones on their side ---------- */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) and (min-width: 701px) {
   :root { --top: 52px; --bot: 38px; --gap: 8px; --gx: 20px; }
@@ -159,7 +172,7 @@
   .tl .lab b { font-size: 18px; margin-bottom: 2px; }
   .tl .lab span { font-size: 12px; }
   .tl .lab small { display: none; }
-  .tl .ms { bottom: 36px; width: 92px; }
+  .tl .ms { bottom: 36px; width: 92px; height: 92px; }
   .tl .lab.ms-lab { left: calc(var(--a) - 46px); bottom: 136px; }
   .a-text { font-size: 15px; }
   .ph { padding: 6px 8px; }

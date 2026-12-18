@@ -72,10 +72,10 @@ function buildTimeline(tl) {
 // one figure per About slot; the shape underneath shows if the photo is missing or fails to load
 function photo(ph, i) {
   const img = ph && ph.file
-    ? `<img src="${esc(ph.file)}" alt="${esc(ph.alt || "")}" decoding="async" onerror="this.remove()">`
+    ? `<img src="${esc(ph.file)}" alt="${esc(ph.alt || "")}" decoding="async" onerror="this.parentNode.classList.remove('has-photo');this.remove()">`
     : "";
   const cap = ph && ph.caption ? ph.caption : "Photo";
-  return `<figure class="ph ph${i + 1}"><i aria-hidden="true"></i>${img}<figcaption>${esc(cap)}</figcaption></figure>`;
+  return `<figure class="ph ph${i + 1}${img ? " has-photo" : ""}"><i aria-hidden="true"></i>${img}<figcaption>${esc(cap)}</figcaption></figure>`;
 }
 
 export function build() {
