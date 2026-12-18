@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "line": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number"
+    },
+    "repo": {
+      "type": "string",
+      "format": "uri"
+    },
+    "live": {
+      "type": "string",
+      "format": "uri"
+    },
+    "recording": {
+      "type": "string"
+    },
+    "poster": {
+      "type": "string"
+    },
+    "note": {
+      "default": "try it",
+      "type": "string"
+    },
+    "placeholder": {
+      "default": "chart",
+      "type": "string",
+      "enum": [
+        "cite",
+        "chart",
+        "scatter"
+      ]
+    },
+    "$schema": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "line",
+    "order",
+    "repo"
+  ]
+}

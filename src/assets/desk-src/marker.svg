@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 22" width="200" height="22">
-  <!-- a slim black fineliner -->
-  <path d="M2 11 L14 8.5 L14 13.5 Z" fill="#16150F"/>
-  <rect x="13" y="7.5" width="16" height="7" rx="1.5" fill="#B9BBBE"/>
-  <rect x="28" y="5" width="168" height="12" rx="6" fill="#1A1A1C"/>
-  <rect x="34" y="7" width="150" height="1.6" rx="0.8" fill="#FFFFFF" fill-opacity=".18"/>
-  <rect x="150" y="2" width="38" height="4" rx="2" fill="#B9BBBE"/>
-</svg>
