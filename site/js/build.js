@@ -3,6 +3,7 @@
 import { projects } from "../data/projects.js";
 import { timeline } from "../data/experience.js";
 import { WORDS } from "../data/words.js";
+import { photos } from "../data/about.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lines = (arr) => arr.map(esc).join("<br>");
@@ -66,6 +67,15 @@ function buildTimeline(tl) {
   return h;
 }
 
+// one figure per About slot; the shape underneath shows if the photo is missing or fails to load
+function photo(ph, i) {
+  const img = ph && ph.file
+    ? `<img src="${esc(ph.file)}" alt="${esc(ph.alt || "")}" decoding="async" onerror="this.remove()">`
+    : "";
+  const cap = ph && ph.caption ? ph.caption : "Photo";
+  return `<figure class="ph ph${i + 1}"><i aria-hidden="true"></i>${img}<figcaption>${esc(cap)}</figcaption></figure>`;
+}
+
 export function build() {
   const grid = document.querySelector("#s-work .grid");
   grid.insertAdjacentHTML("beforeend", projects.map(block).join(""));
@@ -74,4 +84,6 @@ export function build() {
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));
   projects.forEach((p) => { WORDS["p-" + p.id] = p.words; });
   document.querySelector("#s-exp .tl").innerHTML = buildTimeline(timeline);
+  const about = document.querySelector("#s-about .grid");
+  about.insertAdjacentHTML("beforeend", [0, 1, 2, 3].map((i) => photo(photos[i], i)).join(""));
 }
