@@ -1,0 +1,34 @@
+/* Posters, the 12 by 8 grid, fitted display type and the portal ring */
+.st {
+  position: fixed; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden;
+  transform-origin: 0 0; background: var(--bg); color: var(--fg); pointer-events: none;
+}
+html.js .st { visibility: hidden; }
+html.js .st.on { visibility: visible; }
+.st.live { pointer-events: auto; }
+.f-red { --bg: var(--red); --fg: #fff; }
+.f-white { --bg: #fff; --fg: #000; }
+.f-black { --bg: #000; --fg: #fff; }
+.grid {
+  position: absolute; left: var(--gx); right: var(--gx); top: var(--top); bottom: var(--bot);
+  display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(8, 1fr); gap: var(--gap);
+}
+.disp { margin: 0; font-weight: 900; letter-spacing: -0.058em; line-height: 0.8; white-space: nowrap; }
+.fit { display: inline-block; white-space: nowrap; flex: none; }
+.fitbox { position: relative; display: flex; }
+.bl { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+.circle { position: absolute; border-radius: 50%; background: var(--red); pointer-events: none; }
+.small { font-size: 15px; line-height: 1.45; margin: 0; max-width: 38ch; }
+
+/* the clickable portal on each poster */
+.portal {
+  position: absolute; border-radius: 50%; z-index: 4; min-width: 44px; min-height: 44px;
+  transform: translate(-50%, -50%);
+}
+.portal::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0;
+  box-shadow: 0 0 0 2px var(--ring, currentColor);
+}
+.st.settled .portal::after { animation: ring 2.6s var(--ease) 0.7s infinite; }
+.portal:hover::after, .portal:focus-visible::after { animation: none; opacity: 1; transform: scale(1.35); transition: transform 0.4s var(--ease); }
+@keyframes ring { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(var(--rs, 2.8)); opacity: 0; } }

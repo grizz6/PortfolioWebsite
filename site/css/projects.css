@@ -1,0 +1,19 @@
+/* Project posters */
+.pd-c { pointer-events: none; }
+.pd .t-box { grid-area: 1 / 1 / 4 / 13; align-items: flex-start; }
+.pd .f-box { grid-area: 4 / 1 / 9 / 8; align-items: flex-end; }
+.pd .txt { grid-area: 4 / 8 / 9 / 13; display: flex; flex-direction: column; justify-content: flex-end; position: relative; z-index: 2; }
+.pd .kick { margin: 0 0 10px; font-weight: 900; font-size: 22px; letter-spacing: -0.03em; line-height: 1; }
+.pd .cap { margin: 0 0 12px; font-size: 17px; line-height: 1.35; }
+.pd .desc { margin: 0; font-size: 15px; line-height: 1.5; max-width: 44ch; }
+.pd ul { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 16px 0 0; padding: 0; font-size: 13px; }
+.pd .links { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 0 -16px; }
+.pd .links a:hover, .pd .links a:focus-visible { background: var(--fg); color: var(--bg); }
+.pd .nav2 { display: flex; gap: 8px; margin-top: 18px; }
+.pd .nav2 button { min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; box-shadow: inset 0 0 0 2px currentColor; transition: background 0.25s, color 0.25s; }
+.pd .nav2 button:hover, .pd .nav2 button:focus-visible { background: var(--fg); color: var(--bg); }
+.pd .segs { display: flex; margin: 0 0 22px; }
+.pd .segs i { width: clamp(70px, 8vh, 96px); aspect-ratio: 1; border-radius: 50%; background: #fff; margin-right: -14px; }
+.pd .segs i:last-child { background: #000; }
+.pd .figs { display: flex; gap: 26px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 13px; }
+.pd .figs b { display: block; font-weight: 900; font-size: 34px; letter-spacing: -0.04em; line-height: 1; }
