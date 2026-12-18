@@ -4,6 +4,8 @@
 //   block  what its block on the Work poster shows
 //   poster its own full-screen poster
 //   words  the words that line the tunnel on the way to its poster
+// A poster's circle is placed with CSS: `circle` on wide screens, `circleTall` on screens taller
+// than they are wide (falls back to `circle`).
 export const projects = [
   {
     id: "cr",
@@ -20,6 +22,7 @@ export const projects = [
       titleLines: ["Complaint Radar"],
       figure: ["0.726"], figureColor: "#000",
       circle: "background:#000;width:58vh;height:58vh;right:-12vh;top:-20vh",
+      circleTall: "background:#000;width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
       kicker: "Lead project, 2026",
       caption: "Macro F1 from a linear SVM, the best of five classifiers compared on CFPB data across 11 products.",
       desc: "Classifies consumer finance complaints by product. A daily AWS pipeline covers 19.8 million complaints, served through a FastAPI classifier, a Tableau dashboard and a React site, all tested in CI.",
@@ -46,6 +49,7 @@ export const projects = [
       titleLines: ["E-commerce", "Analytics Platform"],
       figure: ["In", "progress"],
       circle: "width:44vh;height:44vh;right:-10vh;top:-14vh",
+      circleTall: "width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
       kicker: "Selected work, in progress",
       desc: "An analytics engineering pipeline on the Google Analytics 4 sample store: 4,295,584 events extracted from BigQuery, loaded into Snowflake, modelled with dbt and scheduled with Airflow. The dashboards are still to come.",
       tags: ["Python", "SQL", "BigQuery", "Snowflake", "dbt", "Airflow"], tagsLabel: "Tools",
@@ -71,6 +75,7 @@ export const projects = [
       titleLines: ["Mortgage Payback", "Analysis"],
       figure: ["0.84", "to 0.90"],
       circle: "width:70vh;height:70vh;left:-16vh;bottom:-34vh",
+      circleTall: "width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
       kicker: "Selected work",
       caption: "AUC across four models.",
       desc: "Predicts loan default with logistic, mixed-effects, bagging and gradient boosting models. Lowering the cutoff from 0.50 to 0.35 raised their sensitivity to defaults to 0.78 to 0.82.",
@@ -124,6 +129,7 @@ export const projects = [
       titleLines: ["911 Calls Analysis"],
       figure: ["49%"],
       circle: "width:96vh;height:96vh;left:24vw;top:-48vh",
+      circleTall: "width:110vw;height:110vw;left:20vw;top:-52vw",
       kicker: "Selected work",
       figs: [["99,492", "emergency calls"], ["49%", "were EMS"], ["3 to 5 PM", "busiest hours"]],
       desc: "Explored emergency calls in Montgomery County, Pennsylvania, from December 2015 to August 2016 with pandas and seaborn.",

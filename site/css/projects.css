@@ -1,5 +1,6 @@
 /* Project posters */
 .pd-c { pointer-events: none; }
+.pd-c.tall { display: none; }
 .pd .t-box { grid-area: 1 / 1 / 4 / 13; align-items: flex-start; }
 .pd .f-box { grid-area: 4 / 1 / 9 / 8; align-items: flex-end; }
 .pd .txt { grid-area: 4 / 8 / 9 / 13; display: flex; flex-direction: column; justify-content: flex-end; position: relative; z-index: 2; }

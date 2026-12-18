@@ -2,7 +2,7 @@
 // similarity transform with a 10 degree twist and a circle clip), the tunnel fills the gap,
 // and poster b arrives out of the centre. Also lays the page out and keeps the chrome in step.
 import { clamp, lerp, sstep, mod, cmul, cdiv, setM } from "./util.js";
-import { root, vp, st, P } from "./state.js";
+import { root, vp, st, P, touchUI } from "./state.js";
 import { el } from "./dom.js";
 import { fitAll } from "./fit.js";
 import { portalOf, dotOf } from "./glyph.js";
@@ -174,9 +174,10 @@ export function updateNav() {
   el.navBtns.forEach((b) => { const g = +b.dataset.go; b.setAttribute("aria-current", g === stop && g !== 0 && !proj ? "true" : "false"); });
   el.cue.textContent = "";
   const l1 = document.createElement("span");
-  if (proj) l1.textContent = "Scroll back, or press Escape, to return to the work";
-  else if (stop === WORK) l1.textContent = "Click a block to open it, or scroll on through the counter of the o";
+  const move = touchUI ? "Swipe" : "Scroll";
+  if (proj) l1.textContent = touchUI ? "Swipe, or tap Back to work, to return to the work" : "Scroll back, or press Escape, to return to the work";
+  else if (stop === WORK) l1.textContent = touchUI ? "Tap a block to open it, or swipe on through the counter of the o" : "Click a block to open it, or scroll on through the counter of the o";
   else if (stop === CONTACT) l1.textContent = "Keep going and the @ opens back onto the name";
-  else l1.textContent = "Scroll to fly through " + S[stop].dataset.detail + ", next " + S[(stop + 1) % N].dataset.label;
+  else l1.textContent = move + " to fly through " + S[stop].dataset.detail + ", next " + S[(stop + 1) % N].dataset.label;
   el.cue.appendChild(l1);
 }

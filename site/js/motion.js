@@ -177,6 +177,46 @@ export function bindInput() {
     wheelTimer = setTimeout(endGesture, 160);
   }, { passive: false });
 
+  /* touch: a swipe moves along the stops like the wheel does, and snaps on release */
+  let tY = null, tX = 0, tBase = 0, tMoved = false, tT0 = 0;
+  window.addEventListener("touchstart", (e) => {
+    if (!st.ready || e.touches.length !== 1) { tY = null; return; }
+    tY = e.touches[0].clientY; tX = e.touches[0].clientX; tMoved = false; tT0 = performance.now();
+    if (st.proj || st.reduce) return;
+    if (st.tween) { st.zT = st.tween.to; st.tween = null; }
+    tBase = Math.round(st.zT);
+  }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (tY === null || e.touches.length !== 1) return;
+    const dy = tY - e.touches[0].clientY, dx = tX - e.touches[0].clientX;
+    if (!tMoved && Math.hypot(dx, dy) < 10) return;
+    tMoved = true;
+    e.preventDefault();
+    if (st.proj || st.reduce) return;
+    const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+    st.gesture = true;
+    gBase = tBase;
+    st.zT = clamp(tBase + d / (vp.H * 0.55), tBase - 1, tBase + 1);
+  }, { passive: false });
+  const touchEnd = (e) => {
+    if (tY === null) return;
+    const t = e.changedTouches && e.changedTouches[0];
+    const dy = t ? tY - t.clientY : 0, dx = t ? tX - t.clientX : 0;
+    const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+    const fast = Math.abs(d) > 30 && performance.now() - tT0 < 300;
+    tY = null;
+    if (!tMoved) return;
+    if (st.proj) {
+      if (!st.proj.tw && st.proj.u === 1 && Math.abs(d) > 40) closeProject();
+      return;
+    }
+    if (st.reduce) { if (Math.abs(d) > 40) step(d > 0 ? 1 : -1); return; }
+    if (fast) { st.gesture = false; st.zT = tBase + Math.sign(d); return; }
+    endGesture();
+  };
+  window.addEventListener("touchend", touchEnd);
+  window.addEventListener("touchcancel", touchEnd);
+
   window.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     mouse.tx = (e.clientX / vp.W) * 2 - 1;
@@ -202,7 +242,8 @@ export function bindInput() {
   });
 
   document.addEventListener("visibilitychange", () => { st.running = !document.hidden; st.clock = performance.now(); });
-  rmq.addEventListener("change", (ev) => { st.reduce = ev.matches; st.zT = Math.round(st.zT); st.zC = st.zT; st.tween = null; });
+  const onReduce = (ev) => { st.reduce = ev.matches; st.zT = Math.round(st.zT); st.zC = st.zT; st.tween = null; };
+  if (rmq.addEventListener) rmq.addEventListener("change", onReduce); else rmq.addListener(onReduce);
   let rz = 0;
   window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 120); });
 }
@@ -222,6 +263,7 @@ export async function start() {
   const h0 = hashes[location.hash];
   if (h0 !== undefined) { st.zC = st.zT = h0; }
   st.ready = true;
+  window.__posterReady = true;
   st.clock = performance.now();
   requestAnimationFrame(frame);
 }

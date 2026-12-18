@@ -4,6 +4,7 @@ import { projects } from "../data/projects.js";
 import { timeline } from "../data/experience.js";
 import { WORDS } from "../data/words.js";
 import { photos } from "../data/about.js";
+import { touchUI } from "./state.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lines = (arr) => arr.map(esc).join("<br>");
@@ -30,7 +31,8 @@ function poster(p) {
     ? `<div class="links">${q.links.map((l) => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ${ARROW}</a>`).join("")}</div>`
     : "";
   return `<article class="st pd f-${q.field}" id="p-${p.id}" data-label="${esc(p.title)}" data-field="${q.field}" aria-labelledby="pt-${p.id}">
-    ${q.circle ? `<i class="circle pd-c" style="${esc(q.circle)}" aria-hidden="true"></i>` : ""}
+    ${q.circle ? `<i class="circle pd-c${q.circleTall ? " wide" : ""}" style="${esc(q.circle)}" aria-hidden="true"></i>` : ""}
+    ${q.circleTall ? `<i class="circle pd-c tall" style="${esc(q.circleTall)}" aria-hidden="true"></i>` : ""}
     <div class="grid">
       <div class="t-box fitbox"><h2 class="disp fit" id="pt-${p.id}" data-fit tabindex="-1">${lines(q.titleLines)}</h2></div>
       <div class="f-box fitbox"><p class="disp fit"${q.figureColor ? ` style="color:${esc(q.figureColor)}"` : ""} data-fit>${lines(q.figure)}</p></div>
@@ -80,7 +82,8 @@ export function build() {
   const grid = document.querySelector("#s-work .grid");
   grid.insertAdjacentHTML("beforeend", projects.map(block).join(""));
   document.querySelector("#s-work .w-note").textContent =
-    `${COUNT[projects.length] || projects.length} selected projects. Hover a block to lift it, click it to fly in through its red circle.`;
+    `${COUNT[projects.length] || projects.length} selected projects. ` +
+    (touchUI ? "Tap a block to fly in through its red circle." : "Hover a block to lift it, click it to fly in through its red circle.");
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));
   projects.forEach((p) => { WORDS["p-" + p.id] = p.words; });
   document.querySelector("#s-exp .tl").innerHTML = buildTimeline(timeline);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grishma Gajurel</title>
 <meta name="claude:search" content="A software and data portfolio built as a Swiss International Style poster in motion, in signal red, white and black with huge tightly set Inter Tight type. You travel by zooming into a red circle or the counter of a letter, which opens into a receding tunnel of grid lines and type bands that carries you to the next poster. The work is one asymmetric poster grid of project blocks, each opening through its own red circle. The contact poster sets the email as a full-bleed headline, and its at sign loops back to the name.">
 <meta name="color-scheme" content="light">
@@ -13,7 +13,14 @@
 <link rel="stylesheet" href="css/stations.css">
 <link rel="stylesheet" href="css/projects.css">
 <link rel="stylesheet" href="css/chrome.css">
-<script>document.documentElement.classList.add("js");</script>
+<link rel="stylesheet" href="css/responsive.css">
+<script>
+  // posters are hidden until the script places them; if the script never starts (a very old
+  // browser, or a failed load), fall back to the posters stacked one under another
+  document.documentElement.classList.add("js");
+  setTimeout(function () { if (!window.__posterReady) document.documentElement.classList.remove("js"); }, 8000);
+</script>
+<script nomodule>document.documentElement.classList.remove("js");</script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>

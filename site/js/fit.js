@@ -35,10 +35,12 @@ function fitMail() {
   root.style.setProperty("--bleed", bleed + "px");
   fitTo(l1, W - bleed * 2, 1e5);
   fitTo(l2, W - bleed * 2, 1e5);
-  const head = el.S[el.CONTACT].querySelector(".c-head");
-  placeNote(head);
-  const topY = head.offsetTop + head.offsetHeight + 22;
-  const room = H - 76 - 26 - topY;
+  const poster = el.S[el.CONTACT];
+  const head = poster.querySelector(".c-head");
+  const say = placeNote(head);
+  const bar = poster.querySelector(".c-bar");
+  const topY = Math.max(head.offsetTop + head.offsetHeight, say.offsetTop + say.offsetHeight) + 22;
+  const room = H - bar.offsetHeight - 26 - topY;
   const mh = mail.offsetHeight;
   if (mh > room) {
     const k = room / mh;
@@ -48,14 +50,22 @@ function fitMail() {
   root.style.setProperty("--mailTop", (topY + (room - mh2) * 0.62).toFixed(1) + "px");
 }
 
-// the note beside "Let's work together" starts a clear gap after the heading's longest line
+// the note beside "Let's work together" starts a clear gap after the heading's longest line,
+// or, where the screen is too narrow for both side by side, sits under the heading
 function placeNote(head) {
   const say = head.parentElement.querySelector(".c-say");
-  say.style.left = "";
+  say.style.left = say.style.top = "";
   const range = document.createRange();
   range.selectNodeContents(head);
   let right = 0;
   for (const r of range.getClientRects()) right = Math.max(right, r.right);
   const min = right + 40;
-  if (say.getBoundingClientRect().left < min) say.style.left = min.toFixed(1) + "px";
+  if (vp.W - min < 200) {
+    say.style.left = head.offsetLeft + "px";
+    say.style.top = (head.offsetTop + head.offsetHeight + 16) + "px";
+  } else {
+    if (say.getBoundingClientRect().left < min) say.style.left = min.toFixed(1) + "px";
+    if (say.offsetTop < head.offsetTop) say.style.top = (head.offsetTop + 12) + "px";
+  }
+  return say;
 }
