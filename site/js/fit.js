@@ -19,11 +19,21 @@ export function fitTo(node, bw, bh) {
 
 export function fitAll() {
   document.querySelectorAll("[data-fit]").forEach((n) => { n.style.fontSize = "10px"; });
+  clearIntro();
   document.querySelectorAll("[data-fit]").forEach((n) => {
     const box = innerBox(n.parentElement);
     fitTo(n, box.w, box.h);
   });
   fitMail();
+}
+
+// the name starts a clear gap below the intro, however many lines the intro runs to
+function clearIntro() {
+  const name = document.querySelector(".hero-name"), intro = document.querySelector(".hero-intro");
+  if (!name || !intro) return;
+  name.style.paddingTop = "";
+  const need = intro.getBoundingClientRect().bottom + 24 - name.getBoundingClientRect().top;
+  if (need > 0) name.style.paddingTop = need.toFixed(1) + "px";
 }
 
 // the email: each line set edge to edge, then held to the room between head and bar
@@ -37,9 +47,8 @@ function fitMail() {
   fitTo(l2, W - bleed * 2, 1e5);
   const poster = el.S[el.CONTACT];
   const head = poster.querySelector(".c-head");
-  const say = placeNote(head);
   const bar = poster.querySelector(".c-bar");
-  const topY = Math.max(head.offsetTop + head.offsetHeight, say.offsetTop + say.offsetHeight) + 22;
+  const topY = head.offsetTop + head.offsetHeight + 22;
   const room = H - bar.offsetHeight - 26 - topY;
   const mh = mail.offsetHeight;
   if (mh > room) {
@@ -48,24 +57,4 @@ function fitMail() {
   }
   const mh2 = mail.offsetHeight;
   root.style.setProperty("--mailTop", (topY + (room - mh2) * 0.62).toFixed(1) + "px");
-}
-
-// the note beside "Let's work together" starts a clear gap after the heading's longest line,
-// or, where the screen is too narrow for both side by side, sits under the heading
-function placeNote(head) {
-  const say = head.parentElement.querySelector(".c-say");
-  say.style.left = say.style.top = "";
-  const range = document.createRange();
-  range.selectNodeContents(head);
-  let right = 0;
-  for (const r of range.getClientRects()) right = Math.max(right, r.right);
-  const min = right + 40;
-  if (vp.W - min < 200) {
-    say.style.left = head.offsetLeft + "px";
-    say.style.top = (head.offsetTop + head.offsetHeight + 16) + "px";
-  } else {
-    if (say.getBoundingClientRect().left < min) say.style.left = min.toFixed(1) + "px";
-    if (say.offsetTop < head.offsetTop) say.style.top = (head.offsetTop + 12) + "px";
-  }
-  return say;
 }
