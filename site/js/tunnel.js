@@ -7,23 +7,64 @@ const RED = "#e4002b";
 
 export const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 let cv, ctx, dpr = 1;
+// the full-screen canvas for the flights, and a small one for the live view inside a portal at
+// rest, so an idle poster only repaints a few hundred pixels instead of the whole screen
+let main, peek;
+let pw = 0, ph = 0;
 
 export function initTunnel(canvas) {
-  cv = canvas;
-  ctx = cv.getContext("2d");
+  main = { cv: canvas, ctx: canvas.getContext("2d") };
+  const pc = document.createElement("canvas");
+  pc.id = "peek";
+  pc.setAttribute("aria-hidden", "true");
+  canvas.after(pc);
+  peek = { cv: pc, ctx: pc.getContext("2d") };
 }
 
 export function resizeTunnel() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  cv.width = Math.round(vp.W * dpr);
-  cv.height = Math.round(vp.H * dpr);
+  main.cv.width = Math.round(vp.W * dpr);
+  main.cv.height = Math.round(vp.H * dpr);
+  pw = ph = 0;
 }
 
-export function drawTunnel(v, words) {
+// show the tunnel on the full screen canvas (clip is a CSS clip-path or "")
+export function showMain(view, words, clip) {
+  peek.cv.style.visibility = "hidden";
+  main.cv.style.visibility = view ? "visible" : "hidden";
+  main.cv.style.clipPath = clip;
+  if (view) { cv = main.cv; ctx = main.ctx; draw(view, words, 0, 0); }
+}
+
+// show the tunnel only inside the circle (x, y, r) at rest
+export function showPeek(view, words, x, y, r) {
+  main.cv.style.visibility = "hidden";
+  const size = Math.ceil(r * 2 + 4);
+  if (size !== pw) {
+    pw = ph = size;
+    peek.cv.width = peek.cv.height = Math.round(size * dpr);
+    peek.cv.style.width = peek.cv.style.height = size + "px";
+  }
+  const ox = x - size / 2, oy = y - size / 2;
+  peek.cv.style.transform = "translate(" + ox.toFixed(1) + "px," + oy.toFixed(1) + "px)";
+  peek.cv.style.clipPath = "circle(" + r.toFixed(2) + "px at 50% 50%)";
+  peek.cv.style.visibility = "visible";
+  cv = peek.cv; ctx = peek.ctx;
+  draw(view, words, ox, oy);
+}
+
+export function hideTunnel() {
+  main.cv.style.visibility = "hidden";
+  peek.cv.style.visibility = "hidden";
+}
+
+// draws in screen coordinates; ox, oy is where the target canvas's top left sits on screen
+function draw(v, words, ox, oy) {
   const { W, H } = vp;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr);
+  ctx.save();
   ctx.fillStyle = RED;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(ox, oy, cv.width / dpr, cv.height / dpr);
   ctx.translate(v.cx, v.cy);
   ctx.scale(v.zoom, v.zoom);
   ctx.rotate(v.roll);
@@ -85,6 +126,7 @@ export function drawTunnel(v, words) {
     if (h3 < 0.34) band((side + 2) % 4, col === 1 ? 0 : 1, words[mod(j + 3, words.length)], hw, hh, t);
     ctx.restore();
   }
+  ctx.restore();
 }
 
 function band(side, col, word, hw, hh, t) {

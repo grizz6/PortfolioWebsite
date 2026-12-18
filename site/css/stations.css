@@ -24,7 +24,8 @@
 .blk:hover, .blk:focus-within { transform: translate(-10px, -10px); box-shadow: 10px 10px 0 var(--sh); z-index: 3; }
 .b-title { margin: 0; font-weight: 900; letter-spacing: -0.04em; line-height: 0.92; font-size: 22px; max-width: 70%; }
 .b-cap { margin: 8px 0 0; font-size: 13px; line-height: 1.35; max-width: 26ch; }
-.b-figbox { flex: 1; display: flex; align-items: flex-end; min-height: 0; padding-top: 10px; }
+/* the figure takes whatever height is left, so fitting it never pushes the tags out of the block */
+.b-figbox { flex: 1 1 0; display: flex; align-items: flex-end; min-height: 0; padding-top: 10px; }
 .b-fig { margin: 0; font-weight: 900; letter-spacing: -0.06em; line-height: 0.78; white-space: nowrap; }
 .b-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 14px 0 0; padding: 0; font-size: 12px; }
 .blk .dot { position: absolute; border-radius: 50%; background: var(--red); }

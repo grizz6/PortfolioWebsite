@@ -6,7 +6,7 @@ import { root, vp, st, P } from "./state.js";
 import { el } from "./dom.js";
 import { fitAll } from "./fit.js";
 import { portalOf, dotOf } from "./glyph.js";
-import { drawTunnel, resizeTunnel } from "./tunnel.js";
+import { resizeTunnel, showMain, showPeek, hideTunnel } from "./tunnel.js";
 import { WORDS } from "../data/words.js";
 
 /* timing of one step between two posters */
@@ -97,7 +97,7 @@ export function render(a, b, u, pa, dir, dt) {
     if (r > 0.5) {
       show = true;
       clip = "circle(" + r.toFixed(2) + "px at " + pp.x.toFixed(1) + "px " + pp.y.toFixed(1) + "px)";
-      view = { cx: pp.x, cy: pp.y, zoom: pp.r / (MIN / 2), roll: -TWIST };
+      view = { cx: pp.x, cy: pp.y, zoom: pp.r / (MIN / 2), roll: -TWIST, peek: r };
     }
   } else if (u === 1) {
     b.style.transform = "none";
@@ -130,11 +130,12 @@ export function render(a, b, u, pa, dir, dt) {
       b.style.clipPath = e2 >= 1 ? "" : "circle(" + (D / 2).toFixed(1) + "px at " + C[0].toFixed(1) + "px " + C[1].toFixed(1) + "px)";
     }
   }
-  el.tun.style.visibility = show ? "visible" : "hidden";
-  el.tun.style.clipPath = clip;
   if (show && view) {
     view.travel = (u + (st.proj ? 0 : Math.floor(st.zC))) * vp.H * 6.5 + st.drift;
-    drawTunnel(view, words);
+    if (view.peek) showPeek(view, words, view.cx, view.cy, view.peek);
+    else showMain(view, words, clip);
+  } else {
+    hideTunnel();
   }
 
   /* the chrome follows whichever field fills the screen */

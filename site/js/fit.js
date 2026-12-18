@@ -36,6 +36,7 @@ function fitMail() {
   fitTo(l1, W - bleed * 2, 1e5);
   fitTo(l2, W - bleed * 2, 1e5);
   const head = el.S[el.CONTACT].querySelector(".c-head");
+  placeNote(head);
   const topY = head.offsetTop + head.offsetHeight + 22;
   const room = H - 76 - 26 - topY;
   const mh = mail.offsetHeight;
@@ -45,4 +46,16 @@ function fitMail() {
   }
   const mh2 = mail.offsetHeight;
   root.style.setProperty("--mailTop", (topY + (room - mh2) * 0.62).toFixed(1) + "px");
+}
+
+// the note beside "Let's work together" starts a clear gap after the heading's longest line
+function placeNote(head) {
+  const say = head.parentElement.querySelector(".c-say");
+  say.style.left = "";
+  const range = document.createRange();
+  range.selectNodeContents(head);
+  let right = 0;
+  for (const r of range.getClientRects()) right = Math.max(right, r.right);
+  const min = right + 40;
+  if (say.getBoundingClientRect().left < min) say.style.left = min.toFixed(1) + "px";
 }
