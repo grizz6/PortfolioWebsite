@@ -1,1 +1,0 @@
-import{n as e,t}from"./ScrollTrigger.BZVPcu9T.js";e.registerPlugin(t);var n=document.querySelector(`[data-statement]`);n&&!matchMedia(`(prefers-reduced-motion: reduce)`).matches&&e.fromTo(n.querySelectorAll(`.w`),{color:`#86837A`},{color:`#16150F`,ease:`none`,stagger:.12,scrollTrigger:{trigger:n,start:`top 78%`,end:`bottom 45%`,scrub:.8}});
