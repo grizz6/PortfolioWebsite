@@ -1,6 +1,6 @@
 # grishmagajurel.com
 
-My portfolio website: my work, experience and a way to get in touch, set as a Swiss poster in motion.
+My portfolio website: my work, experience and a way to get in touch.
 
 ## Built with
 
