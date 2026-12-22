@@ -269,6 +269,6 @@ export async function start() {
   st.clock = performance.now();
   updateNav();
   render(0);
-  document.documentElement.classList.add("ready");
+  document.documentElement.classList.add("js", "ready");
   requestAnimationFrame(frame);
 }
