@@ -1,7 +1,9 @@
-// Work and study on the About poster, in order. Each one is a track in the list and a groove on the
-// record, from the outside in. The record has room for three.
-export const steps = [
-  { title: "Software Engineer", place: "Aaran Tech", when: "2021 to 2023" },
-  { title: "Research Assistant", place: "Webster University", when: "2024 to 2025" },
-  { title: "MS in Data Analytics", place: "Webster University", when: "2026" }
+// The stamps on the About poster, in reading order. "spot" is the part of the skyline each one
+// frames: bridge, dome, library or arch (see css/stations.css). The arch stamp has the sun on it,
+// which is the way through to Contact, so keep one stamp there.
+export const stamps = [
+  { spot: "bridge", title: "Software Engineer", text: "Aaran Tech, 2021 to 2023" },
+  { spot: "dome", title: "Research Assistant", text: "Webster University, 2024 to 2025" },
+  { spot: "library", title: "MS in Data Analytics", text: "Webster University, 2026" },
+  { spot: "arch", title: "Off screen", text: "Hikes, gym, runs, photos and music" }
 ];

@@ -6,7 +6,7 @@ import { clamp, sstep, mod, cmul, cdiv, setM } from "./util.js";
 import { root, vp, st, P, touchUI } from "./state.js";
 import { el } from "./dom.js";
 import { fitAll } from "./fit.js";
-import { fitRecord } from "./record.js";
+import { cutStamps } from "./stamps.js";
 import { portalOf, dotOf } from "./glyph.js";
 import { resizeTunnel, showMain, showPeek, hideTunnel } from "./tunnel.js";
 import { WORDS } from "../data/words.js";
@@ -48,7 +48,7 @@ export function layout() {
   vp.C = [vp.W / 2, vp.H / 2];
   el.ALL.forEach((s) => { s.style.transform = "none"; });
   fitAll();
-  fitRecord();
+  cutStamps();
   el.ALL.forEach((poster, i) => {
     const p = P[poster.id] = portalOf(poster);
     const b = portalBtns[i], r = Math.max(p.r, 10);
