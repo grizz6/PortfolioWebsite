@@ -1,9 +1,8 @@
 // Builds the data-driven parts of the page before anything is measured: the Work blocks,
-// one poster per project, and the record on About.
+// one poster per project, and the stamps on About.
 import { projects } from "../data/projects.js";
-import { steps } from "../data/experience.js";
+import { stamps } from "../data/experience.js";
 import { WORDS } from "../data/words.js";
-import { photos } from "../data/about.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lines = (arr) => arr.map(esc).join("<br>");
@@ -73,29 +72,18 @@ function poster(p, i) {
   </article>`;
 }
 
-// the record on About: a disc, a ring of type per step, the photos, and the hole
-const loop = (r) => `M0 ${-r}a${r} ${r} 0 1 1 0 ${2 * r}a${r} ${r} 0 1 1 0 ${-2 * r}`;
-function record() {
-  const rings = steps.map((s, i) => {
-    const r = 446 - i * 78, n = [2, 2, 1][i] || 1;   // how often the line repeats
-    const line = `<tspan class="t">${esc(s.title)}</tspan><tspan dx="16">${esc(s.place)}, ${esc(s.when)}</tspan><tspan class="t" dx="22">\u25CF</tspan>`;
-    const all = Array.from({ length: n }, (_, k) => (k ? line.replace('class="t"', 'class="t" dx="22"') : line)).join("");
-    return `<g class="ring"><path id="g${i}" d="${loop(r)}" fill="none"/><text style="font-size:${[58, 46, 66][i] || 46}px"><textPath href="#g${i}" data-len="${(2 * Math.PI * r - 24).toFixed(1)}">${all}</textPath></text></g>`;
-  }).join("");
-  const imgs = photos.map((p) => `<img src="${esc(p.file)}" alt="" decoding="async" onerror="this.remove()">`).join("");
-  return `<div class="disc" aria-hidden="true"></div><svg class="rings" viewBox="-500 -500 1000 1000" aria-hidden="true">${rings}</svg>
-    <svg class="cap" viewBox="-500 -500 1000 1000" aria-hidden="true"><path id="gc" d="M-212 0a212 212 0 0 1 424 0" fill="none"/><text text-anchor="middle"><textPath href="#gc" startOffset="50%"></textPath></text></svg>
-    <div class="label" aria-hidden="true">${imgs}</div>
-    <button class="hit" type="button"></button>
-    <i class="spin tg" data-kind="el" aria-hidden="true"></i>`;
-}
-const track = (s) => `<li><button type="button"><b>${esc(s.title)}</b><span>${esc(s.place)}, ${esc(s.when)}</span></button></li>`;
+// a stamp on About: a perforated frame, its piece of the colour skyline, and the words on top
+const stamp = (s) => `<li class="stamp at-${esc(s.spot)}">
+    <div class="win" aria-hidden="true"><img src="photos/skyline-color.webp" width="2266" height="902" alt="" decoding="async"></div>
+    <svg class="paper" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd"/></svg>
+    <h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>
+    ${s.spot === "arch" ? '<i class="sun tg" data-kind="el" aria-hidden="true"></i>' : ""}
+  </li>`;
 
 export function build() {
   const grid = document.querySelector("#s-work .grid");
   grid.insertAdjacentHTML("beforeend", projects.map(block).join(""));
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));
   projects.forEach((p) => { WORDS["p-" + p.id] = p.words; });
-  document.getElementById("rec").innerHTML = record();
-  document.querySelector("#s-about .tracks").innerHTML = steps.map(track).join("");
+  document.querySelector("#s-about .stamps").innerHTML = stamps.map(stamp).join("");
 }

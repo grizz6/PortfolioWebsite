@@ -60,17 +60,18 @@
 
 
 
-  /* about: the record sits at the bottom and runs off the corner */
-  #s-about { --r: min(64vw, 31vh); --cx: 61vw; --cy: calc(100% - 26vh); }
-  .a-col { width: 100%; height: 49%; justify-content: flex-start; gap: min(2vh, 18px); }
-  .a-head { height: 24%; }
-  .a-lead { font-size: clamp(15px, min(4.2vw, 2.25vh), 28px); }
-  .tracks button { padding: 5px 0; }
-  .tracks b { font-size: clamp(20px, min(6vw, 3vh), 44px); }
-  .tracks span { font-size: clamp(13px, min(3.5vw, 1.9vh), 21px); margin-top: 1px; }
-  .a-off { display: none; }
-  .rec .cap text { font-size: 38px; }
-
+  /* about: the stamps stand two by two, each with its picture, over a larger skyline */
+  #s-about { --u: min(2.25vw, 0.95vh); --u: min(2.25vw, 0.95svh); --p: 10px; }
+  .skyline { width: 325vw; opacity: 0.5; }
+  .a-text { top: calc(var(--top) + 8px + env(safe-area-inset-top, 0px)); right: var(--gx); width: auto; }
+  .a-text h2 { font-size: min(18vw, 9vh); margin-bottom: 0.2em; }
+  .a-lead { font-size: clamp(15px, min(4.2vw, 2.1vh), 27px); }
+  .stamp { left: calc(50% + var(--tx) * var(--u)); bottom: calc(56px + env(safe-area-inset-bottom, 0px) + var(--ty) * var(--u)); --h: 31; --drop: 6.5; }
+  .at-bridge { --tx: -20.2; --ty: 32; }
+  .at-dome { --tx: 0; --ty: 32; }
+  .at-library { --tx: -20.6; --ty: 0; }
+  .at-arch { --tx: 1.6; --ty: 0; --w: 18; }
+  .sun { margin-top: calc(1.1 * var(--u)); }
 
   /* contact */
   .c-circ { width: min(100vw, 58vh); height: min(100vw, 58vh); right: calc(min(100vw, 58vh) * -0.42); top: 20vh; }
@@ -100,12 +101,18 @@
   .pd .nav2 { margin-top: 10px; }
 }
 
+/* tablets held upright have room for larger stamps */
+@media (max-aspect-ratio: 1/1) and (min-width: 701px) { #s-about { --u: min(2.25vw, 1.12vh); --p: 12px; } }
+
 /* phones: the figure needs the room the three circles take */
 @media (max-width: 700px) { .slot-mid .segs, .w-ask { display: none; } }
 
 /* small phones held upright: give the project text more room */
 @media (max-aspect-ratio: 1/1) and (max-height: 700px), (max-width: 700px) and (max-height: 700px) {
-  #s-about { --r: min(58vw, 27vh); --cy: calc(100% - 20vh); }
+  .a-lead { font-size: 14.5px; line-height: 1.28; }
+  .stamp { --drop: 8; padding: calc(var(--p) + 4px); }
+  .stamp p { font-size: 11.5px; line-height: 1.15; }
+  .sun { margin-top: 5px; }
   .slot-top, .slot-mid { padding: 9px 12px; }
   .slot-top .b-title, .slot-mid .b-title { font-size: 13px; }
   .slot-top .b-figbox, .slot-mid .b-figbox { padding-top: 4px; }
@@ -114,6 +121,22 @@
   .pd .txt { grid-area: 5 / 1 / 13 / 7; }
   .pd .cap { display: none; }
   .hero-intro .small { display: none; }
+}
+
+/* the smallest phones, upright and on their side */
+@media (max-aspect-ratio: 1/1) and (max-height: 600px) { #s-about { --u: 0.87vh; } .a-lead { font-size: 13.5px; } .stamp { --drop: 9.5; } .stamp p { font-size: 10.5px; } }
+@media (max-width: 700px) and (min-aspect-ratio: 1/1) {
+  #s-about { --u: 1.5vh; --p: 8px; }
+  .skyline { width: max(172 * var(--u), 100%); opacity: 1; }
+  .a-text { top: 54px; right: auto; width: 31vw; }
+  .a-text h2 { font-size: 34px; }
+  .a-lead { font-size: 12px; line-height: 1.2; }
+  .stamp { left: calc(50% + (var(--x) - 50) * var(--u)); bottom: calc(var(--y) * var(--u)); --drop: 3; padding: calc(var(--p) + 3px); }
+  .stamp p { font-size: 10.5px; line-height: 1.1; margin-top: 3px; }
+  .at-bridge { --h: 28; }
+  .at-library { --h: 32; }
+  .at-arch { --w: 17; }
+  .sun { margin-top: 4px; width: 20px; height: 20px; }
 }
 
 /* ---------- tablets on their side: smaller dots, so they stay clear of the titles ---------- */
@@ -127,6 +150,8 @@
 @media (min-aspect-ratio: 1/1) and (max-height: 760px) and (min-height: 521px) {
   .hero-name { grid-area: 4 / 1 / 9 / 13; }
   .hero-intro .small { max-width: 52ch; }
+  .a-text { top: 74px; }
+  .a-text h2 { font-size: min(8.4vw, 13vh); }
   .slot-tall .b-figbox { align-items: flex-end; }
   .b-fig.vert { writing-mode: horizontal-tb; transform: none; line-height: 0.82; }
   .slot-lead { padding: 22px 28px 20px; }
@@ -152,11 +177,14 @@
   .slot-lead .b-title { font-size: 24px; }
   .slot-lead .dot { width: 11%; right: 14px; top: 12px; }
   .w-ask { font-size: 21px; padding-bottom: 6px; }
-  .a-col { gap: 6px; }
-  .a-off { display: none; }
-  .a-lead { font-size: 15px; }
-  .tracks button { padding: 3px 0; }
-  .tracks span { margin-top: 1px; font-size: 13px; }
+  #s-about { --u: 1.55vh; --p: 8px; }
+  .skyline { width: max(172 * var(--u), 100%); }
+  .a-text { width: 31vw; }
+  .a-text h2 { font-size: 40px; }
+  .a-lead { font-size: 13px; line-height: 1.22; }
+  .stamp { --drop: 3; padding: calc(var(--p) + 3px); }
+  .stamp p { font-size: 11px; line-height: 1.1; margin-top: 3px; }
+  .sun { margin-top: 5px; }
   .slot-tall .b-figbox { align-items: flex-end; }
   .b-fig.vert { writing-mode: horizontal-tb; transform: none; line-height: 0.82; }
   .slot-top .dot, .slot-tall .dot, .slot-corner .dot { width: 20px; height: 20px; right: 8px; top: 8px; }
