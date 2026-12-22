@@ -9,12 +9,14 @@ import { bindCopy } from "./copy.js";
 import { initStamps } from "./stamps.js";
 import { initBounce } from "./bounce.js";
 import { initAsk } from "./ask.js";
+import { initViews } from "./views.js";
 
 root.classList.add("js");
 build();
 collect();
 initStamps();
 initAsk();
+initViews();
 initTunnel(el.tun);
 makePortals(step);
 initBounce();

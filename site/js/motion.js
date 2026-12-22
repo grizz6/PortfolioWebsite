@@ -10,6 +10,7 @@ import { mouse } from "./tunnel.js";
 import { render, updateNav, layout } from "./render.js";
 import { tickStamps } from "./stamps.js";
 import { tickBounce, portalNow } from "./bounce.js";
+import { tickViews } from "./views.js";
 
 const DUR = 1500;      // one full flight, in ms
 const KICK = 0.45;     // speed a flight starts with, so it answers the input at once
@@ -138,6 +139,7 @@ function frame(now) {
   mouse.y += (mouse.ty - mouse.y) * ease;
   tickStamps();
   tickBounce(dt);
+  tickViews();
   render(dt);
 }
 
