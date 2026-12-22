@@ -1,4 +1,6 @@
-# Publishes the static site in site/ to GitHub Pages on every push to main. There is no build step.
+# Publishes the static site in site/ to GitHub Pages on every push to main. There is no build step;
+# scripts/publish.sh only gives each release's files their own folder, so a browser can never mix
+# saved files from an older release with a new page.
 name: Deploy to GitHub Pages
 
 on:
@@ -25,10 +27,12 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@v5
+      - name: Prepare the release
+        run: sh scripts/publish.sh "${GITHUB_SHA}" out
       - name: Upload the site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: out
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
