@@ -1,9 +1,9 @@
 // Builds the data-driven parts of the page before anything is measured: the Work blocks,
-// one poster per project, and the Experience timeline.
+// one poster per project, and the steps on About.
 import { projects } from "../data/projects.js";
-import { timeline } from "../data/experience.js";
+import { steps } from "../data/experience.js";
 import { WORDS } from "../data/words.js";
-import { photos, toolkit } from "../data/about.js";
+import { photos } from "../data/about.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lines = (arr) => arr.map(esc).join("<br>");
@@ -73,23 +73,8 @@ function poster(p, i) {
   </article>`;
 }
 
-// a position on the axis as a percentage, cut (not rounded) to two decimals
-const pct = (v) => Math.floor(v * 10000) / 100 + "%";
-
-function buildTimeline(tl) {
-  const span = tl.last - tl.first + 1;
-  const at = (year) => (year - tl.first) / span;
-  let h = '<div class="axis" aria-hidden="true"></div>';
-  for (let y = tl.first; y <= tl.last; y++) h += `<span class="yr" style="--a:${pct(at(y))}">${y}</span>`;
-  tl.roles.forEach((r) => { h += `<i class="bar" style="--a:${pct(at(r.from))};--w:${pct(at(r.to + 1) - at(r.from))}" aria-hidden="true"></i>`; });
-  tl.roles.forEach((r) => {
-    h += `<div class="lab" style="--a:${pct(at(r.from))}"><b>${esc(r.title)}</b><span>${esc(r.place)}, ${r.from} to ${r.to}</span>${r.note ? `<small>${esc(r.note)}</small>` : ""}</div>`;
-  });
-  const m = tl.milestone;
-  const mx = pct(at(m.year) + 0.5 / span);
-  h += `<i class="ms tg" data-kind="el" style="--a:${mx}" aria-hidden="true"></i>`;
-  h += `<div class="lab ms-lab" style="--a:${mx}"><b>${esc(m.title)}</b><span>${esc(m.place)}, ${m.year}</span></div>`;
-  return h;
+function step(s) {
+  return `<li class="step${s.now ? " now" : ""}"><time>${esc(s.when)}</time><div><h3>${esc(s.title)}</h3><p>${esc(s.place)}</p></div>${s.now ? '<i class="ms tg" data-kind="el" aria-hidden="true"></i>' : ""}</li>`;
 }
 
 // one figure per About slot; the shape underneath shows if the photo is missing or fails to load
@@ -98,7 +83,7 @@ function photo(ph, i) {
     ? `<img src="${esc(ph.file)}" alt="${esc(ph.alt || "")}" decoding="async" onerror="this.parentNode.classList.remove('has-photo');this.remove()">`
     : "";
   const cap = ph && ph.caption ? ph.caption : "Photo";
-  return `<figure class="ph ph${i + 1}${img ? " has-photo" : ""}"><i aria-hidden="true"></i>${img}<figcaption>${esc(cap)}</figcaption></figure>`;
+  return `<figure class="ph ph${i + 1}${img ? " has-photo" : ""}">${img}<figcaption>${esc(cap)}</figcaption></figure>`;
 }
 
 export function build() {
@@ -108,8 +93,7 @@ export function build() {
     `${COUNT[projects.length] || projects.length} selected projects. Pick one to open it.`;
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));
   projects.forEach((p) => { WORDS["p-" + p.id] = p.words; });
-  document.querySelector("#s-about .tl").innerHTML = buildTimeline(timeline);
+  document.querySelector("#s-about .steps").innerHTML = steps.map(step).join("");
   const about = document.querySelector("#s-about .grid");
-  about.querySelector(".a-kit").innerHTML = toolkit.map((k) => `<div><h3>${esc(k.kind)}</h3><p>${k.items.map(esc).join(", ")}</p></div>`).join("");
   about.insertAdjacentHTML("beforeend", [0, 1, 2, 3].map((i) => photo(photos[i], i)).join(""));
 }
