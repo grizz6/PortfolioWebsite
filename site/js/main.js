@@ -7,13 +7,18 @@ import { makePortals, makeDots } from "./render.js";
 import { step, go, bindProjects, bindInput, start } from "./motion.js";
 import { bindCopy } from "./copy.js";
 
-root.classList.add("js");
-build();
-collect();
-initTunnel(el.tun);
-makePortals(step);
-makeDots(go);
-bindCopy("gajurel.grizma@gmail.com");
-bindProjects();
-bindInput();
-start();
+async function boot() {
+  root.classList.add("js");
+  const q = new URLSearchParams(location.search);
+  if (q.has("look") || q.has("design")) await (await import("./looks.js")).applyLook(q);
+  build();
+  collect();
+  initTunnel(el.tun);
+  makePortals(step);
+  makeDots(go);
+  bindCopy("gajurel.grizma@gmail.com");
+  bindProjects();
+  bindInput();
+  start();
+}
+boot();

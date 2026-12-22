@@ -20,9 +20,9 @@ export const projects = [
     poster: {
       field: "red",
       titleLines: ["Complaint Radar"],
-      figure: ["0.726"], figureColor: "#000",
-      circle: "background:#000;width:58vh;height:58vh;right:-12vh;top:-20vh",
-      circleTall: "background:#000;width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
+      figure: ["0.726"], figureColor: "var(--ink)",
+      circle: "background:var(--disc);width:58vh;height:58vh;right:-12vh;top:-20vh",
+      circleTall: "background:var(--disc);width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
       kicker: "Lead project, 2026",
       caption: "Macro F1 from a linear SVM, the best of five classifiers compared on CFPB data across 11 products.",
       desc: "Classifies consumer finance complaints by product. A daily AWS pipeline covers 19.8 million complaints, served through a FastAPI classifier, a Tableau dashboard and a React site, all tested in CI.",

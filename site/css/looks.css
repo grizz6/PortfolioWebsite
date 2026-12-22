@@ -1,0 +1,45 @@
+/* Looks to try, loaded only with ?look= or ?design= in the address. */
+
+/* deep accents: type that crosses the accent turns light, exactly at the edge of the circle */
+.flip { position: absolute; inset: 0; z-index: 3; color: var(--on); pointer-events: none; clip-path: circle(52vh at calc(46vw + 52vh) 32vh); }
+[data-deep] .c-head { color: var(--on); }
+[data-deep] #p-cr .f-box .disp { color: var(--on) !important; }
+@media (min-aspect-ratio: 1/1) and (min-width: 701px) { [data-deep][data-at="hero"][data-chrome="white"] .links2 { color: var(--on); } }
+@media (max-aspect-ratio: 1/1), (max-width: 700px) { .flip { clip-path: circle(56vw at 104vw calc(100% - 6vh - 56vw)); } }
+
+/* soft: rounded blocks, a quiet lift, more air */
+[data-design="soft"] { --gap: 14px; }
+[data-design="soft"] .blk { border-radius: 28px; padding: 22px 24px 20px; }
+[data-design="soft"] .blk.slot-lead { border-radius: 36px; padding: 30px 34px 28px; }
+[data-design="soft"] .blk .dot:not(.segs .dot) { right: 22px; top: 22px; }
+[data-design="soft"] .slot-lead > .dot { right: 32px; top: 30px; }
+[data-design="soft"] :is(.blk:hover, .blk:focus-within, .blk.opening) { transform: translateY(-6px); box-shadow: 0 24px 48px -20px rgb(0 0 0 / 0.45); }
+[data-design="soft"] .ph { border-radius: 28px; }
+[data-design="soft"] .ph.has-photo figcaption { border-radius: 999px; padding: 6px 12px 7px; }
+[data-design="soft"] .tl .bar { border-radius: 999px; }
+@media (min-aspect-ratio: 1/1) and (min-height: 521px) { [data-design="soft"] .c-bar { left: 14px; right: 14px; bottom: 14px; border-radius: 999px; height: 68px; padding: 0 22px 0 12px; } }
+@media (max-aspect-ratio: 1/1), (max-width: 700px) {
+  [data-design="soft"] .blk, [data-design="soft"] .ph { border-radius: 18px; padding: 12px 14px; }
+  [data-design="soft"] .blk.slot-lead { border-radius: 22px; padding: 16px 18px 14px; }
+  [data-design="soft"] .blk .dot:not(.segs .dot), [data-design="soft"] .slot-lead > .dot { right: 13px; top: 12px; }
+}
+
+/* light: the same posters set in a thin weight */
+[data-design="light"] { --dw: 400; --dx: 0.0175em; --dy: 0.043em; --dd: 0.155em; }
+[data-design="light"] :is(.b-fig, .mail, .c-head) { font-weight: 400; }
+[data-design="light"] :is(.role, .b-title, .tl .lab b, .tl .yr, .pd .kick, .pd .figs b) { font-weight: 400; letter-spacing: -0.035em; }
+[data-design="light"] .brand { font-weight: 400; }
+
+/* line: blocks are drawn, not filled */
+[data-design="line"] .blk { background: transparent; color: var(--on); box-shadow: inset 0 0 0 1.5px var(--on); --sh: transparent; }
+[data-design="line"] .blk .dot { background: var(--on); }
+[data-design="line"] .blk .segs i:not(.dot) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--on); }
+[data-design="line"] :is(.blk:hover, .blk:focus-within, .blk.opening) { transform: none; background: var(--ink); color: var(--paper); box-shadow: none; }
+[data-design="line"] :is(.blk:hover, .blk:focus-within, .blk.opening) .dot { background: var(--red); }
+[data-design="line"] :is(.hero-c, .c-circ) { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+[data-design="line"] .flip { display: none; }
+[data-design="line"] .hero-c { color: var(--red); box-shadow: inset 0 0 0 3px var(--red); }
+[data-design="line"] .c-circ { color: var(--on); }
+[data-design="line"] .tl .bar { background: transparent; box-shadow: inset 0 0 0 1.5px var(--paper); }
+[data-design="line"] .c-bar { background: transparent; color: var(--on); border-top: 1.5px solid var(--on); left: var(--gx); right: var(--gx); padding: 0; }
+[data-design="line"] .btn.solid { background: var(--ink); color: var(--paper); }
