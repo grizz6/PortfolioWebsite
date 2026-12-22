@@ -101,12 +101,12 @@
 .stamp h3 { font-weight: 900; font-size: calc(2.15 * var(--u)); line-height: 0.92; letter-spacing: -0.05em; }
 .stamp p { margin-top: 0.45em; font-size: max(12px, calc(1.06 * var(--u))); line-height: 1.2; }
 
-/* contact: ink on paper like the name, with the heading in the accent. Where the head and the email
-   cross the circle a light copy takes over (made in js/fit.js) */
-.c-circ { background: var(--accent); width: 82vh; height: 82vh; right: -14vh; top: -30vh; }
-.c-head { position: absolute; left: var(--gx); top: 92px; margin: 0; font-weight: 900; font-size: clamp(48px, min(6.6vw, 11.4vh), 124px); line-height: 0.86; letter-spacing: -0.05em; color: var(--accent); max-width: 9ch; z-index: 2; }
+/* contact: light on the accent, with a paper circle. Where the head and the email cross the circle a
+   black copy takes over (made in js/fit.js) */
+.c-circ { background: var(--paper); width: 126vh; height: 126vh; right: -26vh; top: -40vh; }
+.c-head { position: absolute; left: var(--gx); top: 92px; margin: 0; font-weight: 900; font-size: clamp(48px, min(6.6vw, 11.4vh), 124px); line-height: 0.86; letter-spacing: -0.05em; color: var(--on); max-width: 9ch; z-index: 2; }
 .mail {
-  position: absolute; left: 0; width: 100%; top: var(--mailTop, 40%); z-index: 2; color: var(--ink); text-align: left;
+  position: absolute; left: 0; width: 100%; top: var(--mailTop, 40%); z-index: 2; color: var(--on); text-align: left;
   font-weight: 900; letter-spacing: -0.06em; line-height: 0.8; padding: 0 var(--bleed, 14px);
 }
 .mail .ln { display: block; width: max-content; white-space: nowrap; transition: transform 0.6s var(--ease); }
@@ -114,9 +114,9 @@
 .mail .l2 { margin-top: 0.3em; }
 .mail:focus-visible { outline-offset: -4px; }
 /* the way through shows in the whole hole of the o */
-.mail .tg { background: radial-gradient(ellipse 0.2em 0.26em at 50% var(--oy, 56%), var(--accent) 97%, transparent) no-repeat; }
-.c-flip { position: absolute; inset: 0; z-index: 2; pointer-events: none; clip-path: circle(41vh at calc(100% - 27vh) 11vh); }
-.c-flip .c-head, .c-flip .mail { color: var(--on); }
+.mail .tg, .mail .hole { background: radial-gradient(ellipse 0.2em 0.26em at 50% var(--oy, 56%), var(--accent) 97%, transparent) no-repeat; }
+.c-flip { position: absolute; inset: 0; z-index: 2; pointer-events: none; clip-path: circle(63vh at calc(100% - 37vh) 23vh); }
+.c-flip .c-head, .c-flip .mail { color: var(--ink); }
 .c-bar {
   position: absolute; left: 14px; right: 14px; bottom: 14px; height: 68px; border-radius: 999px; background: var(--ink); color: var(--paper); z-index: 3;
   display: flex; align-items: center; gap: 6px; padding: 0 22px 0 12px;

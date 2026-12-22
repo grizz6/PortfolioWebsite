@@ -52,7 +52,7 @@ export function flipName() {
   grid.after(box);
 }
 
-// the light copy of the contact head and email that shows inside the circle there
+// the black copy of the contact head and email that shows inside the circle there
 function flipContact() {
   const poster = el.S[el.CONTACT];
   const old = poster.querySelector(".c-flip");
@@ -64,7 +64,7 @@ function flipContact() {
     const copy = document.createElement("div");
     copy.className = n.className;
     copy.innerHTML = n.innerHTML;
-    copy.querySelectorAll(".tg, .bl").forEach((m) => m.removeAttribute("class"));
+    copy.querySelectorAll(".tg, .bl").forEach((m) => { m.className = m.matches(".tg") ? "hole" : ""; });
     box.append(copy);
   });
   poster.append(box);
