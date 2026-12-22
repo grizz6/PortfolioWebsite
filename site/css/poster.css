@@ -26,7 +26,7 @@ html.js.ready #stage, html.js.ready .chrome { opacity: 1; }
 .pt { position: relative; display: inline-block; width: 0.27em; height: 0; vertical-align: baseline; }
 .pt i { position: absolute; left: 0.045em; bottom: -0.01em; width: 0.2em; height: 0.2em; border-radius: 50%; background: currentColor; }
 .circle { position: absolute; border-radius: 50%; background: var(--accent); pointer-events: none; }
-.small { font-size: 15px; line-height: 1.45; margin: 0; max-width: 38ch; }
+.small { font-size: 15px; line-height: 1.45; margin: 0; max-width: 38ch; text-wrap: pretty; }
 
 /* the clickable portal on each poster */
 .portal {

@@ -15,7 +15,7 @@ export const projects = [
     slot: "lead",
     block: {
       tone: "black",
-      caption: "Macro F1 from a linear SVM, the best of five classifiers on CFPB data. Lead project, 2026.",
+      caption: "Macro F1 from the best of five classifiers, served through an API and fed by a daily AWS pipeline.",
       figure: ["0.726"],
       tags: ["Python", "AWS", "FastAPI", "React", "Tableau"], tagsLabel: "Tools"
     },
