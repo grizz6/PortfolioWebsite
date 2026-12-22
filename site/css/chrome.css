@@ -11,7 +11,7 @@ html[data-chrome="white"] .chrome { color: #000; }
 .nav .links2 { display: flex; gap: 2px; margin-right: -12px; }
 .nav button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .nav button[aria-current="true"] { box-shadow: inset 0 0 0 2px currentColor; }
-.dots { position: absolute; right: calc(var(--gx) - 12px); bottom: 12px; display: flex; gap: 0; pointer-events: auto; }
+.dots { transition: opacity 0.3s, visibility 0.3s; position: absolute; right: calc(var(--gx) - 12px); bottom: 12px; display: flex; gap: 0; pointer-events: auto; }
 .dots button { width: 32px; height: 44px; display: grid; place-items: center; position: relative; }
 .dots i { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor; transition: background 0.3s, transform 0.3s var(--ease); }
 .dots button.cur i { background: currentColor; transform: scale(1.25); }
@@ -24,10 +24,10 @@ html.proj .dots { opacity: 0; visibility: hidden; }
 .cue { position: absolute; left: var(--gx); bottom: 22px; margin: 0; font-size: 13px; line-height: 1.3; transition: opacity 0.3s; }
 html.moving .cue { opacity: 0; }
 html.proj .cue { left: auto; right: var(--gx); }
-html[data-at="contact"] .cue, html[data-at="contact"] .dots { display: none; }
+html[data-at="contact"] .cue, html[data-at="contact"] .dots { opacity: 0; visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .blk, .btn, .dots i { transition: none; }
-  .st.settled .portal::after, .st.settled .mail .ln { animation: none; }
+  .st.settled .portal::after { animation: none; }
 }
 html:not(.js) .st { position: relative; height: 100vh; }
