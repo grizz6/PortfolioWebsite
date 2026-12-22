@@ -29,6 +29,7 @@ function block(p, i) {
   const b = p.block;
   return `<article class="blk k-${b.tone} slot-${p.slot}" data-p="${i}" aria-labelledby="bt-${p.id}">
     <h3 class="b-title" id="bt-${p.id}">${esc(p.title)}</h3>
+    <p class="sr-only">${esc(p.ask)}</p>
     ${b.caption ? `<p class="b-cap">${esc(b.caption)}</p>` : ""}
     ${b.segs ? '<div class="segs" aria-hidden="true"><i></i><i></i><i class="dot"></i></div>' : ""}
     <div class="b-figbox"><p class="b-fig${b.vertical ? " vert" : ""} fit" data-fit>${lines(b.figure)}</p></div>

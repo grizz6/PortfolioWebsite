@@ -1,5 +1,6 @@
 // The projects, in the order they appear on the Work poster and in "Next project".
 // To add or swap a project, edit this list. Each one needs:
+//   ask    the question behind it, shown large beside the Work heading
 //   slot   which of the Work poster's five blocks it fills: lead, top, tall, mid or corner
 //   block  what its block on the Work poster shows
 //   poster its own full-screen poster
@@ -10,6 +11,7 @@ export const projects = [
   {
     id: "cr",
     title: "Complaint Radar",
+    ask: "What is everyone complaining about?",
     slot: "lead",
     block: {
       tone: "black",
@@ -38,6 +40,7 @@ export const projects = [
   {
     id: "ec",
     title: "E-commerce Analytics Platform",
+    ask: "What do people do before they buy?",
     slot: "top",
     block: {
       tone: "white",
@@ -63,6 +66,7 @@ export const projects = [
   {
     id: "mp",
     title: "Mortgage Payback Analysis",
+    ask: "Who won’t pay it back?",
     slot: "tall",
     block: {
       tone: "black",
@@ -90,6 +94,7 @@ export const projects = [
   {
     id: "sm",
     title: "Software Mailing Analysis",
+    ask: "Who’s going to say yes?",
     slot: "mid",
     block: {
       tone: "white",
@@ -117,6 +122,7 @@ export const projects = [
   {
     id: "nc",
     title: "911 Calls Analysis",
+    ask: "When do people call 911?",
     slot: "corner",
     block: {
       tone: "black",

@@ -7,11 +7,13 @@ import { makePortals } from "./render.js";
 import { step, bindProjects, bindInput, start } from "./motion.js";
 import { bindCopy } from "./copy.js";
 import { initRecord } from "./record.js";
+import { initAsk } from "./ask.js";
 
 root.classList.add("js");
 build();
 collect();
 initRecord();
+initAsk();
 initTunnel(el.tun);
 makePortals(step);
 bindCopy("gajurel.grizma@gmail.com");
