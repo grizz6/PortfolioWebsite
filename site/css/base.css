@@ -5,10 +5,10 @@
 
 :root {
   /* the whole palette: paper, ink, one accent, and what sits on the accent */
-  --red: #e4002b;
-  --paper: #fff;
-  --ink: #000;
-  --on: #fff;
+  --accent: #74101f;
+  --paper: #f1ebe8;
+  --ink: #17090b;
+  --on: #f8f1ee;
   --dw: 900;            /* weight of the display type */
   --disc: var(--ink);   /* the large circle on an accent poster */
   --sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -16,7 +16,8 @@
   --gx: clamp(28px, 2.8vw, 44px);
   --top: 84px;
   --bot: 68px;
-  --gap: 16px;
+  --gap: 14px;
+  --round: 28px;         /* corners of blocks and photos */
   color-scheme: light;
 }
 html { background: var(--paper); color-scheme: light; }

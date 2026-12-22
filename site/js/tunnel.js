@@ -26,7 +26,7 @@ export function resizeTunnel() {
   main.cv.height = Math.round(vp.H * dpr);
   size = 0;
   const cs = getComputedStyle(document.documentElement), get = (n) => cs.getPropertyValue(n).trim();
-  color.accent = get("--red"); color.paper = get("--paper"); color.ink = get("--ink"); color.on = get("--on");
+  color.accent = get("--accent"); color.paper = get("--paper"); color.ink = get("--ink"); color.on = get("--on");
   color.weight = get("--dw") || "900";
   main.ctx.fillStyle = color.on;                    // the canvas turns any color into #rrggbb
   const n = parseInt(main.ctx.fillStyle.slice(1), 16);

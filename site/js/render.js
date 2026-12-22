@@ -73,14 +73,13 @@ export function layout() {
   });
   resizeTunnel();
   st.lastLive = null;
-  window.dispatchEvent(new Event("laidout"));
 }
 
 /* only the posters in play are visible */
 function display(a, b) {
   if (shown[0] === a && shown[1] === b) return;
-  shown.forEach((p) => { if (p && p !== a && p !== b) { p.classList.remove("on", "fly"); p.style.transform = "none"; p.style.opacity = ""; } });
-  if (a) { a.classList.add("on"); a.classList.remove("fly"); a.style.zIndex = 1; a.style.opacity = ""; }
+  shown.forEach((p) => { if (p && p !== a && p !== b) { p.classList.remove("on", "fly"); p.style.transform = "none"; p.style.opacity = p.style.borderRadius = ""; } });
+  if (a) { a.classList.add("on"); a.classList.remove("fly"); a.style.zIndex = 1; a.style.opacity = a.style.borderRadius = ""; }
   if (b) { b.classList.add("on", "fly"); b.style.zIndex = 3; }
   shown = [a, b];
 }
@@ -140,8 +139,9 @@ export function render(dt) {
     const sb = Math.pow(ARRIVE, e2 - 1), th = -TWIST * (1 - e2);
     const lam = [sb * Math.cos(th), sb * Math.sin(th)];
     setM(b, lam, cmul([1 - lam[0], -lam[1]], C));
+    b.style.borderRadius = e2 < 1 ? (44 * (1 - sstep(0.6, 1, e2))).toFixed(1) + "px" : "";
     b.style.opacity = Math.max(0.001, sstep(0, 0.12, e2)).toFixed(3);
-    field = u > 0.8 ? b.dataset.field : u < 0.32 ? a.dataset.field : "red";
+    field = u > 0.8 ? b.dataset.field : u < 0.32 ? a.dataset.field : "accent";
   }
 
   /* the chrome follows whichever field fills the screen */

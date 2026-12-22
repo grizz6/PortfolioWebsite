@@ -11,7 +11,7 @@
   left: max(var(--gx), env(safe-area-inset-left, 0px));
   right: max(var(--gx), env(safe-area-inset-right, 0px));
 }
-.c-bar { padding-bottom: env(safe-area-inset-bottom, 0px); height: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.c-bar { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
 
 /* touch screens: the lift on hover would stick after a tap */
 @media (hover: none) {
@@ -21,7 +21,9 @@
 
 /* ---------- tall screens: phones and tablets held upright ---------- */
 @media (max-aspect-ratio: 1/1), (max-width: 700px) {
-  :root { --gx: clamp(16px, 4.4vw, 32px); --top: 70px; --bot: 64px; --gap: 10px; }
+  :root { --gx: clamp(16px, 4.4vw, 32px); --top: 70px; --bot: 64px; --gap: 10px; --round: 18px; }
+  html[data-at="hero"][data-chrome="white"] .links2 { color: inherit; }
+  .flip { clip-path: circle(56vw at 104vw calc(100% - 6vh - 56vw)); }
   .grid { grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(12, 1fr); }
   .nav button { padding: 0 9px; font-size: 13px; }
   .nav .brand { margin-left: -9px; }
@@ -38,7 +40,7 @@
   /* work */
   .w-head { grid-area: 1 / 1 / 3 / 5; }
   .w-note { display: none; }
-  .blk { padding: 10px 12px 10px; }
+  .blk { padding: 12px 14px; }
   .b-title { font-size: 15px; max-width: 72%; }
   .b-cap, .b-tags { display: none; }
   .slot-lead { grid-area: 3 / 1 / 7 / 7; padding: 14px 16px 12px; }
@@ -84,9 +86,9 @@
   .ph.has-photo figcaption { font-size: 11px; }
 
   /* contact */
-  .c-circ { width: 100vw; height: 100vw; right: -42vw; top: 36vh; }
+  .c-circ { width: min(100vw, 58vh); height: min(100vw, 58vh); right: calc(min(100vw, 58vh) * -0.42); top: 20vh; }
   .c-head { top: calc(84px + env(safe-area-inset-top, 0px)); font-size: clamp(40px, 12vw, 64px); }
-  .c-bar { flex-wrap: wrap; align-content: center; gap: 2px 4px; height: auto; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .c-bar { flex-wrap: wrap; align-content: center; gap: 2px 4px; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: auto; padding: 8px 8px 12px; border-radius: 26px; }
   .c-bar .sp { display: none; }
   .c-bar .btn { padding: 0 12px; font-size: 14px; }
   .c-bar p { order: 9; width: 100%; margin: 4px 0 0 12px; font-size: 12px; }
@@ -112,10 +114,12 @@
   html.proj .cue { display: none; }
 }
 
+/* phones: the figure needs the room the three circles take */
+@media (max-width: 700px) { .slot-mid .segs { display: none; } }
+
 /* small phones held upright: give the project text more room */
 @media (max-aspect-ratio: 1/1) and (max-height: 700px), (max-width: 700px) and (max-height: 700px) {
   .tl .lab small { display: none; }
-  .blk .segs { display: none; }
   .pd .t-box { grid-area: 1 / 1 / 3 / 7; }
   .pd .f-box { grid-area: 3 / 1 / 5 / 7; }
   .pd .txt { grid-area: 5 / 1 / 13 / 7; }
@@ -127,6 +131,14 @@
 @media (min-aspect-ratio: 1/1) and (max-height: 760px) and (min-height: 521px) {
   .hero-name { grid-area: 4 / 1 / 9 / 13; }
   .hero-intro .small { max-width: 52ch; }
+  .slot-tall .b-figbox { align-items: flex-end; }
+  .b-fig.vert { writing-mode: horizontal-tb; transform: none; line-height: 0.82; }
+  .slot-lead { padding: 22px 28px 20px; }
+  .slot-lead .b-title { font-size: 40px; max-width: 72%; }
+  .slot-lead .b-cap { margin-top: 8px; }
+  .slot-lead .dot { width: 17vh; right: 24px; top: 22px; }
+  .blk .segs { margin-top: 10px; }
+  .blk .segs i { width: 26px; height: 26px; }
   .x-head { grid-area: 1 / 1 / 3 / 13; }
   .x-side { grid-area: 3 / 1 / 4 / 6; }
   .tl { grid-area: 3 / 1 / 9 / 13; }
@@ -136,7 +148,7 @@
 
 /* ---------- short landscape screens: phones on their side ---------- */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) and (min-width: 701px) {
-  :root { --top: 52px; --bot: 38px; --gap: 8px; --gx: 20px; }
+  :root { --top: 52px; --bot: 38px; --gap: 8px; --gx: 20px; --round: 16px; }
   .nav { top: calc(4px + env(safe-area-inset-top, 0px)); height: 44px; }
   .nav button { font-size: 13px; }
   .cue, .dots { display: none; }
@@ -148,7 +160,7 @@
   .b-cap, .b-tags { display: none; }
   .slot-lead { padding: 10px 12px; }
   .slot-lead .b-title { font-size: 24px; }
-  .slot-lead .dot { width: 18%; right: 12px; top: 10px; }
+  .slot-lead .dot { width: 11%; right: 14px; top: 12px; }
   .slot-tall .b-figbox { align-items: flex-end; }
   .b-fig.vert { writing-mode: horizontal-tb; transform: none; line-height: 0.82; }
   .slot-top .dot, .slot-tall .dot, .slot-corner .dot { width: 20px; height: 20px; right: 8px; top: 8px; }
@@ -169,7 +181,7 @@
   .a-text { font-size: 15px; }
   .ph { padding: 6px 8px; }
   .c-head { top: 54px; font-size: 36px; }
-  .c-bar { height: calc(52px + env(safe-area-inset-bottom, 0px)); }
+  .c-bar { height: 48px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
   .c-bar .btn { min-height: 40px; padding: 0 10px; font-size: 13px; }
   .c-bar p { font-size: 11px; margin-right: 6px; }
   .pd .kick { font-size: 15px; margin-bottom: 4px; }
