@@ -111,7 +111,7 @@ function flyTo(dest, byKey) {
   if (back) launch(begin(-1), byKey);
   else launch(makeLeg(at, dest, false, -1), byKey);
 }
-export const go = (i, byKey) => flyTo(el.S[i], byKey);
+export const go = (id, byKey) => flyTo(document.getElementById(id), byKey);
 
 // the project before or after this one; the row stops at both ends
 function turn(dir, byKey) {
@@ -155,7 +155,7 @@ export function bindProjects() {
     poster.querySelector("[data-back]").addEventListener("click", (e) => step(-1, e.detail === 0));
     poster.querySelectorAll("[data-turn]").forEach((b) => b.addEventListener("click", (e) => turn(+b.dataset.turn, e.detail === 0)));
   });
-  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(+b.dataset.go)));
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
 }
 
 export function bindInput() {
@@ -238,8 +238,8 @@ export function bindInput() {
       case "ArrowUp": case "ArrowLeft": case "PageUp": if (!e.repeat) step(-1, true); break;
       case " ": if (onControl) return; if (!e.repeat) step(e.shiftKey ? -1 : 1, true); break;
       case "Escape": if (!st.leg && isProj(st.at)) step(-1, true); break;
-      case "Home": go(0); break;
-      case "End": go(el.CONTACT); break;
+      case "Home": go("s-hero"); break;
+      case "End": go("s-contact"); break;
       default: return;
     }
     e.preventDefault();

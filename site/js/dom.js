@@ -8,7 +8,7 @@ export function collect() {
   el.ALL = el.S.concat(el.PJ);
   el.N = el.S.length;
   el.WORK = el.S.findIndex((s) => s.id === "s-work");
-  el.CONTACT = el.S.findIndex((s) => s.id === "s-contact");
+  el.CONTACT = el.N - 1;
   el.blocks = Array.from(document.querySelectorAll(".blk"));
   el.mailBtn = $("mail");
   el.copyBtn = $("copyBtn");

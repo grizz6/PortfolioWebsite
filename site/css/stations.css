@@ -48,6 +48,9 @@
 .slot-lead .b-cap { font-size: 15px; max-width: 30ch; margin-top: 14px; }
 /* never so big that it covers the figure below */
 .slot-lead .dot { width: min(36%, 21vh, 250px); aspect-ratio: 1; right: 32px; top: 30px; }
+/* captions stay clear of the dot beside them */
+.slot-top .b-cap, .slot-mid .b-cap { max-width: min(26ch, 100% - 62px); }
+.slot-tall .b-cap, .slot-corner .b-cap { max-width: calc(100% - 44px); }
 .slot-top { grid-area: 1 / 8 / 4 / 11; }
 .slot-top .dot { width: 54px; height: 54px; right: 22px; top: 22px; }
 .slot-tall { grid-area: 1 / 11 / 6 / 13; }
@@ -59,9 +62,13 @@
 .blk .segs { display: flex; gap: 10px; margin-top: 18px; }
 .blk .segs i { width: 46px; height: 46px; border-radius: 50%; background: var(--ink); }
 .blk .segs .dot { position: static; }
+.slot-mid > .dot { width: 54px; height: 54px; right: 22px; top: 22px; }
+.segs ~ .dot { display: none; }        /* the last of the three circles is the dot */
 .slot-corner { grid-area: 6 / 11 / 9 / 13; }
 .slot-corner .dot { width: 34px; height: 34px; right: 22px; top: 22px; }
 .slot-corner .b-title { font-size: 18px; }
+
+@media (min-aspect-ratio: 2/1) { .slot-lead .dot { width: min(36%, 17vh, 250px); } }
 
 /* about: an engraved skyline with four stamps cut into it. Everything is placed in one unit, --u,
    on a scene 100 units wide and centred on the screen, so each stamp's colour picture lies exactly
@@ -93,18 +100,16 @@
 .in .stamp h3, .in .stamp p { color: var(--words); transition: color 0.4s calc(var(--d, 0s) + 0.45s); }
 .stamp h3 { font-weight: 900; font-size: calc(2.15 * var(--u)); line-height: 0.92; letter-spacing: -0.05em; }
 .stamp p { margin-top: 0.45em; font-size: max(12px, calc(1.06 * var(--u))); line-height: 1.2; }
-/* the sun is the way through */
-.sun { position: relative; display: block; margin: calc(1.5 * var(--u)) 0 0; width: calc(4.6 * var(--u)); height: calc(4.6 * var(--u)); border-radius: 50%; background: var(--accent); }
 
 /* contact */
 .c-circ { background: var(--disc); width: 82vh; height: 82vh; right: -14vh; top: -30vh; }
 .c-head { position: absolute; left: var(--gx); top: 92px; margin: 0; font-weight: 900; font-size: clamp(48px, min(6.6vw, 11.4vh), 124px); line-height: 0.86; letter-spacing: -0.05em; color: var(--on); max-width: 9ch; z-index: 2; }
-.nb { white-space: nowrap; }
 .mail {
   position: absolute; left: 0; width: 100%; top: var(--mailTop, 40%); z-index: 2; color: var(--on); text-align: left;
   font-weight: 900; letter-spacing: -0.06em; line-height: 0.8; padding: 0 var(--bleed, 14px);
 }
 .mail .ln { display: block; width: max-content; white-space: nowrap; transition: transform 0.6s var(--ease); }
+.mail .at { display: inline-block; transition: transform 0.6s var(--ease); }
 .mail .l2 { margin-top: 0.3em; }
 .mail:focus-visible { outline-offset: -4px; }
 .c-bar {
@@ -119,7 +124,8 @@
 .btn:hover, .btn:focus-visible { background: var(--paper); color: var(--ink); }
 .btn.solid { background: var(--accent); color: var(--on); }
 .mail:hover .l1, .mail:focus-visible .l1 { transform: translateX(0.6vw); }
-.mail:hover .l2, .mail:focus-visible .l2 { transform: translateX(-0.6vw); }
+/* .com stays put: its o is the way through */
+.mail:hover .at, .mail:focus-visible .at { transform: translateX(-0.6vw); }
 /* pointing at the address lights up the button that does the same thing */
 .mail:hover ~ .c-bar .btn.solid, .btn.solid:hover, .btn.solid:focus-visible { background: var(--paper); color: var(--ink); }
 .c-bar .sp { flex: 1; }

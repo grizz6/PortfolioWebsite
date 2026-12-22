@@ -68,11 +68,11 @@ export function portalOf(poster) {
   const g = glyphHole(tg.textContent, getComputedStyle(tg).fontWeight + ' {S} "Inter Tight"');
   const base = tg.previousElementSibling.getBoundingClientRect().top;
   const k = fs / REF;
-  return { x: tr.left + g.x * k, y: base + g.y * k, r: Math.max(4, g.r * k * 0.9) };
+  return { x: tr.left + g.x * k, y: base + g.y * k, r: Math.max(4, g.r * k * (tg.dataset.inner || 0.9)) };
 }
 
 // the red dot of a work block, which opens its project poster
 export function dotOf(i) {
-  const r = el.blocks[i].querySelector(".dot").getBoundingClientRect();
+  const r = Array.from(el.blocks[i].querySelectorAll(".dot")).find((d) => d.offsetWidth).getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 };
 }

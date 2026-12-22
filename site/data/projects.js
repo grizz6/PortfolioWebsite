@@ -1,8 +1,8 @@
-// The projects, in the order they appear on the Work poster and in "Next project".
+// The projects. Their order here does not matter: js/deck.js shuffles them on every load.
 // To add or swap a project, edit this list. Each one needs:
 //   ask    the question behind it, shown large beside the Work heading
-//   slot   which of the Work poster's five blocks it fills: lead, top, tall, mid or corner
-//   block  what its block on the Work poster shows
+//   lead   true if it may fill the large block on Work; the blocks are dealt anew on every load
+//   block  what its block on the Work poster shows; `long` is the caption for the large block
 //   poster its own full-screen poster
 //   words  the words that line the tunnel on the way to its poster
 // A poster's circle is placed with CSS: `circle` on wide screens, `circleTall` on screens taller
@@ -12,10 +12,10 @@ export const projects = [
     id: "cr",
     title: "Complaint Radar",
     ask: "What is everyone complaining about?",
-    slot: "lead",
+    lead: true,
     block: {
-      tone: "black",
-      caption: "Macro F1 from the best of five classifiers, served through an API and fed by a daily AWS pipeline.",
+      caption: "Macro F1, the best of five classifiers",
+      long: "Macro F1 from the best of five classifiers, served through an API and fed by a daily AWS pipeline.",
       figure: ["0.726"],
       tags: ["Python", "AWS", "FastAPI", "React", "Tableau"], tagsLabel: "Tools"
     },
@@ -25,7 +25,7 @@ export const projects = [
       figure: ["0.726"], figureColor: "var(--on)",
       circle: "background:var(--disc);width:58vh;height:58vh;right:-12vh;top:-20vh",
       circleTall: "background:var(--disc);width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
-      kicker: "Lead project, 2026",
+      kicker: "Selected work, 2026",
       caption: "Macro F1 from a linear SVM, the best of five classifiers compared on CFPB data across 11 products.",
       desc: "Classifies consumer finance complaints by product. A daily AWS pipeline covers 19.8 million complaints, served through a FastAPI classifier, a Tableau dashboard and a React site, all tested in CI.",
       tags: ["Python", "AWS", "FastAPI", "React", "Tableau"], tagsLabel: "Tools",
@@ -38,40 +38,40 @@ export const projects = [
     words: ["Complaint Radar", "0.726", "Macro F1", "19.8 million", "11 products", "FastAPI", "Tableau"]
   },
   {
-    id: "ec",
-    title: "E-commerce Analytics Platform",
-    ask: "What do people do before they buy?",
-    slot: "top",
+    id: "fq",
+    title: "Filings Q&A",
+    ask: "What are big companies worried about?",
+    lead: true,
     block: {
-      tone: "white",
-      figure: ["In progress"],
-      tags: ["Python", "SQL", "dbt"], tagsLabel: "Tools"
+      caption: "of tests found the right passage",
+      long: "of test questions found the passage with the answer in it, across the annual reports of 30 large US companies.",
+      figure: ["92.5%"],
+      tags: ["Python", "FastAPI", "Postgres", "Gemini", "Streamlit"], tagsLabel: "Tools"
     },
     poster: {
       field: "black",
-      titleLines: ["E-commerce", "Analytics Platform"],
-      figure: ["In", "progress"],
+      titleLines: ["Filings Q&A"],
+      figure: ["92.5%"],
       circle: "width:44vh;height:44vh;right:-10vh;top:-14vh",
       circleTall: "width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
-      kicker: "Selected work, in progress",
-      desc: "An analytics engineering pipeline on the Google Analytics 4 sample store: 4,295,584 events extracted from BigQuery, loaded into Snowflake, modelled with dbt and scheduled with Airflow. The dashboards are still to come.",
-      tags: ["Python", "SQL", "BigQuery", "Snowflake", "dbt", "Airflow"], tagsLabel: "Tools",
+      kicker: "Selected work, 2026",
+      caption: "of 40 test questions found the passage with the answer in it.",
+      desc: "Ask what 30 large US companies say about the risks they face. The answer comes only from their annual reports, and each claim links to the passage behind it. When a report doesn’t cover the question, the app says so: it turned down all 10 test questions that had no answer.",
+      tags: ["Python", "FastAPI", "Postgres", "pgvector", "Gemini", "Streamlit"], tagsLabel: "Tools",
       links: [
-        { label: "Docs site", href: "https://grizz6.github.io/ecommerce-analytics-platform/" },
-        { label: "Code", href: "https://github.com/grizz6/ecommerce-analytics-platform" }
+        { label: "Live app", href: "https://filings.streamlit.app" },
+        { label: "Code", href: "https://github.com/grizz6/filings-qa" }
       ]
     },
-    words: ["E-commerce", "Analytics", "Platform", "In progress", "BigQuery", "Snowflake", "dbt"]
+    words: ["Filings Q&A", "92.5%", "30 companies", "Risk factors", "Gemini", "pgvector", "Every claim cited"]
   },
   {
     id: "mp",
     title: "Mortgage Payback Analysis",
     ask: "Who won’t pay it back?",
-    slot: "tall",
     block: {
-      tone: "black",
-      caption: "AUC",
-      figure: ["0.84", "to 0.90"], vertical: true,
+      caption: "AUC across four models",
+      figure: ["0.84", "to 0.90"],
       tags: ["Machine learning", "Finance"], tagsLabel: "Topics"
     },
     poster: {
@@ -95,10 +95,8 @@ export const projects = [
     id: "sm",
     title: "Software Mailing Analysis",
     ask: "Who’s going to say yes?",
-    slot: "mid",
     block: {
-      tone: "white",
-      caption: "Test AUC, after 2,000 catalog customers were split into 3 segments.",
+      caption: "Test AUC for predicting who buys",
       segs: true,
       figure: ["0.92"],
       tags: ["Clustering", "Classification"], tagsLabel: "Topics"
@@ -123,9 +121,7 @@ export const projects = [
     id: "nc",
     title: "911 Calls Analysis",
     ask: "When do people call 911?",
-    slot: "corner",
     block: {
-      tone: "black",
       caption: "of 99,492 calls were EMS",
       figure: ["49%"],
       tags: ["Python", "pandas"], tagsLabel: "Tools"
