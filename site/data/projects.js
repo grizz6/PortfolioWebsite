@@ -18,9 +18,9 @@ export const projects = [
       tags: ["Python", "AWS", "FastAPI", "React", "Tableau"], tagsLabel: "Tools"
     },
     poster: {
-      field: "red",
+      field: "accent",
       titleLines: ["Complaint Radar"],
-      figure: ["0.726"], figureColor: "var(--ink)",
+      figure: ["0.726"], figureColor: "var(--on)",
       circle: "background:var(--disc);width:58vh;height:58vh;right:-12vh;top:-20vh",
       circleTall: "background:var(--disc);width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
       kicker: "Lead project, 2026",
@@ -74,8 +74,8 @@ export const projects = [
       field: "white",
       titleLines: ["Mortgage Payback", "Analysis"],
       figure: ["0.84", "to 0.90"],
-      circle: "width:70vh;height:70vh;left:-16vh;bottom:-34vh",
-      circleTall: "width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
+      circle: "width:28vh;height:28vh;right:var(--gx);top:30vh",
+      circleTall: "width:44vw;height:44vw;right:-14vw;bottom:-12vw",
       kicker: "Selected work",
       caption: "AUC across four models.",
       desc: "Predicts loan default with logistic, mixed-effects, bagging and gradient boosting models. Lowering the cutoff from 0.50 to 0.35 raised their sensitivity to defaults to 0.78 to 0.82.",
@@ -99,7 +99,7 @@ export const projects = [
       tags: ["Clustering", "Classification"], tagsLabel: "Topics"
     },
     poster: {
-      field: "red",
+      field: "accent",
       titleLines: ["Software Mailing", "Analysis"],
       figure: ["0.92"],
       segs: true,

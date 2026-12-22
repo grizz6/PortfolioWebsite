@@ -4,7 +4,9 @@
 
 /* Chrome: nav, stop dots, cue */
 .chrome { position: fixed; inset: 0; z-index: 10; pointer-events: none; color: var(--paper); transition: color 0.35s; }
-html[data-chrome="red"] .chrome { color: var(--on); }
+html[data-chrome="accent"] .chrome { color: var(--on); }
+/* on the name poster the links sit on the circle */
+html[data-at="hero"][data-chrome="white"] .links2 { color: var(--on); }
 html[data-chrome="white"] .chrome { color: var(--ink); }
 .nav { position: absolute; left: var(--gx); right: var(--gx); top: 14px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
 .nav button { pointer-events: auto; min-height: 44px; padding: 0 12px; font-size: 14px; border-radius: 999px; }

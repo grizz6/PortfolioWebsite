@@ -11,7 +11,7 @@ html.js .st.on { visibility: visible; }
 /* the page comes up once the type is measured */
 html.js #stage, html.js .chrome { opacity: 0; transition: opacity 0.6s, color 0.35s; }
 html.js.ready #stage, html.js.ready .chrome { opacity: 1; }
-.f-red { --bg: var(--red); --fg: var(--on); }
+.f-accent { --bg: var(--accent); --fg: var(--on); }
 .f-white { --bg: var(--paper); --fg: var(--ink); }
 .f-black { --bg: var(--ink); --fg: var(--paper); }
 .grid {
@@ -22,7 +22,7 @@ html.js.ready #stage, html.js.ready .chrome { opacity: 1; }
 .fit { display: inline-block; white-space: nowrap; flex: none; }
 .fitbox { position: relative; display: flex; }
 .bl { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
-.circle { position: absolute; border-radius: 50%; background: var(--red); pointer-events: none; }
+.circle { position: absolute; border-radius: 50%; background: var(--accent); pointer-events: none; }
 .small { font-size: 15px; line-height: 1.45; margin: 0; max-width: 38ch; }
 
 /* the clickable portal on each poster */

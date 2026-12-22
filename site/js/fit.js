@@ -25,6 +25,7 @@ export function fitAll() {
     fitTo(n, box.w, box.h);
   });
   fitMail();
+  flipName();
 }
 
 // the name starts a clear gap below the intro, however many lines the intro runs to
@@ -34,6 +35,20 @@ function clearIntro() {
   name.style.paddingTop = "";
   const need = intro.getBoundingClientRect().bottom + 24 - name.getBoundingClientRect().top;
   if (need > 0) name.style.paddingTop = need.toFixed(1) + "px";
+}
+
+// the light copy of the name poster's text that shows inside the circle
+export function flipName() {
+  const hero = document.getElementById("s-hero"), grid = hero.querySelector(".grid");
+  const old = hero.querySelector(".flip");
+  if (old) old.remove();
+  const box = document.createElement("div");
+  box.className = "flip";
+  box.setAttribute("aria-hidden", "true");
+  box.append(grid.cloneNode(true));
+  box.querySelectorAll("[data-fit]").forEach((n) => n.removeAttribute("data-fit"));
+  box.querySelectorAll(".sr-only, .tittle").forEach((n) => n.remove());
+  grid.after(box);
 }
 
 // the email: each line set edge to edge, then held to the room between head and bar
@@ -48,13 +63,14 @@ function fitMail() {
   const poster = el.S[el.CONTACT];
   const head = poster.querySelector(".c-head");
   const bar = poster.querySelector(".c-bar");
-  const topY = head.offsetTop + head.offsetHeight + 22;
-  const room = H - bar.offsetHeight - 26 - topY;
-  const mh = mail.offsetHeight;
+  const topY = head.offsetTop + head.offsetHeight + 36;
+  const room = bar.offsetTop - 22 - topY;
+  const tail = () => parseFloat(l2.style.fontSize) * 0.12;   // the @ hangs below its line
+  const mh = mail.offsetHeight + tail();
   if (mh > room) {
     const k = room / mh;
     [l1, l2].forEach((l) => { l.style.fontSize = (parseFloat(l.style.fontSize) * k).toFixed(2) + "px"; });
   }
-  const mh2 = mail.offsetHeight;
+  const mh2 = mail.offsetHeight + tail();
   root.style.setProperty("--mailTop", (topY + (room - mh2) * 0.62).toFixed(1) + "px");
 }
