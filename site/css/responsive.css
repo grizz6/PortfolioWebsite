@@ -101,7 +101,7 @@
 }
 
 /* phones: the figure needs the room the three circles take */
-@media (max-width: 700px) { .slot-mid .segs, .w-line { display: none; } }
+@media (max-width: 700px) { .slot-mid .segs, .w-ask { display: none; } }
 
 /* small phones held upright: give the project text more room */
 @media (max-aspect-ratio: 1/1) and (max-height: 700px), (max-width: 700px) and (max-height: 700px) {
@@ -151,7 +151,7 @@
   .slot-lead { padding: 10px 12px; }
   .slot-lead .b-title { font-size: 24px; }
   .slot-lead .dot { width: 11%; right: 14px; top: 12px; }
-  .w-line { font-size: 15px; padding-bottom: 6px; }
+  .w-ask { font-size: 21px; padding-bottom: 6px; }
   .a-col { gap: 6px; }
   .a-off { display: none; }
   .a-lead { font-size: 15px; }
