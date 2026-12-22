@@ -27,14 +27,13 @@ let shown = [];
 
 /* each main poster gets a round button over its portal, so the detail can be clicked */
 export function makePortals(step) {
-  const { S, N, CONTACT } = el;
+  const { S, CONTACT } = el;
   portalBtns = S.map((poster, i) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "portal";
-    if (poster.id === "s-about") b.style.setProperty("--rs", "1.45");
-    b.setAttribute("aria-label", i === CONTACT ? "Go through the o of together, back to the name"
-      : "Go through " + poster.dataset.detail + " to " + S[(i + 1) % N].dataset.label);
+    b.setAttribute("aria-label", "Go through " + poster.dataset.detail
+      + (i === CONTACT ? ", back to the name" : " to " + S[i + 1].dataset.label));
     b.addEventListener("click", (e) => step(1, e.detail === 0));
     poster.appendChild(b);
     return b;
@@ -158,14 +157,12 @@ function nextWords(a, idx) {
 
 /* the menu shows where you are, or are heading */
 export function updateNav() {
-  const { S, WORK } = el;
   const leg = st.leg;
   const to = leg ? (leg.to === 1 ? leg.b : leg.a) : st.at;
   const proj = to.classList.contains("pd");
-  const stop = proj ? WORK : S.indexOf(to);
-  root.classList.toggle("proj", proj);
+    root.classList.toggle("proj", proj);
   root.dataset.at = to.id.replace(/^s-/, "");
-  el.navBtns.forEach((b) => { const g = +b.dataset.go; b.setAttribute("aria-current", g === stop && g !== 0 && !proj ? "true" : "false"); });
+  el.navBtns.forEach((b) => b.setAttribute("aria-current", b.dataset.go === to.id && to.id !== "s-hero" ? "true" : "false"));
   const word = touchUI ? "Swipe" : "Scroll";
   if (el.cue.firstElementChild.textContent !== word) el.cue.firstElementChild.textContent = word;
 }

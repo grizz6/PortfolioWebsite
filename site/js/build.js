@@ -3,6 +3,7 @@
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { WORDS } from "../data/words.js";
+import { deal } from "./deck.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lines = (arr) => arr.map(esc).join("<br>");
@@ -24,16 +25,21 @@ function withPortal(arr) {
   }).join("<br>");
 }
 
+// two of the five blocks are light, whichever projects land in them
+const LIGHT = ["top", "mid"];
+
 function block(p, i) {
-  const b = p.block;
-  return `<article class="blk k-${b.tone} slot-${p.slot}" data-p="${i}" aria-labelledby="bt-${p.id}">
+  const b = p.block, big = p.slot === "lead";
+  const caption = (big && b.long) || b.caption;
+  const segs = b.segs && p.slot === "mid";       // only this block has room for the three circles
+  return `<article class="blk k-${LIGHT.includes(p.slot) ? "white" : "black"} slot-${p.slot}" data-p="${i}" aria-labelledby="bt-${p.id}">
     <h3 class="b-title" id="bt-${p.id}">${esc(p.title)}</h3>
     <p class="sr-only">${esc(p.ask)}</p>
-    ${b.caption ? `<p class="b-cap">${esc(b.caption)}</p>` : ""}
-    ${b.segs ? '<div class="segs" aria-hidden="true"><i></i><i></i><i class="dot"></i></div>' : ""}
-    <div class="b-figbox"><p class="b-fig${b.vertical ? " vert" : ""} fit" data-fit>${lines(b.figure)}</p></div>
-    ${list(b.tags, b.tagsLabel, "b-tags")}
-    ${b.segs ? "" : '<i class="dot" aria-hidden="true"></i>'}
+    ${caption ? `<p class="b-cap">${esc(caption)}</p>` : ""}
+    ${segs ? '<div class="segs" aria-hidden="true"><i></i><i></i><i class="dot"></i></div>' : ""}
+    <div class="b-figbox"><p class="b-fig${p.slot === "tall" ? " vert" : ""} fit" data-fit>${b.figure.map(esc).join(" <br>")}</p></div>
+    ${list(big ? b.tags : b.tags.slice(0, 3), b.tagsLabel, "b-tags")}
+    <i class="dot" aria-hidden="true"></i>
     <button class="b-open" type="button" aria-label="Open ${esc(p.title)}"></button>
   </article>`;
 }
@@ -77,10 +83,10 @@ const stamp = (s) => `<li class="stamp at-${esc(s.spot)}">
     <div class="win" aria-hidden="true"><img src="photos/skyline-color.webp" width="2266" height="902" alt="" decoding="async"></div>
     <svg class="paper" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd"/></svg>
     <h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>
-    ${s.spot === "arch" ? '<i class="sun tg" data-kind="el" aria-hidden="true"></i>' : ""}
   </li>`;
 
 export function build() {
+  deal();
   const grid = document.querySelector("#s-work .grid");
   grid.insertAdjacentHTML("beforeend", projects.map(block).join(""));
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));

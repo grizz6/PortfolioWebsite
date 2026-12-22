@@ -71,19 +71,19 @@
     </div>
   </section>
 
-  <section class="st f-white" id="s-about" data-label="About" data-field="white" data-detail="the sun on the stamp" aria-labelledby="t-about">
-    <picture><source media="(max-aspect-ratio: 1/1), (max-width: 700px)" srcset="photos/skyline-engraved-small.webp"><img class="skyline" src="photos/skyline-engraved.webp" width="3784" height="902" alt="" decoding="async"></picture>
+  <section class="st f-white" id="s-about" data-label="About" data-field="white" data-detail="the o of About" aria-labelledby="t-about">
+    <picture><source media="(max-aspect-ratio: 1/1), (max-width: 700px) and (min-height: 521px)" srcset="photos/skyline-engraved-small.webp"><img class="skyline" src="photos/skyline-engraved.webp" width="3784" height="902" alt="" decoding="async"></picture>
     <div class="a-text">
-      <h2 class="disp" id="t-about">About</h2>
+      <h2 class="disp" id="t-about"><span class="sr-only">About</span><span aria-hidden="true">Ab<i class="bl"></i><span class="tg" data-kind="counter" data-inner="2.15">o</span>ut</span></h2>
       <p class="a-lead">I started out writing software and stayed for the data. When a problem is too big, I make it small, ask around, and keep going until it works.</p>
     </div>
     <ol class="stamps"></ol>
   </section>
 
-  <section class="st f-accent" id="s-contact" data-label="Contact" data-field="accent" data-detail="the o of together" aria-labelledby="t-co">
+  <section class="st f-accent" id="s-contact" data-label="Contact" data-field="accent" data-detail="the o of .com" aria-labelledby="t-co">
     <i class="circle c-circ" aria-hidden="true"></i>
-    <h2 class="c-head" id="t-co"><span class="sr-only">Let&rsquo;s work together</span><span aria-hidden="true">Let&rsquo;s work <span class="nb">t<i class="bl"></i><span class="tg" data-kind="counter">o</span>gether</span></span></h2>
-    <button class="mail" id="mail" type="button" aria-label="Copy the email address gajurel.grizma@gmail.com"><span class="ln l1 fit" aria-hidden="true">gajurel.grizma</span><span class="ln l2 fit" aria-hidden="true">@gmail.com</span></button>
+    <h2 class="c-head" id="t-co">Let&rsquo;s work together</h2>
+    <button class="mail" id="mail" type="button" aria-label="Copy the email address gajurel.grizma@gmail.com"><span class="ln l1 fit" aria-hidden="true">gajurel.grizma</span><span class="ln l2 fit" aria-hidden="true"><span class="at">@gmail</span>.c<i class="bl"></i><span class="tg" data-kind="counter">o</span>m</span></button>
     <div class="c-bar">
       <button class="btn solid" type="button" id="copyBtn">Copy email</button>
       <a class="btn" href="mailto:gajurel.grizma@gmail.com">Email me</a>
@@ -92,7 +92,7 @@
       <span class="sp"></span>
       <p id="copyState" role="status" aria-live="polite"></p>
       <p>&copy; 2026 Grishma Gajurel</p>
-      <button class="btn" type="button" data-go="0">Back to the name</button>
+      <button class="btn" type="button" data-go="s-hero">Back to the name</button>
     </div>
   </section>
 
@@ -104,11 +104,11 @@
 
 <div class="chrome" id="chrome">
   <nav class="nav" aria-label="Primary">
-    <button class="brand" type="button" data-go="0">Grishma Gajurel</button>
+    <button class="brand" type="button" data-go="s-hero">Grishma Gajurel</button>
     <div class="links2">
-      <button type="button" data-go="1">Work</button>
-      <button type="button" data-go="2">About</button>
-      <button type="button" data-go="3">Contact</button>
+      <button type="button" data-go="s-work">Work</button>
+      <button type="button" data-go="s-about">About</button>
+      <button type="button" data-go="s-contact">Contact</button>
     </div>
   </nav>
   <p class="cue" id="cue" aria-hidden="true"><span></span><svg viewBox="0 0 12 16"><path d="M6 1v13M1.5 9.5 6 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></p>
