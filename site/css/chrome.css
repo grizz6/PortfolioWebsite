@@ -15,7 +15,7 @@ html[data-chrome="white"] .chrome { color: var(--ink); }
 .nav button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .nav button[aria-current="true"] { box-shadow: inset 0 0 0 2px currentColor; }
 .cue { position: absolute; left: var(--gx); bottom: 22px; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1; transition: opacity 0.3s, visibility 0.3s; }
-.cue svg { width: 11px; height: 15px; animation: nudge 2.2s var(--ease) infinite; }
+.cue svg, .btn.on-cue svg { width: 11px; height: 15px; animation: nudge 2.2s var(--ease) infinite; }
 /* the skyline on About runs behind the cue */
 html[data-at="about"] .cue { padding: 8px 12px; margin: 0 0 -8px -12px; border-radius: 999px; background: var(--paper); }
 @keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(5px); } }
@@ -23,7 +23,7 @@ html.moving .cue, html.proj .cue, html[data-at="contact"] .cue { opacity: 0; vis
 
 @media (prefers-reduced-motion: reduce) {
   .blk, .btn { transition: none; }
-  .st.settled .portal::after, .cue svg { animation: none; }
+  .st.settled .portal::after, .cue svg, .btn.on-cue svg { animation: none; }
   .in .win, .in .stamp h3, .in .stamp p { transition: none; }
 }
 html:not(.js) .st { position: relative; height: 100vh; }

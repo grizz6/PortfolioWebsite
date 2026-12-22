@@ -60,7 +60,7 @@ export function showPeek(view, words, r) {
     peek.cv.style.width = peek.cv.style.height = s + "px";
   }
   const ox = view.cx - s / 2, oy = view.cy - s / 2;
-  peek.cv.style.transform = "translate(" + ox.toFixed(2) + "px," + oy.toFixed(2) + "px)";
+  peek.cv.style.transform = "translate(" + ox.toFixed(2) + "px," + oy.toFixed(2) + "px) scale(" + (view.sx || 1) + "," + (view.sy || 1) + ")";
   draw(peek, view, words, r, ox, oy, s, s);
   show(peek);
 }

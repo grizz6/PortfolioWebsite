@@ -11,7 +11,7 @@
 .hero-name .ind { display: inline-block; padding-left: 0.62em; }
 /* the dot of the i is the way through, so it is drawn as a true circle, in the black of the name */
 .ii { position: relative; display: inline-block; line-height: 0.9; }
-.tittle { position: absolute; left: var(--dx, 0.0375em); top: var(--dy, 0.025em); width: var(--dd, 0.195em); height: var(--dd, 0.195em); border-radius: 50%; background: currentColor; }
+.tittle { position: absolute; left: var(--dx, 0.0375em); top: var(--dy, 0.025em); width: var(--dd, 0.195em); height: var(--dd, 0.195em); border-radius: 50%; background: currentColor; transform-origin: 50% 100%; }
 
 /* the accent is too deep to carry ink, so the name turns light exactly where it crosses the circle:
    a second copy of the poster's text, seen only inside it (made in js/fit.js) */
