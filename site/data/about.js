@@ -7,3 +7,10 @@ export const photos = [
   { file: "photos/manhattan-bridge.webp", alt: "The Manhattan Bridge framed between brick buildings, with a crowd below", caption: "Manhattan Bridge from DUMBO, New York" },
   { file: "photos/gateway-arch.webp", alt: "The Gateway Arch rising against a clear blue sky", caption: "Gateway Arch, St. Louis" }
 ];
+
+// The toolkit beside the timeline, one row per kind of work.
+export const toolkit = [
+  { kind: "Data", items: ["Python", "SQL", "R", "pandas", "PostgreSQL", "BigQuery", "Snowflake", "dbt", "Tableau", "Power BI"] },
+  { kind: "ML and AI", items: ["scikit-learn", "XGBoost", "statsmodels", "RAG", "LLM APIs", "MLflow"] },
+  { kind: "Engineering", items: ["Django", "FastAPI", "React", "TypeScript", "Docker", "AWS", "GitHub Actions"] }
+];

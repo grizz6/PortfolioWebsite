@@ -2,7 +2,7 @@
 #peek { position: fixed; left: 0; top: 0; z-index: 2; pointer-events: none; visibility: hidden; display: block; }
 #tun { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; visibility: hidden; display: block; }
 
-/* Chrome: nav, stop dots, cue */
+/* Chrome: nav and cue */
 .chrome { position: fixed; inset: 0; z-index: 10; pointer-events: none; color: var(--paper); transition: color 0.35s; }
 html[data-chrome="accent"] .chrome { color: var(--on); }
 /* on the name poster the links sit on the circle */
@@ -14,23 +14,13 @@ html[data-chrome="white"] .chrome { color: var(--ink); }
 .nav .links2 { display: flex; gap: 2px; margin-right: -12px; }
 .nav button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .nav button[aria-current="true"] { box-shadow: inset 0 0 0 2px currentColor; }
-.dots { transition: opacity 0.3s, visibility 0.3s; position: absolute; right: calc(var(--gx) - 12px); bottom: 12px; display: flex; gap: 0; pointer-events: auto; }
-.dots button { width: 32px; height: 44px; display: grid; place-items: center; position: relative; }
-.dots i { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor; transition: background 0.3s, transform 0.3s var(--ease); }
-.dots button.cur i { background: currentColor; transform: scale(1.25); }
-.dots button::after {
-  content: attr(data-label); position: absolute; bottom: 44px; right: 0; white-space: nowrap; font-size: 12px;
-  opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.2s; pointer-events: none;
-}
-.dots button:hover::after, .dots button:focus-visible::after { opacity: 1; transform: none; }
-html.proj .dots { opacity: 0; visibility: hidden; }
-.cue { position: absolute; left: var(--gx); bottom: 22px; margin: 0; font-size: 13px; line-height: 1.3; transition: opacity 0.3s; }
-html.moving .cue { opacity: 0; }
-html.proj .cue { left: auto; right: var(--gx); }
-html[data-at="contact"] .cue, html[data-at="contact"] .dots { opacity: 0; visibility: hidden; }
+.cue { position: absolute; left: var(--gx); bottom: 22px; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1; transition: opacity 0.3s, visibility 0.3s; }
+.cue svg { width: 11px; height: 15px; animation: nudge 2.2s var(--ease) infinite; }
+@keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(5px); } }
+html.moving .cue, html.proj .cue, html[data-at="contact"] .cue { opacity: 0; visibility: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
-  .blk, .btn, .dots i { transition: none; }
-  .st.settled .portal::after { animation: none; }
+  .blk, .btn { transition: none; }
+  .st.settled .portal::after, .cue svg { animation: none; }
 }
 html:not(.js) .st { position: relative; height: 100vh; }

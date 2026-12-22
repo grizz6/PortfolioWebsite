@@ -22,6 +22,9 @@ html.js.ready #stage, html.js.ready .chrome { opacity: 1; }
 .fit { display: inline-block; white-space: nowrap; flex: none; }
 .fitbox { position: relative; display: flex; }
 .bl { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+/* a full stop drawn as a true circle: these are the ways through */
+.pt { position: relative; display: inline-block; width: 0.27em; height: 0; vertical-align: baseline; }
+.pt i { position: absolute; left: 0.045em; bottom: -0.01em; width: 0.2em; height: 0.2em; border-radius: 50%; background: currentColor; }
 .circle { position: absolute; border-radius: 50%; background: var(--accent); pointer-events: none; }
 .small { font-size: 15px; line-height: 1.45; margin: 0; max-width: 38ch; }
 
@@ -36,4 +39,4 @@ html.js.ready #stage, html.js.ready .chrome { opacity: 1; }
 }
 .st.settled .portal::after { animation: ring 2.6s var(--ease) 0.7s infinite; }
 .portal:hover::after, .portal:focus-visible::after { animation: none; opacity: 1; transform: scale(1.35); transition: transform 0.4s var(--ease); }
-@keyframes ring { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(var(--rs, 2.8)); opacity: 0; } }
+@keyframes ring { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(var(--rs, 2)); opacity: 0; } }

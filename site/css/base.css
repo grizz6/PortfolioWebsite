@@ -9,6 +9,7 @@
   --paper: #f1ebe8;
   --ink: #17090b;
   --on: #f8f1ee;
+  --hair: rgb(241 235 232 / 0.28);   /* hairlines on ink */
   --dw: 900;            /* weight of the display type */
   --disc: var(--ink);   /* the large circle on an accent poster */
   --sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;

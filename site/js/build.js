@@ -3,8 +3,7 @@
 import { projects } from "../data/projects.js";
 import { timeline } from "../data/experience.js";
 import { WORDS } from "../data/words.js";
-import { photos } from "../data/about.js";
-import { touchUI } from "./state.js";
+import { photos, toolkit } from "../data/about.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const lines = (arr) => arr.map(esc).join("<br>");
@@ -12,15 +11,18 @@ const list = (items, label, cls = "") => `<ul${cls ? ` class="${cls}"` : ""} ari
 const ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
-// a project poster's portal is the counter of a letter in its figure
+// a project poster is left through a dot too: the decimal point of its figure, or, where there is
+// none, the counter of a letter
 function withPortal(arr) {
-  const pick = [..."0oO98@6eagdbpqD4"].find((c) => arr.some((l) => l.includes(c)));
+  const pick = [".", "o", "%", "0"].find((c) => arr.some((l) => l.includes(c)));
   let done = !pick;
   return arr.map((l) => {
     const k = done ? -1 : l.indexOf(pick);
     if (k < 0) return esc(l);
     done = true;
-    return esc(l.slice(0, k)) + `<i class="bl"></i><span class="tg" data-kind="counter">${esc(pick)}</span>` + esc(l.slice(k + 1));
+    const mark = pick === "." ? '<span class="sr-only">.</span><span class="pt"><i class="tg" data-kind="el"></i></span>'
+      : `<i class="bl"></i><span class="tg" data-kind="counter">${pick}</span>`;
+    return esc(l.slice(0, k)) + mark + esc(l.slice(k + 1));
   }).join("<br>");
 }
 
@@ -37,7 +39,13 @@ function block(p, i) {
   </article>`;
 }
 
-function poster(p) {
+// a round arrow to the project before or after; the row ends at the first and the last
+function turn(dir, to) {
+  const name = dir < 0 ? "Previous project" : "Next project";
+  return `<button type="button" class="turn" data-turn="${dir}" aria-label="${name}${to ? ": " + esc(to.title) : ""}"${to ? "" : " disabled"}><svg viewBox="0 0 16 12" aria-hidden="true"><path d="${dir < 0 ? "M15 6H2M6.5 1.5 2 6l4.5 4.5" : "M1 6h13M9.5 1.5 14 6l-4.5 4.5"}" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>`;
+}
+
+function poster(p, i) {
   const q = p.poster;
   const links = q.links && q.links.length
     ? `<div class="links">${q.links.map((l) => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ${ARROW}</a>`).join("")}</div>`
@@ -56,7 +64,10 @@ function poster(p) {
         <p class="desc">${esc(q.desc)}</p>
         ${list(q.tags, q.tagsLabel)}
         ${links}
-        <div class="nav2"><button type="button" data-back>Back to work</button><button type="button" data-next>Next project</button></div>
+        <div class="nav2">
+          <button type="button" data-back>Back to work</button>
+          ${turn(-1, projects[i - 1])}<span class="count">${i + 1} of ${projects.length}</span>${turn(1, projects[i + 1])}
+        </div>
       </div>
     </div>
   </article>`;
@@ -94,11 +105,11 @@ export function build() {
   const grid = document.querySelector("#s-work .grid");
   grid.insertAdjacentHTML("beforeend", projects.map(block).join(""));
   document.querySelector("#s-work .w-note").textContent =
-    `${COUNT[projects.length] || projects.length} selected projects. ` +
-    (touchUI ? "Tap a block to fly in through its circle." : "Hover a block to lift it, click it to fly in through its circle.");
+    `${COUNT[projects.length] || projects.length} selected projects. Pick one to open it.`;
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));
   projects.forEach((p) => { WORDS["p-" + p.id] = p.words; });
-  document.querySelector("#s-exp .tl").innerHTML = buildTimeline(timeline);
+  document.querySelector("#s-about .tl").innerHTML = buildTimeline(timeline);
   const about = document.querySelector("#s-about .grid");
+  about.querySelector(".a-kit").innerHTML = toolkit.map((k) => `<div><h3>${esc(k.kind)}</h3><p>${k.items.map(esc).join(", ")}</p></div>`).join("");
   about.insertAdjacentHTML("beforeend", [0, 1, 2, 3].map((i) => photo(photos[i], i)).join(""));
 }
