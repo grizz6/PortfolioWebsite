@@ -104,11 +104,11 @@
 .stamp h3 { font-weight: 900; font-size: calc(2.15 * var(--u)); line-height: 0.92; letter-spacing: -0.05em; }
 .stamp p { margin-top: 0.45em; font-size: max(12px, calc(1.06 * var(--u))); line-height: 1.2; }
 
-/* contact: a gold head, a cream address and a sage circle on the accent. Where the head and the email cross the circle
+/* contact: a blush head, a cream address and a gold circle on the accent. Where the head and the email cross the circle
    a black copy takes over (made in js/fit.js) */
 #s-contact { --cs: 44vh; --cr: 9vw; --ct: 11vh; }
-.c-circ { background: var(--sage); width: var(--cs); height: var(--cs); right: var(--cr); top: var(--ct); }
-.c-head { position: absolute; left: var(--gx); top: 92px; margin: 0; font-weight: 900; font-size: clamp(48px, min(6.6vw, 11.4vh), 124px); line-height: 0.86; letter-spacing: -0.05em; color: var(--gold); max-width: 9ch; z-index: 2; }
+.c-circ { background: var(--gold); width: var(--cs); height: var(--cs); right: var(--cr); top: var(--ct); }
+.c-head { position: absolute; left: var(--gx); top: 92px; margin: 0; font-weight: 900; font-size: clamp(48px, min(6.6vw, 11.4vh), 124px); line-height: 0.86; letter-spacing: -0.05em; color: var(--blush); max-width: 9ch; z-index: 2; }
 .mail {
   position: absolute; left: 0; width: 100%; top: var(--mailTop, 40%); z-index: 2; color: var(--on); text-align: left;
   font-weight: 900; letter-spacing: -0.06em; line-height: 0.8; padding: 0 var(--bleed, 14px);
