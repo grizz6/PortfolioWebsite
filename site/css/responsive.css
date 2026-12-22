@@ -15,7 +15,7 @@
 
 /* touch screens: the lift on hover would stick after a tap */
 @media (hover: none) {
-  .blk:hover { transform: none; box-shadow: none; }
+  .blk:hover, .blk.opening { transform: none; box-shadow: none; }
   .blk:hover .dot { box-shadow: none; }
 }
 
@@ -29,7 +29,7 @@
   .cue { max-width: calc(100% - 2 * var(--gx) - 176px); font-size: 12px; }
 
   /* name */
-  .hero-c { width: 120vw; height: 120vw; left: 34vw; top: auto; bottom: 6vh; }
+  .hero-c { width: 112vw; height: 112vw; left: 48vw; top: auto; bottom: 6vh; }
   .hero-intro { grid-area: 1 / 1 / 6 / 6; }
   .role { font-size: clamp(22px, 6.4vw, 34px); max-width: 12ch; }
   .hero-intro .small { max-width: 30ch; font-size: 14px; }
@@ -44,7 +44,7 @@
   .slot-lead { grid-area: 3 / 1 / 7 / 7; padding: 14px 16px 12px; }
   .slot-lead .b-title { font-size: clamp(26px, 7.6vw, 44px); }
   .slot-lead .b-tags { display: flex; margin-top: 8px; }
-  .slot-lead .dot { width: min(26%, 96px); right: 16px; top: 14px; }
+  .slot-lead .dot { width: min(20%, 64px); right: 16px; top: 14px; }
   .slot-top { grid-area: 7 / 1 / 9 / 4; }
   .slot-top .dot { width: 26px; height: 26px; right: 10px; top: 10px; }
   .slot-tall { grid-area: 7 / 4 / 11 / 7; }

@@ -12,6 +12,18 @@ const list = (items, label, cls = "") => `<ul${cls ? ` class="${cls}"` : ""} ari
 const ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
+// a project poster's portal is the counter of a letter in its figure
+function withPortal(arr) {
+  const pick = [..."0oO98@6eagdbpqD4"].find((c) => arr.some((l) => l.includes(c)));
+  let done = !pick;
+  return arr.map((l) => {
+    const k = done ? -1 : l.indexOf(pick);
+    if (k < 0) return esc(l);
+    done = true;
+    return esc(l.slice(0, k)) + `<i class="bl"></i><span class="tg" data-kind="counter">${esc(pick)}</span>` + esc(l.slice(k + 1));
+  }).join("<br>");
+}
+
 function block(p, i) {
   const b = p.block;
   return `<article class="blk k-${b.tone} slot-${p.slot}" data-p="${i}" aria-labelledby="bt-${p.id}">
@@ -35,7 +47,7 @@ function poster(p) {
     ${q.circleTall ? `<i class="circle pd-c tall" style="${esc(q.circleTall)}" aria-hidden="true"></i>` : ""}
     <div class="grid">
       <div class="t-box fitbox"><h2 class="disp fit" id="pt-${p.id}" data-fit tabindex="-1">${lines(q.titleLines)}</h2></div>
-      <div class="f-box fitbox"><p class="disp fit"${q.figureColor ? ` style="color:${esc(q.figureColor)}"` : ""} data-fit>${lines(q.figure)}</p></div>
+      <div class="f-box fitbox"><p class="disp fit"${q.figureColor ? ` style="color:${esc(q.figureColor)}"` : ""} data-fit>${withPortal(q.figure)}</p></div>
       <div class="txt">
         ${q.segs ? '<div class="segs" aria-hidden="true"><i></i><i></i><i></i></div>' : ""}
         <p class="kick">${esc(q.kicker)}</p>

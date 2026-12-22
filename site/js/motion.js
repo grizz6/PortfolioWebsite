@@ -1,221 +1,217 @@
-// Motion: a damped spring on a continuous position that always settles on a stop, eased tweens
-// for jumps, the project zooms, and the wheel, keyboard and pointer input that drive them.
-import { clamp, lerp, easeIO, mod } from "./util.js";
-import { root, rmq, vp, st, P } from "./state.js";
+// Motion. Every move is one flight, a "leg", from poster a through its portal to poster b, with u
+// running from 0 (on a) to 1 (on b). Going back plays the same leg from 1 to 0. A leg follows a
+// minimum-jerk curve that starts from whatever speed it already has, so it can be turned round or
+// released from a swipe without a jolt.
+import { clamp, mod } from "./util.js";
+import { rmq, vp, st, P } from "./state.js";
 import { el } from "./dom.js";
 import { dotOf } from "./glyph.js";
 import { mouse } from "./tunnel.js";
 import { render, updateNav, layout } from "./render.js";
 
-const K = 16;
+const DUR = 1500;      // one full flight, in ms
+const KICK = 0.45;     // speed a flight starts with, so it answers the input at once
 
-function frame(now) {
-  const dt = Math.min(0.05, (now - st.clock) / 1000);
-  st.clock = now;
-  if (!st.running) { requestAnimationFrame(frame); return; }
-  if (st.tween) {
-    const t = clamp((now - st.tween.t0) / st.tween.dur, 0, 1);
-    st.zC = lerp(st.tween.from, st.tween.to, easeIO(t));
-    st.zV = 0;
-    if (t >= 1) { st.zC = st.zT = st.tween.to; st.tween = null; }
-  } else if (st.reduce) {
-    st.zC = st.zT; st.zV = 0;
+const isProj = (p) => p.classList.contains("pd");
+let queued = 0;
+
+/* ---------- legs ---------- */
+function curve(leg, to, kick) {
+  const d = to - leg.u;
+  const T = DUR * clamp(Math.sqrt(Math.abs(d)), 0.45, 1) / 1000;
+  const c1 = (leg.v || 0) * T + (kick ? Math.sign(d) * KICK : 0), c2 = (leg.acc || 0) * T * T / 2;
+  leg.to = to;
+  leg.scrub = null;
+  leg.tw = { t: 0, T, c: [leg.u, c1, c2, 10 * d - 6 * c1 - 3 * c2, -15 * d + 8 * c1 + 3 * c2, 6 * d - 3 * c1 - c2] };
+}
+function advance(leg, dt) {
+  if (leg.tw) {
+    const w = leg.tw, c = w.c;
+    w.t = Math.min(w.T, w.t + dt);
+    const s = w.t / w.T;
+    leg.u = clamp(c[0] + s * (c[1] + s * (c[2] + s * (c[3] + s * (c[4] + s * c[5])))), 0, 1);
+    leg.v = (c[1] + s * (2 * c[2] + s * (3 * c[3] + s * (4 * c[4] + s * 5 * c[5])))) / w.T;
+    leg.acc = (2 * c[2] + s * (6 * c[3] + s * (12 * c[4] + s * 20 * c[5]))) / (w.T * w.T);
+    if (w.t >= w.T) land();
+  } else if (leg.scrub !== null) {
+    const was = leg.u;
+    leg.u += (leg.scrub - leg.u) * (1 - Math.exp(-dt * 20));
+    if (dt > 0) leg.v = (leg.u - was) / dt;
+    leg.acc = 0;
+  }
+}
+
+// open a leg; a backward one starts on b and plays towards a
+function makeLeg(a, b, back, block) {
+  const leg = { a, b, u: back ? 1 : 0, v: 0, acc: 0, tw: null, scrub: null, to: back ? 0 : 1, block, byKey: false };
+  if (block >= 0) {
+    a.style.transform = "none";
+    el.blocks[block].classList.add("opening");   // holds the lifted block still while we fly through it
+    leg.pa = dotOf(block);
+    leg.key = a.id + block;
   } else {
-    const acc = K * (st.zT - st.zC) - 2 * Math.sqrt(K) * st.zV;
-    st.zV += acc * dt;
-    st.zC += st.zV * dt;
-    if (Math.abs(st.zT - st.zC) < 0.0006 && Math.abs(st.zV) < 0.004) { st.zC = st.zT; st.zV = 0; }
+    leg.pa = P[a.id];
+    leg.key = a.id;
   }
-  if (!st.gesture && !st.tween && Math.abs(st.zC - st.zT) < 0.0006) st.zC = st.zT;
-
-  const proj = st.proj;
-  if (proj && proj.tw) {
-    const t = clamp((now - proj.tw.t0) / proj.tw.dur, 0, 1);
-    proj.u = lerp(proj.tw.from, proj.tw.to, easeIO(t));
-    if (t >= 1) {
-      proj.u = proj.tw.to;
-      const done = proj.tw;
-      proj.tw = null;
-      if (proj.u === 1 && done.focus) {
-        const h = el.PJ[proj.i].querySelector("h2");
-        setTimeout(() => h.focus({ preventScroll: true }), 30);
-      }
-      if (proj.u === 0) {
-        const after = proj.after, i = proj.i, refocus = done.focus;
-        st.proj = null;
-        updateNav();
-        if (refocus && !after) setTimeout(() => el.blocks[i].querySelector(".b-open").focus({ preventScroll: true }), 30);
-        if (after) after();
-      }
-    }
-  }
-
-  if (!st.reduce) { st.time += dt; st.drift += dt * vp.H * 0.22; }
-  mouse.x += (mouse.tx - mouse.x) * (1 - Math.exp(-dt * 2.5));
-  mouse.y += (mouse.ty - mouse.y) * (1 - Math.exp(-dt * 2.5));
-
-  const { S, PJ, N, WORK } = el;
-  if (st.proj) {
-    const p = st.proj;
-    const dir = p.tw ? Math.sign(p.tw.to - p.tw.from) : 1;
-    render(S[WORK], PJ[p.i], p.u, p.pr, dir, dt);
-  } else {
-    const k = Math.floor(st.zC);
-    let u = st.zC - k;
-    if (u < 1e-6) u = 0;
-    render(S[mod(k, N)], S[mod(k + 1, N)], u, P[mod(k, N)], st.zT >= st.zC ? 1 : -1, dt);
-  }
-  updateNav();
-  requestAnimationFrame(frame);
-}
-
-function travelTo(z) {
-  if (st.reduce) { st.zC = st.zT = z; st.zV = 0; st.tween = null; return; }
-  const dist = Math.abs(z - st.zC);
-  if (dist < 1e-6) return;
-  st.tween = { from: st.zC, to: z, t0: performance.now(), dur: dist <= 1.01 ? 1600 * Math.max(0.5, dist) : Math.min(5200, 1000 + 620 * dist) };
-  st.zT = z;
-}
-export function goStop(s) {
-  const N = el.N;
-  const cur = st.tween ? st.tween.to : Math.round(st.zT);
-  let d = s - mod(cur, N);
-  if (d > N / 2) d -= N;
-  if (d < -N / 2) d += N;
-  travelTo(cur + d);
-}
-export function step(dir) {
-  if (st.proj) { if (!st.proj.tw && st.proj.u === 1) closeProject(); return; }
-  const from = st.tween ? st.tween.to : Math.round(st.zT);
-  st.tween = null;
-  travelTo(from + dir);
-}
-export function go(s) {
-  if (st.proj) {
-    if (st.proj.tw) return;
-    closeProject(s === el.WORK ? null : () => goStop(s));
-    return;
-  }
-  goStop(s);
-}
-
-/* projects: zoom into a block's red circle */
-const atRestOnWork = () => !st.proj && !st.tween && st.zC === st.zT && mod(st.zT, el.N) === el.WORK && Number.isInteger(st.zT);
-function openProject(i, byKey) {
-  if (!atRestOnWork()) return;
-  st.proj = { i, u: 0, pr: dotOf(i), tw: null, after: null };
+  leg.open = back ? 1 : (st.peek.key === leg.key ? st.peek.k : 0);
+  if (back) st.base -= 1;
   st.hoverIdx = -1;
-  animProj(1, byKey);
+  st.leg = leg;
   updateNav();
-}
-function closeProject(after, byKey) {
-  const proj = st.proj;
-  if (!proj || proj.tw) return;
-  proj.after = after || null;
-  animProj(0, byKey);
-}
-function animProj(to, byKey) {
-  const proj = st.proj;
-  if (st.reduce) { proj.tw = { from: proj.u, to, t0: performance.now() - 10, dur: 1, focus: byKey }; return; }
-  proj.tw = { from: proj.u, to, t0: performance.now(), dur: to === 1 ? 1700 : 1400, focus: byKey };
+  return leg;
 }
 
+// the leg that "next" (1) or "back" (-1) means from here
+function begin(dir) {
+  const { S, PJ, N, WORK } = el, at = st.at;
+  if (isProj(at)) {
+    const j = PJ.indexOf(at);
+    if (dir < 0) return makeLeg(S[WORK], at, true, j);
+    return makeLeg(at, j < PJ.length - 1 ? PJ[j + 1] : S[WORK + 1], false, -1);
+  }
+  const i = S.indexOf(at);
+  return dir > 0 ? makeLeg(at, S[mod(i + 1, N)], false, -1) : makeLeg(S[mod(i - 1, N)], at, true, -1);
+}
+
+function land() {
+  const leg = st.leg;
+  const end = leg.to === 1 ? leg.b : leg.a;
+  st.leg = null;
+  st.at = end;
+  if (leg.to === 1) { st.base += 1; st.peek = { key: "", k: 0 }; }
+  else st.peek = { key: leg.key, k: 1 };          // the portal we came back out of is still open
+  if (leg.block >= 0) el.blocks[leg.block].classList.remove("opening");
+  updateNav();
+  if (leg.byKey) {
+    const target = isProj(end) ? end.querySelector("h2") : leg.block >= 0 ? el.blocks[leg.block].querySelector(".b-open") : null;
+    if (target) setTimeout(() => target.focus({ preventScroll: true }), 30);
+  }
+  if (queued) { const d = queued; queued = 0; step(d); }
+}
+
+function launch(leg, byKey) {
+  leg.byKey = !!byKey;
+  if (st.reduce) { leg.u = leg.to; land(); return; }
+  curve(leg, leg.to, true);
+}
+
+export function step(dir, byKey) {
+  const leg = st.leg;
+  if (!leg) { launch(begin(dir), byKey); return; }
+  if (!leg.tw) return;
+  if ((leg.to === 1 ? 1 : -1) === dir) queued = dir;   // already going that way: one more after this
+  else { queued = 0; curve(leg, 1 - leg.to); updateNav(); }
+}
+
+// a jump goes straight through this poster's portal to the one asked for, not past those between
+function flyTo(dest, byKey) {
+  if (st.leg || dest === st.at) return;
+  const { S, PJ, N, WORK } = el, at = st.at;
+  if (isProj(at) && dest === S[WORK]) { launch(makeLeg(dest, at, true, PJ.indexOf(at)), byKey); return; }
+  const back = !isProj(at) && mod(S.indexOf(at) - 1, N) === S.indexOf(dest);
+  if (back) launch(begin(-1), byKey);
+  else launch(makeLeg(at, dest, false, -1), byKey);
+}
+export const go = (i, byKey) => flyTo(el.S[i], byKey);
+
+function openProject(i, byKey) {
+  if (st.leg || st.at !== el.S[el.WORK]) return;
+  launch(makeLeg(st.at, el.PJ[i], false, i), byKey);
+}
+
+/* ---------- the loop ---------- */
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = clamp((now - st.clock) / 1000, 0, 0.05);   // after a stall, carry on from where it was
+  st.clock = now;
+  if (!st.running) return;
+  if (st.leg) advance(st.leg, dt);
+  if (!st.reduce) st.drift += dt * vp.H * 0.22;
+  const ease = 1 - Math.exp(-dt * 2.5);
+  mouse.x += (mouse.tx - mouse.x) * ease;
+  mouse.y += (mouse.ty - mouse.y) * ease;
+  render(dt);
+}
+
+/* ---------- controls ---------- */
 export function bindProjects() {
   el.blocks.forEach((blk, i) => {
     const btn = blk.querySelector(".b-open");
+    const over = () => { if (!st.leg) st.hoverIdx = i; };
+    const out = () => { if (st.hoverIdx === i) st.hoverIdx = -1; };
     btn.addEventListener("click", (e) => openProject(i, e.detail === 0));
-    blk.addEventListener("mouseenter", () => { st.hoverIdx = i; });
-    blk.addEventListener("mouseleave", () => { if (st.hoverIdx === i) st.hoverIdx = -1; });
-    btn.addEventListener("focus", () => { st.hoverIdx = i; });
-    btn.addEventListener("blur", () => { if (st.hoverIdx === i) st.hoverIdx = -1; });
+    blk.addEventListener("mousemove", over);
+    blk.addEventListener("mouseleave", out);
+    btn.addEventListener("focus", over);
+    btn.addEventListener("blur", out);
   });
   el.PJ.forEach((poster, i) => {
-    poster.querySelector("[data-back]").addEventListener("click", (e) => closeProject(null, e.detail === 0));
-    poster.querySelector("[data-next]").addEventListener("click", (e) => {
-      const byKey = e.detail === 0;
-      closeProject(() => { openProject((i + 1) % el.PJ.length, byKey); }, false);
-    });
+    poster.querySelector("[data-back]").addEventListener("click", (e) => step(-1, e.detail === 0));
+    poster.querySelector("[data-next]").addEventListener("click", (e) => flyTo(el.PJ[(i + 1) % el.PJ.length], e.detail === 0));
   });
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(+b.dataset.go)));
 }
 
-/* input */
-let gBase = 0, wheelTimer = 0, wheelAcc = 0, lastWheelStep = 0;
-const STEP_PX = 440;
-function endGesture() {
-  st.gesture = false;
-  const d = st.zT - gBase;
-  st.zT = d > 0.12 ? gBase + 1 : d < -0.12 ? gBase - 1 : gBase;
-}
-
 export function bindInput() {
+  /* wheel and trackpad: one push is one flight. A trackpad keeps sending events for a second or
+     more after the fingers lift; those are ignored until a new push stands out from the tail. */
+  const wh = { acc: 0, last: -1e9, armed: true, low: 0, landed: 0 };
   window.addEventListener("wheel", (e) => {
+    if (e.ctrlKey) return;                          // pinch zoom
     e.preventDefault();
     if (!st.ready) return;
     let dy = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (e.deltaMode === 1) dy *= 18; else if (e.deltaMode === 2) dy *= vp.H;
-    const proj = st.proj;
-    if (proj) {
-      if (!proj.tw && proj.u === 1 && Math.abs(dy) > 8) closeProject();
-      return;
-    }
-    if (st.reduce) {
-      wheelAcc += dy;
-      const now = performance.now();
-      if (Math.abs(wheelAcc) > 40 && now - lastWheelStep > 550) { step(wheelAcc > 0 ? 1 : -1); wheelAcc = 0; lastWheelStep = now; }
-      clearTimeout(wheelTimer);
-      wheelTimer = setTimeout(() => { wheelAcc = 0; }, 200);
-      return;
-    }
-    if (!st.gesture) {
-      st.gesture = true;
-      if (st.tween) { st.zT = st.tween.to; st.tween = null; }
-      gBase = Math.round(st.zT);
-    }
-    st.zT = clamp(st.zT + dy / STEP_PX, gBase - 1, gBase + 1);
-    clearTimeout(wheelTimer);
-    wheelTimer = setTimeout(endGesture, 160);
+    const now = performance.now(), gap = now - wh.last, mag = Math.abs(dy);
+    wh.last = now;
+    if (gap > 160 || Math.sign(dy) !== Math.sign(wh.acc)) wh.acc = 0;
+    if (!wh.armed && (gap > 160 || (mag > 30 && mag > wh.low * 2.4))) wh.armed = true;
+    wh.low = wh.armed ? mag : Math.min(wh.low, mag);
+    if (!wh.armed) return;
+    wh.acc += dy;
+    if (Math.abs(wh.acc) < 36) return;
+    wh.armed = false;
+    wh.low = mag;
+    step(wh.acc > 0 ? 1 : -1);
+    wh.acc = 0;
   }, { passive: false });
 
-  /* touch: a swipe moves along the stops like the wheel does, and snaps on release */
-  let tY = null, tX = 0, tBase = 0, tMoved = false, tT0 = 0;
+  /* touch: the flight follows the finger, then finishes or falls back on release */
+  let tY = null, tX = 0, tT0 = 0, live = null;
+  const pull = (t) => {
+    const dy = tY - t.clientY, dx = tX - t.clientX;
+    return Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+  };
   window.addEventListener("touchstart", (e) => {
     if (!st.ready || e.touches.length !== 1) { tY = null; return; }
-    tY = e.touches[0].clientY; tX = e.touches[0].clientX; tMoved = false; tT0 = performance.now();
-    if (st.proj || st.reduce) return;
-    if (st.tween) { st.zT = st.tween.to; st.tween = null; }
-    tBase = Math.round(st.zT);
+    tY = e.touches[0].clientY; tX = e.touches[0].clientX; tT0 = performance.now();
   }, { passive: true });
   window.addEventListener("touchmove", (e) => {
     if (tY === null || e.touches.length !== 1) return;
-    const dy = tY - e.touches[0].clientY, dx = tX - e.touches[0].clientX;
-    if (!tMoved && Math.hypot(dx, dy) < 10) return;
-    tMoved = true;
-    e.preventDefault();
-    if (st.proj || st.reduce) return;
-    const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
-    st.gesture = true;
-    gBase = tBase;
-    st.zT = clamp(tBase + d / (vp.H * 0.55), tBase - 1, tBase + 1);
+    const d = pull(e.touches[0]);
+    if (!live && Math.abs(d) < 10) return;
+    if (e.cancelable) e.preventDefault();
+    if (st.reduce || (st.leg && st.leg !== live)) return;
+    const dir = d > 0 ? 1 : -1;
+    if (live && live.dir !== dir) { live.u = 1 - live.to; live.to = 1 - live.to; land(); live = null; }
+    if (!live) { live = begin(dir); live.dir = dir; }
+    const f = clamp((Math.abs(d) - 10) / (vp.H * 0.7), 0, 0.94);
+    live.scrub = dir > 0 ? f : 1 - f;
   }, { passive: false });
-  const touchEnd = (e) => {
+  const release = (e) => {
     if (tY === null) return;
     const t = e.changedTouches && e.changedTouches[0];
-    const dy = t ? tY - t.clientY : 0, dx = t ? tX - t.clientX : 0;
-    const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
-    const fast = Math.abs(d) > 30 && performance.now() - tT0 < 300;
+    const d = t ? pull(t) : 0;
+    const flick = Math.abs(d) > 24 && performance.now() - tT0 < 320;
     tY = null;
-    if (!tMoved) return;
-    if (st.proj) {
-      if (!st.proj.tw && st.proj.u === 1 && Math.abs(d) > 40) closeProject();
-      return;
-    }
-    if (st.reduce) { if (Math.abs(d) > 40) step(d > 0 ? 1 : -1); return; }
-    if (fast) { st.gesture = false; st.zT = tBase + Math.sign(d); return; }
-    endGesture();
+    if (!live) { if (Math.abs(d) > 40 && (st.reduce || st.leg)) step(d > 0 ? 1 : -1); return; }
+    const leg = live;
+    live = null;
+    curve(leg, flick || Math.abs(d) > vp.H * 0.12 ? leg.to : 1 - leg.to);
+    updateNav();
   };
-  window.addEventListener("touchend", touchEnd);
-  window.addEventListener("touchcancel", touchEnd);
+  window.addEventListener("touchend", release);
+  window.addEventListener("touchcancel", release);
 
   window.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
@@ -224,28 +220,26 @@ export function bindInput() {
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!st.ready || e.altKey || e.ctrlKey || e.metaKey) return;
     const onControl = e.target.closest && e.target.closest("button, a");
-    if (st.proj) {
-      if (e.key === "Escape" || e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); closeProject(null, true); }
-      return;
-    }
     switch (e.key) {
-      case "ArrowDown": case "ArrowRight": case "PageDown": step(1); break;
-      case "ArrowUp": case "ArrowLeft": case "PageUp": step(-1); break;
-      case " ": if (onControl) return; step(e.shiftKey ? -1 : 1); break;
-      case "Home": goStop(0); break;
-      case "End": goStop(el.CONTACT); break;
+      case "ArrowDown": case "ArrowRight": case "PageDown": if (!e.repeat) step(1, true); break;
+      case "ArrowUp": case "ArrowLeft": case "PageUp": if (!e.repeat) step(-1, true); break;
+      case " ": if (onControl) return; if (!e.repeat) step(e.shiftKey ? -1 : 1, true); break;
+      case "Escape": if (!st.leg && isProj(st.at)) step(-1, true); break;
+      case "Home": go(0); break;
+      case "End": go(el.CONTACT); break;
       default: return;
     }
     e.preventDefault();
   });
 
   document.addEventListener("visibilitychange", () => { st.running = !document.hidden; st.clock = performance.now(); });
-  const onReduce = (ev) => { st.reduce = ev.matches; st.zT = Math.round(st.zT); st.zC = st.zT; st.tween = null; };
+  const settle = () => { if (st.leg) { st.leg.u = st.leg.to; queued = 0; live = null; land(); } };
+  const onReduce = (ev) => { st.reduce = ev.matches; settle(); };
   if (rmq.addEventListener) rmq.addEventListener("change", onReduce); else rmq.addListener(onReduce);
   let rz = 0;
-  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 120); });
+  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { settle(); layout(); }, 120); });
 }
 
 export async function start() {
@@ -259,11 +253,13 @@ export async function start() {
     ]);
   } catch (err) { /* fonts are optional */ }
   layout();
-  const hashes = { "#work": el.WORK, "#about": 3, "#experience": 2, "#contact": el.CONTACT };
-  const h0 = hashes[location.hash];
-  if (h0 !== undefined) { st.zC = st.zT = h0; }
+  const named = { "#work": "s-work", "#about": "s-about", "#experience": "s-exp", "#contact": "s-contact" }[location.hash];
+  st.at = (named && document.getElementById(named)) || el.S[0];
   st.ready = true;
   window.__posterReady = true;
   st.clock = performance.now();
+  updateNav();
+  render(0);
+  document.documentElement.classList.add("ready");
   requestAnimationFrame(frame);
 }
