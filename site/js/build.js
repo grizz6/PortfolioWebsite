@@ -9,7 +9,6 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const lines = (arr) => arr.map(esc).join("<br>");
 const list = (items, label, cls = "") => `<ul${cls ? ` class="${cls}"` : ""} aria-label="${esc(label)}">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
 const ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
 // a project poster is left through a dot too: the decimal point of its figure, or, where there is
 // none, the counter of a letter
@@ -94,8 +93,6 @@ const track = (s) => `<li><button type="button"><b>${esc(s.title)}</b><span>${es
 export function build() {
   const grid = document.querySelector("#s-work .grid");
   grid.insertAdjacentHTML("beforeend", projects.map(block).join(""));
-  document.querySelector("#s-work .w-note").textContent =
-    `${COUNT[projects.length] || projects.length} selected projects. Pick one to open it.`;
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));
   projects.forEach((p) => { WORDS["p-" + p.id] = p.words; });
   document.getElementById("rec").innerHTML = record();

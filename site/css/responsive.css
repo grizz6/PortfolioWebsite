@@ -37,7 +37,6 @@
 
   /* work */
   .w-head { grid-area: 1 / 1 / 3 / 5; }
-  .w-note { display: none; }
   .blk { padding: 12px 14px; }
   .b-title { font-size: 15px; max-width: 72%; }
   .b-cap, .b-tags { display: none; }
@@ -139,7 +138,6 @@
   .cue { display: none; }
   .role { font-size: 20px; margin-bottom: 6px; }
   .small, .hero-intro .small { display: none; }
-  .w-note { display: none; }
   .blk { padding: 8px 10px; }
   .b-title { font-size: 13px; }
   .b-cap, .b-tags { display: none; }
