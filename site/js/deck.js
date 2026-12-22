@@ -1,9 +1,11 @@
 // A new deal on every load. The pages between the name and Contact change places, and so do the
-// projects and the blocks they fill on Work. The last deal is remembered in the browser, so a
-// reload never gives the same one twice running.
+// projects and the blocks they fill on Work, and the stamps on About. The last deal is remembered
+// in the browser, so a reload never gives the same one twice running.
 import { projects } from "../data/projects.js";
+import { stamps } from "../data/experience.js";
 
 const SLOTS = ["lead", "top", "tall", "mid", "corner"];   // the blocks on Work, in reading order
+const SPOTS = ["bridge", "dome", "library", "arch"];     // the pictures on About, see css/stations.css
 const KEY = "deal";
 
 function last() {
@@ -42,5 +44,9 @@ export function deal() {
   projects.splice(0, projects.length, lead[0], ...rest);
   projects.forEach((p, i) => { p.slot = SLOTS[i]; });
 
-  keep({ pages: ids(pages), leads: ids(lead), rest: ids(rest) });
+  const sheet = fresh(stamps, was.stamps);
+  stamps.splice(0, stamps.length, ...sheet);
+  stamps.forEach((s, i) => { s.spot = SPOTS[i]; });
+
+  keep({ pages: ids(pages), leads: ids(lead), rest: ids(rest), stamps: ids(sheet) });
 }
