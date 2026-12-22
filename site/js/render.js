@@ -7,6 +7,7 @@ import { root, vp, st, P, touchUI } from "./state.js";
 import { el } from "./dom.js";
 import { fitAll } from "./fit.js";
 import { cutStamps } from "./stamps.js";
+import { restDot, measureBounce, portalNow } from "./bounce.js";
 import { portalOf, dotOf } from "./glyph.js";
 import { resizeTunnel, showMain, showPeek, hideTunnel } from "./tunnel.js";
 import { WORDS } from "../data/words.js";
@@ -46,6 +47,7 @@ export function layout() {
   vp.D = Math.hypot(vp.W, vp.H);
   vp.C = [vp.W / 2, vp.H / 2];
   el.ALL.forEach((s) => { s.style.transform = "none"; });
+  restDot();
   fitAll();
   cutStamps();
   el.ALL.forEach((poster, i) => {
@@ -56,6 +58,7 @@ export function layout() {
     b.style.top = p.y.toFixed(1) + "px";
     b.style.width = b.style.height = (r * 2).toFixed(1) + "px";
   });
+  measureBounce();
   resizeTunnel();
   st.lastLive = null;
 }
@@ -89,10 +92,10 @@ export function render(dt) {
     else if (pk.k > 0 && pk.key.indexOf(a.id) === 0) pk.k = Math.max(0, pk.k - dt * 6);
     else { pk.key = want; pk.k = 0; }
     const idx = pk.key.slice(a.id.length);
-    const pp = idx === "" ? P[a.id] : dotOf(+idx);
+    const pp = idx === "" ? portalNow(a.id) : dotOf(+idx);
     const r = pp.r * sstep(0, 1, pk.k);
     /* project posters are left by their buttons or by scrolling back, so theirs stays shut */
-    if (r > 0.5 && !a.classList.contains("pd")) showPeek({ ink: "ink" in a.dataset ? 1 : 0, cx: pp.x, cy: pp.y, zoom: pp.r / full, roll: -TWIST, travel: st.base * TOTAL * vp.H + st.drift }, nextWords(a, idx), r);
+    if (r > 0.5 && !a.classList.contains("pd")) showPeek({ ink: "ink" in a.dataset ? 1 : 0, cx: pp.x, cy: pp.y, sx: pp.sx, sy: pp.sy, zoom: pp.r / full, roll: -TWIST, travel: st.base * TOTAL * vp.H + st.drift }, nextWords(a, idx), r);
     else hideTunnel();
     field = a.dataset.field;
   } else {
@@ -166,5 +169,5 @@ export function updateNav() {
   root.dataset.at = to.id.replace(/^s-/, "");
   el.navBtns.forEach((b) => b.setAttribute("aria-current", b.dataset.go === to.id && to.id !== "s-hero" ? "true" : "false"));
   const word = touchUI ? "Swipe" : "Scroll";
-  if (el.cue.firstElementChild.textContent !== word) el.cue.firstElementChild.textContent = word;
+  el.cueWords.forEach((w) => { if (w.textContent !== word) w.textContent = word; });
 }

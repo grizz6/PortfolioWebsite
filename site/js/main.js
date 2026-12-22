@@ -7,6 +7,7 @@ import { makePortals } from "./render.js";
 import { step, bindProjects, bindInput, start } from "./motion.js";
 import { bindCopy } from "./copy.js";
 import { initStamps } from "./stamps.js";
+import { initBounce } from "./bounce.js";
 import { initAsk } from "./ask.js";
 
 root.classList.add("js");
@@ -16,6 +17,7 @@ initStamps();
 initAsk();
 initTunnel(el.tun);
 makePortals(step);
+initBounce();
 bindCopy("gajurel.grizma@gmail.com");
 bindProjects();
 bindInput();
