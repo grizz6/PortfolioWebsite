@@ -3,7 +3,6 @@
    get a compact version of the desktop poster. Safe areas keep the chrome clear of notches. */
 
 .nav { top: calc(14px + env(safe-area-inset-top, 0px)); left: max(var(--gx), env(safe-area-inset-left, 0px)); right: max(var(--gx), env(safe-area-inset-right, 0px)); }
-.dots { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 .cue { bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
 .grid {
   top: calc(var(--top) + env(safe-area-inset-top, 0px));
@@ -28,7 +27,6 @@
   .nav button { padding: 0 9px; font-size: 13px; }
   .nav .brand { margin-left: -9px; }
   .nav .links2 { margin-right: -9px; }
-  .cue { max-width: calc(100% - 2 * var(--gx) - 176px); font-size: 12px; }
 
   /* name */
   .hero-c { width: 112vw; height: 112vw; left: 48vw; top: auto; bottom: 6vh; }
@@ -61,29 +59,27 @@
   .slot-corner .dot { width: 26px; height: 26px; right: 12px; top: 12px; }
   .slot-corner .b-title { font-size: 15px; }
 
-  /* experience: the timeline runs down the page */
-  .x-head { grid-area: 1 / 1 / 3 / 7; }
-  .x-side { grid-area: 3 / 1 / 4 / 7; font-size: 14px; }
-  .tl { grid-area: 4 / 1 / 13 / 7; }
-  .tl .axis { left: 50px; right: auto; top: 0; bottom: 0; width: 3px; height: auto; }
-  .tl .yr { left: 0; top: var(--a); bottom: auto; font-size: 17px; }
-  .tl .bar { left: 62px; top: var(--a); bottom: auto; width: 22px; height: calc(var(--w) - 10px); }
-  .tl .lab { left: 98px; top: var(--a); bottom: auto; max-width: calc(100% - 98px); }
-  .tl .lab b { font-size: clamp(20px, 5.6vw, 30px); margin-bottom: 4px; }
-  .tl .lab span { font-size: 14px; }
-  .tl .lab small { font-size: 12px; }
-  .tl .ms { left: auto; right: 0; top: var(--a); bottom: auto; width: clamp(96px, 30vw, 170px); height: clamp(96px, 30vw, 170px); transform: translateY(-50%); }
-  .tl .lab.ms-lab { left: auto; right: 0; top: var(--a); bottom: auto; text-align: right; transform: translateY(calc(-100% - clamp(48px, 15vw, 85px) - 10px)); max-width: 60%; }
 
-  /* about */
-  .a-head { grid-area: 1 / 1 / 3 / 7; }
-  .a-text { grid-area: 3 / 1 / 5 / 7; font-size: clamp(17px, 4.8vw, 24px); }
-  .ph { padding: 8px 10px; }
-  .ph1 { grid-area: 5 / 1 / 9 / 4; }
-  .ph2 { grid-area: 5 / 4 / 9 / 7; }
-  .ph3 { grid-area: 9 / 1 / 13 / 4; }
-  .ph4 { grid-area: 9 / 4 / 13 / 7; }
-  .ph.has-photo figcaption { font-size: 11px; }
+
+  /* about: the timeline runs down the page, the photos sit in a row under it */
+  .a-head { grid-area: 1 / 1 / 3 / 5; }
+  .a-lead { grid-area: 3 / 1 / 5 / 7; align-self: start; font-size: clamp(16px, min(4.5vw, 2.4vh), 28px); padding-left: 0; text-wrap: wrap; }
+  .tl { grid-area: 5 / 1 / 10 / 7; --c: min(19vw, 10vh); }
+  .tl .axis { left: 46px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; }
+  .tl .yr { left: 0; top: var(--a); bottom: auto; font-size: 15px; }
+  .tl .bar { left: 56px; top: var(--a); bottom: auto; width: 18px; height: calc(var(--w) - 8px); }
+  .tl .lab { left: 86px; top: var(--a); bottom: auto; max-width: calc(100% - 86px); }
+  .tl .lab b { font-size: clamp(18px, 5vw, 28px); margin-bottom: 4px; }
+  .tl .ms { left: auto; right: 0; top: auto; bottom: 0; transform: none; }
+  .tl .lab.ms-lab { left: 86px; right: auto; top: calc(var(--a) - 8.33%); bottom: auto; text-align: left; }
+  .a-kit { display: none; }
+  .a-off { grid-area: 10 / 1 / 13 / 4; padding: 14px 16px; }
+  .a-off p { font-size: clamp(12.5px, 3.3vw, 18px); line-height: 1.32; }
+  .ph { padding: 6px 8px; border-radius: 14px; }
+  .ph1 { grid-area: 10 / 4 / 13 / 6; border-radius: var(--round); }
+  .ph2, .ph3 { display: none; }
+  .ph4 { grid-area: 10 / 6 / 13 / 7; }
+  .ph.has-photo figcaption { display: none; }
 
   /* contact */
   .c-circ { width: min(100vw, 58vh); height: min(100vw, 58vh); right: calc(min(100vw, 58vh) * -0.42); top: 20vh; }
@@ -111,7 +107,6 @@
   .pd .links { margin-top: 8px; }
   .pd .links .btn { padding: 0 12px; font-size: 14px; }
   .pd .nav2 { margin-top: 10px; }
-  html.proj .cue { display: none; }
 }
 
 /* phones: the figure needs the room the three circles take */
@@ -120,6 +115,14 @@
 /* small phones held upright: give the project text more room */
 @media (max-aspect-ratio: 1/1) and (max-height: 700px), (max-width: 700px) and (max-height: 700px) {
   .tl .lab small { display: none; }
+  .a-off { grid-area: 10 / 1 / 13 / 5; padding: 10px 14px; }
+  .a-off h3 { font-size: 18px; }
+  .a-off p { font-size: 12.5px; }
+  .ph1 { display: none; }
+  .ph4 { grid-area: 10 / 5 / 13 / 7; }
+  .slot-top, .slot-mid { padding: 9px 12px; }
+  .slot-top .b-title, .slot-mid .b-title { font-size: 13px; }
+  .slot-top .b-figbox, .slot-mid .b-figbox { padding-top: 4px; }
   .pd .t-box { grid-area: 1 / 1 / 3 / 7; }
   .pd .f-box { grid-area: 3 / 1 / 5 / 7; }
   .pd .txt { grid-area: 5 / 1 / 13 / 7; }
@@ -129,6 +132,9 @@
 
 /* ---------- short laptop windows: a little more room for the name and the timeline ---------- */
 @media (min-aspect-ratio: 1/1) and (max-height: 760px) and (min-height: 521px) {
+  .a-kit p { font-size: 13px; line-height: 1.32; }
+  .a-kit div { padding-top: 6px; }
+  .a-off { padding: 16px 18px; }
   .hero-name { grid-area: 4 / 1 / 9 / 13; }
   .hero-intro .small { max-width: 52ch; }
   .slot-tall .b-figbox { align-items: flex-end; }
@@ -139,11 +145,6 @@
   .slot-lead .dot { width: 17vh; right: 24px; top: 22px; }
   .blk .segs { margin-top: 10px; }
   .blk .segs i { width: 26px; height: 26px; }
-  .x-head { grid-area: 1 / 1 / 3 / 13; }
-  .x-side { grid-area: 3 / 1 / 4 / 6; }
-  .tl { grid-area: 3 / 1 / 9 / 13; }
-  .tl .ms { width: clamp(120px, min(14vw, 24vh), 200px); height: clamp(120px, min(14vw, 24vh), 200px); }
-  .tl .lab.ms-lab { left: calc(var(--a) - clamp(60px, min(7vw, 12vh), 100px)); bottom: calc(100px + clamp(120px, min(14vw, 24vh), 200px)); }
 }
 
 /* ---------- short landscape screens: phones on their side ---------- */
@@ -151,7 +152,7 @@
   :root { --top: 52px; --bot: 38px; --gap: 8px; --gx: 20px; --round: 16px; }
   .nav { top: calc(4px + env(safe-area-inset-top, 0px)); height: 44px; }
   .nav button { font-size: 13px; }
-  .cue, .dots { display: none; }
+  .cue { display: none; }
   .role { font-size: 20px; margin-bottom: 6px; }
   .small, .hero-intro .small { display: none; }
   .w-note { display: none; }
@@ -161,25 +162,30 @@
   .slot-lead { padding: 10px 12px; }
   .slot-lead .b-title { font-size: 24px; }
   .slot-lead .dot { width: 11%; right: 14px; top: 12px; }
+  .a-lead { font-size: 15px; }
+  .tl { grid-area: 3 / 1 / 7 / 13; --c: 64px; }
+  .tl .axis { bottom: 22px; }
+  .tl .yr { font-size: 14px; }
+  .tl .bar { bottom: 32px; height: 14px; }
+  .tl .lab { bottom: 54px; }
+  .tl .lab b { font-size: 17px; margin-bottom: 2px; }
+  .tl .lab span { font-size: 12px; }
+  .tl .lab small, .a-kit, .a-off h3 { display: none; }
+  .tl .ms { bottom: 32px; }
+  .tl .lab.ms-lab { bottom: calc(42px + var(--c)); }
+  .a-off { grid-area: 7 / 1 / 9 / 6; padding: 8px 14px; justify-content: center; border-radius: 14px; }
+  .a-off p { font-size: 12px; line-height: 1.3; }
+  .ph { border-radius: 14px; }
+  .ph1 { grid-area: 7 / 6 / 9 / 8; }
+  .ph2 { grid-area: 7 / 8 / 9 / 10; }
+  .ph3 { grid-area: 7 / 10 / 9 / 12; }
+  .ph4 { grid-area: 7 / 12 / 9 / 13; }
+  .ph.has-photo figcaption { display: none; }
   .slot-tall .b-figbox { align-items: flex-end; }
   .b-fig.vert { writing-mode: horizontal-tb; transform: none; line-height: 0.82; }
   .slot-top .dot, .slot-tall .dot, .slot-corner .dot { width: 20px; height: 20px; right: 8px; top: 8px; }
   .blk .segs { margin-top: 4px; }
   .blk .segs i { width: 18px; height: 18px; }
-  .x-side { display: none; }
-  .x-head { grid-area: 1 / 1 / 3 / 13; }
-  .tl { grid-area: 3 / 1 / 9 / 13; }
-  .tl .yr { font-size: 16px; }
-  .tl .axis { bottom: 26px; }
-  .tl .bar { bottom: 36px; height: 20px; }
-  .tl .lab { bottom: 64px; }
-  .tl .lab b { font-size: 18px; margin-bottom: 2px; }
-  .tl .lab span { font-size: 12px; }
-  .tl .lab small { display: none; }
-  .tl .ms { bottom: 36px; width: 92px; height: 92px; }
-  .tl .lab.ms-lab { left: calc(var(--a) - 46px); bottom: 136px; }
-  .a-text { font-size: 15px; }
-  .ph { padding: 6px 8px; }
   .c-head { top: 54px; font-size: 36px; }
   .c-bar { height: 48px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
   .c-bar .btn { min-height: 40px; padding: 0 10px; font-size: 13px; }

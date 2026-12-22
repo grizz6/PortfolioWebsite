@@ -63,7 +63,7 @@ export function glyphHole(ch, font) {
 export function portalOf(poster) {
   const tg = poster.querySelector(".tg");
   const tr = tg.getBoundingClientRect();
-  if (tg.dataset.kind === "el") return { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2, r: tr.width / 2 };
+  if (tg.dataset.kind === "el") return { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2, r: tr.width / 2 * (tg.dataset.inner || 1) };
   const fs = parseFloat(getComputedStyle(tg).fontSize);
   const g = glyphHole(tg.textContent, getComputedStyle(tg).fontWeight + ' {S} "Inter Tight"');
   const base = tg.previousElementSibling.getBoundingClientRect().top;

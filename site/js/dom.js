@@ -15,7 +15,6 @@ export function collect() {
   el.copyState = $("copyState");
   el.cue = $("cue");
   el.live = $("live");
-  el.dotsBox = $("dots");
   el.navBtns = Array.from(document.querySelectorAll(".nav [data-go]"));
   el.tun = $("tun");
 }

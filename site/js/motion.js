@@ -61,14 +61,11 @@ function makeLeg(a, b, back, block) {
   return leg;
 }
 
-// the leg that "next" (1) or "back" (-1) means from here
+// the leg that "next" (1) or "back" (-1) means from here. A project is a side trip from Work:
+// scrolling either way returns there, and its arrows step to the one before or after.
 function begin(dir) {
   const { S, PJ, N, WORK } = el, at = st.at;
-  if (isProj(at)) {
-    const j = PJ.indexOf(at);
-    if (dir < 0) return makeLeg(S[WORK], at, true, j);
-    return makeLeg(at, j < PJ.length - 1 ? PJ[j + 1] : S[WORK + 1], false, -1);
-  }
+  if (isProj(at)) return makeLeg(S[WORK], at, true, PJ.indexOf(at));
   const i = S.indexOf(at);
   return dir > 0 ? makeLeg(at, S[mod(i + 1, N)], false, -1) : makeLeg(S[mod(i - 1, N)], at, true, -1);
 }
@@ -99,6 +96,7 @@ export function step(dir, byKey) {
   const leg = st.leg;
   if (!leg) { launch(begin(dir), byKey); return; }
   if (!leg.tw) return;
+  if (leg.block >= 0) return;                          // a side trip finishes first
   if ((leg.to === 1 ? 1 : -1) === dir) queued = dir;   // already going that way: one more after this
   else { queued = 0; curve(leg, 1 - leg.to); updateNav(); }
 }
@@ -113,6 +111,12 @@ function flyTo(dest, byKey) {
   else launch(makeLeg(at, dest, false, -1), byKey);
 }
 export const go = (i, byKey) => flyTo(el.S[i], byKey);
+
+// the project before or after this one; the row stops at both ends
+function turn(dir, byKey) {
+  const to = el.PJ[el.PJ.indexOf(st.at) + dir];
+  if (to) flyTo(to, byKey);
+}
 
 function openProject(i, byKey) {
   if (st.leg || st.at !== el.S[el.WORK]) return;
@@ -145,9 +149,9 @@ export function bindProjects() {
     btn.addEventListener("focus", over);
     btn.addEventListener("blur", out);
   });
-  el.PJ.forEach((poster, i) => {
+  el.PJ.forEach((poster) => {
     poster.querySelector("[data-back]").addEventListener("click", (e) => step(-1, e.detail === 0));
-    poster.querySelector("[data-next]").addEventListener("click", (e) => flyTo(el.PJ[(i + 1) % el.PJ.length], e.detail === 0));
+    poster.querySelectorAll("[data-turn]").forEach((b) => b.addEventListener("click", (e) => turn(+b.dataset.turn, e.detail === 0)));
   });
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(+b.dataset.go)));
 }
@@ -194,9 +198,9 @@ export function bindInput() {
     if (st.reduce || (st.leg && st.leg !== live)) return;
     const dir = d > 0 ? 1 : -1;
     if (live && live.dir !== dir) { live.u = 1 - live.to; live.to = 1 - live.to; land(); live = null; }
-    if (!live) { live = begin(dir); live.dir = dir; }
+    if (!live) { live = begin(dir); live.dir = dir; live.fwd = live.to === 1; }
     const f = clamp((Math.abs(d) - 10) / (vp.H * 0.7), 0, 0.94);
-    live.scrub = dir > 0 ? f : 1 - f;
+    live.scrub = live.fwd ? f : 1 - f;
   }, { passive: false });
   const release = (e) => {
     if (tY === null) return;
@@ -221,6 +225,11 @@ export function bindInput() {
 
   window.addEventListener("keydown", (e) => {
     if (!st.ready || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!st.leg && isProj(st.at) && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+      e.preventDefault();
+      if (!e.repeat) turn(e.key === "ArrowLeft" ? -1 : 1, true);
+      return;
+    }
     const onControl = e.target.closest && e.target.closest("button, a");
     switch (e.key) {
       case "ArrowDown": case "ArrowRight": case "PageDown": if (!e.repeat) step(1, true); break;
@@ -253,7 +262,7 @@ export async function start() {
     ]);
   } catch (err) { /* fonts are optional */ }
   layout();
-  const named = { "#work": "s-work", "#about": "s-about", "#experience": "s-exp", "#contact": "s-contact" }[location.hash];
+  const named = { "#work": "s-work", "#about": "s-about", "#experience": "s-about", "#contact": "s-contact" }[location.hash];
   st.at = (named && document.getElementById(named)) || el.S[0];
   st.ready = true;
   window.__posterReady = true;
