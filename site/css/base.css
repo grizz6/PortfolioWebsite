@@ -10,7 +10,6 @@
   --ink: #17090b;
   --on: #f8f1ee;
   --dw: 900;            /* weight of the display type */
-  --disc: var(--ink);   /* the large circle on an accent poster */
   --sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gx: clamp(28px, 2.8vw, 44px);

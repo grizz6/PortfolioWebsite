@@ -1,12 +1,11 @@
 // The projects. The lead comes first; js/deck.js shuffles the others on every load.
 // To add or swap a project, edit this list. Each one needs:
-//   ask    the question behind it, shown large beside the Work heading
+//   ask    the question behind it, shown beside the Work heading and on its page
 //   lead   true for the one project that always has the large block on Work
 //   block  what its block on the Work poster shows; `long` is the caption for the large block
-//   poster its own full-screen poster
-//   words  the words that line the tunnel on the way to its poster
-// A poster's circle is placed with CSS: `circle` on wide screens, `circleTall` on screens taller
-// than they are wide (falls back to `circle`).
+//   poster its own page: `view` is its picture to play with (one of js/views), `lines` its name,
+//          `say` one short line, and `links` where to see the real thing
+//   words  the words that line the tunnel on the way to its page
 export const projects = [
   {
     id: "cr",
@@ -20,19 +19,13 @@ export const projects = [
       tags: ["Python", "AWS", "FastAPI", "React", "Tableau"], tagsLabel: "Tools"
     },
     poster: {
-      field: "accent",
-      titleLines: ["Complaint Radar"],
-      figure: ["0.726"], figureColor: "var(--on)",
-      circle: "background:var(--disc);width:58vh;height:58vh;right:-12vh;top:-20vh",
-      circleTall: "background:var(--disc);width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
-      kicker: "Selected work, 2026",
-      caption: "Macro F1 from a linear SVM, the best of five classifiers compared on CFPB data across 11 products.",
-      desc: "Classifies consumer finance complaints by product. A daily AWS pipeline covers 19.8 million complaints, served through a FastAPI classifier, a Tableau dashboard and a React site, all tested in CI.",
+      field: "black", view: "radar",
+      lines: ["Complaint", "Radar"],
+      say: "The biggest pile isn’t always the biggest problem.",
       tags: ["Python", "AWS", "FastAPI", "React", "Tableau"], tagsLabel: "Tools",
       links: [
-        { label: "Live site", href: "https://complaint-radar-site.onrender.com" },
-        { label: "Dashboard", href: "https://public.tableau.com/views/ComplaintRadar_17972048001850/Theradar" },
-        { label: "Code", href: "https://github.com/grizz6/complaint-radar" }
+        { label: "Open the live site", href: "https://complaint-radar-site.onrender.com" },
+        { label: "See the dashboard", href: "https://public.tableau.com/views/ComplaintRadar_17972048001850/Theradar" }
       ]
     },
     words: ["Complaint Radar", "0.726", "Macro F1", "19.8 million", "11 products", "FastAPI", "Tableau"]
@@ -47,18 +40,12 @@ export const projects = [
       tags: ["Python", "FastAPI", "Postgres", "Gemini", "Streamlit"], tagsLabel: "Tools"
     },
     poster: {
-      field: "black",
-      titleLines: ["Filings Q&A"],
-      figure: ["92.5%"],
-      circle: "width:44vh;height:44vh;right:-10vh;top:-14vh",
-      circleTall: "width:min(70vw,34vh);height:min(70vw,34vh);right:calc(min(70vw,34vh) * -0.35);top:calc(min(70vw,34vh) * -0.45)",
-      kicker: "Selected work, 2026",
-      caption: "of 40 test questions found the passage with the answer in it.",
-      desc: "Ask what 30 large US companies say about the risks they face. The answer comes only from their annual reports, and each claim links to the passage behind it. When a report doesn’t cover the question, the app says so: it turned down all 10 test questions that had no answer.",
+      field: "white", view: "filings",
+      lines: ["Filings Q&A"],
+      say: "Every answer points to the line it came from.",
       tags: ["Python", "FastAPI", "Postgres", "pgvector", "Gemini", "Streamlit"], tagsLabel: "Tools",
       links: [
-        { label: "Live app", href: "https://filings.streamlit.app" },
-        { label: "Code", href: "https://github.com/grizz6/filings-qa" }
+        { label: "Try the live app", href: "https://filings.streamlit.app" }
       ]
     },
     words: ["Filings Q&A", "92.5%", "30 companies", "Risk factors", "Gemini", "pgvector", "Every claim cited"]
@@ -73,18 +60,12 @@ export const projects = [
       tags: ["Machine learning", "Finance"], tagsLabel: "Topics"
     },
     poster: {
-      field: "white",
-      titleLines: ["Mortgage Payback", "Analysis"],
-      figure: ["0.84", "to 0.90"],
-      circle: "width:28vh;height:28vh;right:var(--gx);top:30vh",
-      circleTall: "width:44vw;height:44vw;right:-14vw;bottom:-12vw",
-      kicker: "Selected work",
-      caption: "AUC across four models.",
-      desc: "Predicts loan default with logistic, mixed-effects, bagging and gradient boosting models. Lowering the cutoff from 0.50 to 0.35 raised their sensitivity to defaults to 0.78 to 0.82.",
+      field: "accent", view: "cutoff",
+      lines: ["Mortgage Payback Analysis"],
+      say: "Speak up a little sooner, catch a lot more.",
       tags: ["Machine learning", "Finance"], tagsLabel: "Topics",
       links: [
-        { label: "Report (PDF)", href: "files/mortgage-payback.pdf" },
-        { label: "Code", href: "https://github.com/grizz6/Academic-Project---Webster-University/tree/main/Project%203" }
+        { label: "Read the report", href: "files/mortgage-payback.pdf" }
       ]
     },
     words: ["Mortgage", "Payback", "AUC 0.84 to 0.90", "Mixed effects", "Bagging", "Gradient boosting"]
@@ -100,17 +81,12 @@ export const projects = [
       tags: ["Clustering", "Classification"], tagsLabel: "Topics"
     },
     poster: {
-      field: "accent",
-      titleLines: ["Software Mailing", "Analysis"],
-      figure: ["0.92"],
-      segs: true,
-      kicker: "Selected work",
-      figs: [["2,000", "customers"], ["3", "segments"], ["0.92", "test AUC"]],
-      desc: "Segmented 2,000 catalog customers into 3 groups with k-means and hierarchical clustering, then predicted buyers with logistic regression at a test AUC of 0.92.",
+      field: "white", view: "mailing",
+      lines: ["Software", "Mailing", "Analysis"],
+      say: "Mail fewer people, and the right ones.",
       tags: ["Clustering", "Classification"], tagsLabel: "Topics",
       links: [
-        { label: "Report (PDF)", href: "files/software-mailing.pdf" },
-        { label: "Code", href: "https://github.com/grizz6/Academic-Project---Webster-University/tree/main/Project%202" }
+        { label: "Read the report", href: "files/software-mailing.pdf" }
       ]
     },
     words: ["Software Mailing", "2,000 customers", "3 segments", "k-means", "AUC 0.92"]
@@ -125,16 +101,11 @@ export const projects = [
       tags: ["Python", "pandas"], tagsLabel: "Tools"
     },
     poster: {
-      field: "black",
-      titleLines: ["911 Calls Analysis"],
-      figure: ["49%"],
-      circle: "width:96vh;height:96vh;left:24vw;top:-48vh",
-      circleTall: "width:110vw;height:110vw;left:20vw;top:-52vw",
-      kicker: "Selected work",
-      figs: [["99,492", "emergency calls"], ["49%", "were EMS"], ["3 to 5 PM", "busiest hours"]],
-      desc: "Explored emergency calls in Montgomery County, Pennsylvania, from December 2015 to August 2016 with pandas and seaborn.",
+      field: "black", view: "hours",
+      lines: ["911 Calls Analysis"],
+      say: "Ambulances at noon, traffic at five, in Montgomery County, Pennsylvania.",
       tags: ["Python", "pandas"], tagsLabel: "Tools",
-      links: [{ label: "Code", href: "https://github.com/grizz6/Python-mini-projects/tree/main/911%20Call%20data" }]
+      links: []
     },
     words: ["911 Calls", "99,492", "EMS 49%", "3 to 5 PM", "pandas", "seaborn"]
   }
