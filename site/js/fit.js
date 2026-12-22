@@ -26,6 +26,7 @@ export function fitAll() {
   });
   fitMail();
   flipName();
+  flipContact();
 }
 
 // the name starts a clear gap below the intro, however many lines the intro runs to
@@ -49,6 +50,24 @@ export function flipName() {
   box.querySelectorAll("[data-fit]").forEach((n) => n.removeAttribute("data-fit"));
   box.querySelectorAll(".sr-only, .tittle").forEach((n) => n.remove());
   grid.after(box);
+}
+
+// the light copy of the contact head and email that shows inside the circle there
+function flipContact() {
+  const poster = el.S[el.CONTACT];
+  const old = poster.querySelector(".c-flip");
+  if (old) old.remove();
+  const box = document.createElement("div");
+  box.className = "c-flip";
+  box.setAttribute("aria-hidden", "true");
+  [poster.querySelector(".c-head"), el.mailBtn].forEach((n) => {
+    const copy = document.createElement("div");
+    copy.className = n.className;
+    copy.innerHTML = n.innerHTML;
+    copy.querySelectorAll(".tg, .bl").forEach((m) => m.removeAttribute("class"));
+    box.append(copy);
+  });
+  poster.append(box);
 }
 
 // the email: each line set edge to edge, then held to the room between head and bar
