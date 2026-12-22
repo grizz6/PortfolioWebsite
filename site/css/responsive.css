@@ -21,7 +21,7 @@
 /* ---------- tall screens: phones and tablets held upright ---------- */
 @media (max-aspect-ratio: 1/1), (max-width: 700px) and (min-height: 521px) {
   :root { --gx: clamp(16px, 4.4vw, 32px); --top: 70px; --bot: 64px; --gap: 10px; --round: 18px; }
-  html[data-at="hero"][data-chrome="white"] .links2 { color: inherit; }
+  html[data-at="hero"][data-chrome="white"] .links2, html[data-at="contact"][data-chrome="white"] .links2 { color: inherit; }
   .flip { clip-path: circle(56vw at 104vw calc(100% - 6vh - 56vw)); }
   .grid { grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(12, 1fr); }
   .nav button { padding: 0 9px; font-size: 13px; }
@@ -74,6 +74,8 @@
 
   /* contact */
   .c-circ { width: min(100vw, 58vh); height: min(100vw, 58vh); right: calc(min(100vw, 58vh) * -0.42); top: 20vh; }
+  .c-flip { clip-path: circle(calc(min(100vw, 58vh) / 2) at calc(100% - min(100vw, 58vh) * 0.08) calc(20vh + min(100vw, 58vh) / 2)); }
+  #s-contact .portal { color: var(--on); }
   .c-head { top: calc(84px + env(safe-area-inset-top, 0px)); font-size: clamp(40px, 12vw, 64px); }
   .c-bar { flex-wrap: wrap; align-content: center; gap: 2px 4px; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: auto; padding: 8px 8px 12px; border-radius: 26px; }
   .c-bar .sp { display: none; }
