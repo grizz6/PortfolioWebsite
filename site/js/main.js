@@ -6,10 +6,12 @@ import { initTunnel } from "./tunnel.js";
 import { makePortals } from "./render.js";
 import { step, bindProjects, bindInput, start } from "./motion.js";
 import { bindCopy } from "./copy.js";
+import { initRecord } from "./record.js";
 
 root.classList.add("js");
 build();
 collect();
+initRecord();
 initTunnel(el.tun);
 makePortals(step);
 bindCopy("gajurel.grizma@gmail.com");

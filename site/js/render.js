@@ -6,6 +6,7 @@ import { clamp, sstep, mod, cmul, cdiv, setM } from "./util.js";
 import { root, vp, st, P, touchUI } from "./state.js";
 import { el } from "./dom.js";
 import { fitAll } from "./fit.js";
+import { fitRecord } from "./record.js";
 import { portalOf, dotOf } from "./glyph.js";
 import { resizeTunnel, showMain, showPeek, hideTunnel } from "./tunnel.js";
 import { WORDS } from "../data/words.js";
@@ -31,8 +32,8 @@ export function makePortals(step) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "portal";
-    if (poster.querySelector('.ms.tg')) b.style.setProperty("--rs", "1.45");
-    b.setAttribute("aria-label", i === CONTACT ? "Go through the dot, back to the name"
+    if (poster.id === "s-about") b.style.setProperty("--rs", "1.45");
+    b.setAttribute("aria-label", i === CONTACT ? "Go through the o of together, back to the name"
       : "Go through " + poster.dataset.detail + " to " + S[(i + 1) % N].dataset.label);
     b.addEventListener("click", (e) => step(1, e.detail === 0));
     poster.appendChild(b);
@@ -47,6 +48,7 @@ export function layout() {
   vp.C = [vp.W / 2, vp.H / 2];
   el.ALL.forEach((s) => { s.style.transform = "none"; });
   fitAll();
+  fitRecord();
   el.ALL.forEach((poster, i) => {
     const p = P[poster.id] = portalOf(poster);
     const b = portalBtns[i], r = Math.max(p.r, 10);

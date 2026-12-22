@@ -8,6 +8,7 @@ import { el } from "./dom.js";
 import { dotOf } from "./glyph.js";
 import { mouse } from "./tunnel.js";
 import { render, updateNav, layout } from "./render.js";
+import { tickRecord } from "./record.js";
 
 const DUR = 1500;      // one full flight, in ms
 const KICK = 0.45;     // speed a flight starts with, so it answers the input at once
@@ -134,6 +135,7 @@ function frame(now) {
   const ease = 1 - Math.exp(-dt * 2.5);
   mouse.x += (mouse.tx - mouse.x) * ease;
   mouse.y += (mouse.ty - mouse.y) * ease;
+  tickRecord(dt);
   render(dt);
 }
 

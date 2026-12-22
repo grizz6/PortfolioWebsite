@@ -1,5 +1,5 @@
 // Builds the data-driven parts of the page before anything is measured: the Work blocks,
-// one poster per project, and the steps on About.
+// one poster per project, and the record on About.
 import { projects } from "../data/projects.js";
 import { steps } from "../data/experience.js";
 import { WORDS } from "../data/words.js";
@@ -73,18 +73,23 @@ function poster(p, i) {
   </article>`;
 }
 
-function step(s) {
-  return `<li class="step${s.now ? " now" : ""}"><time>${esc(s.when)}</time><div><h3>${esc(s.title)}</h3><p>${esc(s.place)}</p></div>${s.now ? '<i class="ms tg" data-kind="el" aria-hidden="true"></i>' : ""}</li>`;
+// the record on About: a disc, a ring of type per step, the photos, and the hole
+const loop = (r) => `M0 ${-r}a${r} ${r} 0 1 1 0 ${2 * r}a${r} ${r} 0 1 1 0 ${-2 * r}`;
+function record() {
+  const rings = steps.map((s, i) => {
+    const r = 446 - i * 78, n = [2, 2, 1][i] || 1;   // how often the line repeats
+    const line = `<tspan class="t">${esc(s.title)}</tspan><tspan dx="16">${esc(s.place)}, ${esc(s.when)}</tspan><tspan class="t" dx="22">\u25CF</tspan>`;
+    const all = Array.from({ length: n }, (_, k) => (k ? line.replace('class="t"', 'class="t" dx="22"') : line)).join("");
+    return `<g class="ring"><path id="g${i}" d="${loop(r)}" fill="none"/><text style="font-size:${[58, 46, 66][i] || 46}px"><textPath href="#g${i}" data-len="${(2 * Math.PI * r - 24).toFixed(1)}">${all}</textPath></text></g>`;
+  }).join("");
+  const imgs = photos.map((p) => `<img src="${esc(p.file)}" alt="" decoding="async" onerror="this.remove()">`).join("");
+  return `<div class="disc" aria-hidden="true"></div><svg class="rings" viewBox="-500 -500 1000 1000" aria-hidden="true">${rings}</svg>
+    <svg class="cap" viewBox="-500 -500 1000 1000" aria-hidden="true"><path id="gc" d="M-212 0a212 212 0 0 1 424 0" fill="none"/><text text-anchor="middle"><textPath href="#gc" startOffset="50%"></textPath></text></svg>
+    <div class="label" aria-hidden="true">${imgs}</div>
+    <button class="hit" type="button"></button>
+    <i class="spin tg" data-kind="el" aria-hidden="true"></i>`;
 }
-
-// one figure per About slot; the shape underneath shows if the photo is missing or fails to load
-function photo(ph, i) {
-  const img = ph && ph.file
-    ? `<img src="${esc(ph.file)}" alt="${esc(ph.alt || "")}" decoding="async" onerror="this.parentNode.classList.remove('has-photo');this.remove()">`
-    : "";
-  const cap = ph && ph.caption ? ph.caption : "Photo";
-  return `<figure class="ph ph${i + 1}${img ? " has-photo" : ""}">${img}<figcaption>${esc(cap)}</figcaption></figure>`;
-}
+const track = (s) => `<li><button type="button"><b>${esc(s.title)}</b><span>${esc(s.place)}, ${esc(s.when)}</span></button></li>`;
 
 export function build() {
   const grid = document.querySelector("#s-work .grid");
@@ -93,7 +98,6 @@ export function build() {
     `${COUNT[projects.length] || projects.length} selected projects. Pick one to open it.`;
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));
   projects.forEach((p) => { WORDS["p-" + p.id] = p.words; });
-  document.querySelector("#s-about .steps").innerHTML = steps.map(step).join("");
-  const about = document.querySelector("#s-about .grid");
-  about.insertAdjacentHTML("beforeend", [0, 1, 2, 3].map((i) => photo(photos[i], i)).join(""));
+  document.getElementById("rec").innerHTML = record();
+  document.querySelector("#s-about .tracks").innerHTML = steps.map(track).join("");
 }
