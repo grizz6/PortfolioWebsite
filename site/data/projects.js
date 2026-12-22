@@ -1,7 +1,7 @@
-// The projects. Their order here does not matter: js/deck.js shuffles them on every load.
+// The projects. The lead comes first; js/deck.js shuffles the others on every load.
 // To add or swap a project, edit this list. Each one needs:
 //   ask    the question behind it, shown large beside the Work heading
-//   lead   true if it may fill the large block on Work; the blocks are dealt anew on every load
+//   lead   true for the one project that always has the large block on Work
 //   block  what its block on the Work poster shows; `long` is the caption for the large block
 //   poster its own full-screen poster
 //   words  the words that line the tunnel on the way to its poster
@@ -41,10 +41,8 @@ export const projects = [
     id: "fq",
     title: "Filings Q&A",
     ask: "What are big companies worried about?",
-    lead: true,
     block: {
       caption: "of tests found the right passage",
-      long: "of test questions found the passage with the answer in it, across the annual reports of 30 large US companies.",
       figure: ["92.5%"],
       tags: ["Python", "FastAPI", "Postgres", "Gemini", "Streamlit"], tagsLabel: "Tools"
     },

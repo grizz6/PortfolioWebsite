@@ -38,15 +38,15 @@ export function deal() {
   const pages = fresh(posters.slice(1, -1), was.pages);
   pages.forEach((p) => contact.before(p));
 
-  // the large block goes to one of the projects marked `lead`
-  const lead = fresh(projects.filter((p) => p.lead), was.leads);
-  const rest = fresh(projects.filter((p) => p !== lead[0]), was.rest);
-  projects.splice(0, projects.length, lead[0], ...rest);
+  // the project marked `lead` always has the large block; the others are dealt into the rest
+  const lead = projects.find((p) => p.lead);
+  const rest = fresh(projects.filter((p) => p !== lead), was.rest);
+  projects.splice(0, projects.length, lead, ...rest);
   projects.forEach((p, i) => { p.slot = SLOTS[i]; });
 
   const sheet = fresh(stamps, was.stamps);
   stamps.splice(0, stamps.length, ...sheet);
   stamps.forEach((s, i) => { s.spot = SPOTS[i]; });
 
-  keep({ pages: ids(pages), leads: ids(lead), rest: ids(rest), stamps: ids(sheet) });
+  keep({ pages: ids(pages), rest: ids(rest), stamps: ids(sheet) });
 }
