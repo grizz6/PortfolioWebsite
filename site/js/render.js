@@ -73,6 +73,7 @@ export function layout() {
   });
   resizeTunnel();
   st.lastLive = null;
+  window.dispatchEvent(new Event("laidout"));
 }
 
 /* only the posters in play are visible */

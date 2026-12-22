@@ -65,7 +65,7 @@ export function portalOf(poster) {
   const tr = tg.getBoundingClientRect();
   if (tg.dataset.kind === "el") return { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2, r: tr.width / 2 };
   const fs = parseFloat(getComputedStyle(tg).fontSize);
-  const g = glyphHole(tg.textContent, '900 {S} "Inter Tight"');
+  const g = glyphHole(tg.textContent, getComputedStyle(tg).fontWeight + ' {S} "Inter Tight"');
   const base = tg.previousElementSibling.getBoundingClientRect().top;
   const k = fs / REF;
   return { x: tr.left + g.x * k, y: base + g.y * k, r: Math.max(4, g.r * k * 0.9) };

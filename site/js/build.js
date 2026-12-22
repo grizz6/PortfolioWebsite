@@ -95,7 +95,7 @@ export function build() {
   grid.insertAdjacentHTML("beforeend", projects.map(block).join(""));
   document.querySelector("#s-work .w-note").textContent =
     `${COUNT[projects.length] || projects.length} selected projects. ` +
-    (touchUI ? "Tap a block to fly in through its red circle." : "Hover a block to lift it, click it to fly in through its red circle.");
+    (touchUI ? "Tap a block to fly in through its circle." : "Hover a block to lift it, click it to fly in through its circle.");
   document.getElementById("stage").insertAdjacentHTML("beforeend", projects.map(poster).join(""));
   projects.forEach((p) => { WORDS["p-" + p.id] = p.words; });
   document.querySelector("#s-exp .tl").innerHTML = buildTimeline(timeline);

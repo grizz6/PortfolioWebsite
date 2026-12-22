@@ -8,7 +8,7 @@ export const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 // rest, so an idle poster only repaints a few hundred pixels instead of the whole screen
 let main, peek;
 let dpr = 1, size = 0, on = null;
-const color = { accent: "#e4002b", paper: "#fff", ink: "#000", on: "#fff", line: "255,255,255" };
+const color = {};
 
 export function initTunnel(canvas) {
   const pc = document.createElement("canvas");
@@ -25,6 +25,12 @@ export function resizeTunnel() {
   main.cv.width = Math.round(vp.W * dpr);
   main.cv.height = Math.round(vp.H * dpr);
   size = 0;
+  const cs = getComputedStyle(document.documentElement), get = (n) => cs.getPropertyValue(n).trim();
+  color.accent = get("--red"); color.paper = get("--paper"); color.ink = get("--ink"); color.on = get("--on");
+  color.weight = get("--dw") || "900";
+  main.ctx.fillStyle = color.on;                    // the canvas turns any color into #rrggbb
+  const n = parseInt(main.ctx.fillStyle.slice(1), 16);
+  color.line = (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255);
 }
 
 function show(which) {
@@ -126,7 +132,7 @@ function draw(target, v, words, r, ox, oy, cw, ch) {
   const t = H * 0.2;
   const j0 = Math.ceil((v.travel + dN) / G), j1 = Math.floor((v.travel + dF) / G);
   ctx.textBaseline = "alphabetic";
-  ctx.font = '900 ' + (t * 0.98).toFixed(1) + 'px "Inter Tight", Helvetica, Arial, sans-serif';
+  ctx.font = color.weight + ' ' + (t * 0.98).toFixed(1) + 'px "Inter Tight", Helvetica, Arial, sans-serif';
   if ("letterSpacing" in ctx) ctx.letterSpacing = (-t * 0.055).toFixed(1) + "px";
   for (let j = j1; j >= j0; j--) {
     const d = j * G - v.travel;
