@@ -1,6 +1,6 @@
 // The tunnel, drawn in 2D: grid lines and bands of type receding to one point, with a slight
 // parallax that follows the mouse.
-import { clamp, mod, hash, sstep } from "./util.js";
+import { clamp, lerp, mod, hash, sstep } from "./util.js";
 import { vp } from "./state.js";
 
 export const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -28,9 +28,13 @@ export function resizeTunnel() {
   const cs = getComputedStyle(document.documentElement), get = (n) => cs.getPropertyValue(n).trim();
   color.accent = get("--accent"); color.paper = get("--paper"); color.ink = get("--ink"); color.on = get("--on");
   color.weight = get("--dw") || "900";
-  main.ctx.fillStyle = color.on;                    // the canvas turns any color into #rrggbb
-  const n = parseInt(main.ctx.fillStyle.slice(1), 16);
-  color.line = (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255);
+  const rgb = (c) => {
+    main.ctx.fillStyle = c;                         // the canvas turns any color into #rrggbb
+    const n = parseInt(main.ctx.fillStyle.slice(1), 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  };
+  color.rgb = { accent: rgb(color.accent), ink: rgb(color.ink) };
+  color.line = rgb(color.on).join();
 }
 
 function show(which) {
@@ -61,7 +65,10 @@ export function showPeek(view, words, r) {
   show(peek);
 }
 
-// draws in screen coordinates; ox, oy is where the target canvas's top left sits on screen
+const mix = (a, b, t) => a.map((x, i) => Math.round(lerp(x, b[i], t))).join();
+
+// v.ink, from 0 to 1, is how far the walls take on the black of the letter they sit in.
+// Draws in screen coordinates; ox, oy is where the target canvas's top left sits on screen
 function draw(target, v, words, r, ox, oy, cw, ch) {
   const { W, H } = vp;
   const ctx = target.ctx;
@@ -74,7 +81,8 @@ function draw(target, v, words, r, ox, oy, cw, ch) {
     ctx.arc(v.cx, v.cy, r, 0, Math.PI * 2);
     ctx.clip();
   }
-  ctx.fillStyle = color.accent;
+  const ink = v.ink || 0;
+  ctx.fillStyle = "rgb(" + mix(color.rgb.accent, color.rgb.ink, ink) + ")";
   ctx.fillRect(ox, oy, cw, ch);
   ctx.translate(v.cx, v.cy);
   ctx.scale(v.zoom, v.zoom);
@@ -85,7 +93,7 @@ function draw(target, v, words, r, ox, oy, cw, ch) {
   const mx = mouse.x * hw * 0.14, my = mouse.y * hh * 0.14;
   const dN = F * 0.42, dF = F * 17;
   const pr = (x, y, d) => [(x - mx) * F / d, (y - my) * F / d];
-  const faint = sstep(0.006, 0.045, v.zoom);   // a dot a few pixels wide stays a clean dot
+  const faint = Math.max(ink * 0.55, sstep(0.006, 0.045, v.zoom));   // a dot a few pixels wide stays a clean dot
   const line = (al) => "rgba(" + color.line + "," + (al * faint).toFixed(3) + ")";
 
   /* lines that run into the distance: twelve columns on floor and ceiling, eight rows on the walls */

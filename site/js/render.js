@@ -92,7 +92,7 @@ export function render(dt) {
     const pp = idx === "" ? P[a.id] : dotOf(+idx);
     const r = pp.r * sstep(0, 1, pk.k);
     /* project posters are left by their buttons or by scrolling back, so theirs stays shut */
-    if (r > 0.5 && !a.classList.contains("pd")) showPeek({ cx: pp.x, cy: pp.y, zoom: pp.r / full, roll: -TWIST, travel: st.base * TOTAL * vp.H + st.drift }, nextWords(a, idx), r);
+    if (r > 0.5 && !a.classList.contains("pd")) showPeek({ ink: "ink" in a.dataset ? 1 : 0, cx: pp.x, cy: pp.y, zoom: pp.r / full, roll: -TWIST, travel: st.base * TOTAL * vp.H + st.drift }, nextWords(a, idx), r);
     else hideTunnel();
     field = a.dataset.field;
   } else {
@@ -117,6 +117,8 @@ export function render(dt) {
       view = { cx: C[0], cy: C[1], zoom: 1 };
       r = full;
     }
+    /* an ink portal stays the black of its letter until it starts to open */
+    if ("ink" in a.dataset) { const z = pa.r / full; view.ink = 1 - sstep(z * 1.2, z * 4, view.zoom); }
     view.roll = TWIST * (2 * u - 1);
     view.travel = (st.base * TOTAL + run(u)) * vp.H + st.drift;
     if (e2 < 1) showMain(view, WORDS[b.id], r); else hideTunnel();
