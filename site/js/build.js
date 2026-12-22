@@ -38,7 +38,7 @@ function turn(dir, to) {
 // thing, what it was made with, and the way to the other projects
 function poster(p, i) {
   const q = p.poster;
-  return `<article class="st pd f-${q.field}" id="p-${p.id}" data-label="${esc(p.title)}" data-field="${q.field}" aria-labelledby="pt-${p.id}">
+  return `<article class="st pd f-${q.field}" id="p-${p.id}" data-label="${esc(p.title)}" data-field="${q.field === "sage" ? "white" : q.field}" aria-labelledby="pt-${p.id}">
     <div class="pg">
       <div class="v v-${q.view}">${VIEWS[q.view].html(p)}</div>
       <div class="p-foot">

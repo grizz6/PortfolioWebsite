@@ -1,5 +1,5 @@
 // Questions from the test set of Filings Q&A. Each quote is word for word from that company's annual
-// report (Form 10-K, Risk Factors). The last one has no answer there, and the app says so.
+// report (Form 10-K, Risk Factors).
 export const answers = [
   {
     chip: "Delta",
@@ -21,8 +21,8 @@ export const answers = [
   },
   {
     chip: "Microsoft",
-    q: "Who is the CEO of Microsoft?",
-    a: "Not found in the filings.",
-    quote: ""
+    q: "How much more tax is the IRS asking Microsoft for?",
+    a: "Another $28.9 billion, plus penalties and interest.",
+    quote: "In the NOPAs, the IRS is seeking an additional tax payment of $28.9 billion plus penalties and interest."
   }
 ];

@@ -6,7 +6,7 @@ import { title, ask, say, seg, bindSeg } from "./parts.js";
 const N = 2000, MOVE = 1100, LAG = 350;
 const STEPS = [
   { text: "2,000 people on a software catalog’s mailing list.", groups: null },
-  { text: "They fall into three groups, by how long and how active they’ve been.", groups: [[1092, "1,092 long-time", "ink"], [516, "516 gone quiet", "ring"], [392, "392 active", "accent"]] },
+  { text: "They fall into three groups, by how long and how active they’ve been.", groups: [[1092, "1,092 long-time", "moss"], [516, "516 gone quiet", "ring"], [392, "392 active", "accent"]] },
   { text: "Shown one buyer and one who isn’t, the model picks the buyer 92 times in 100.", groups: [[1000, "1,000 bought", "accent"], [1000, "1,000 didn’t", "ring"]] }
 ];
 const GOLD = Math.PI * (3 - Math.sqrt(5));
@@ -23,7 +23,8 @@ export const mailing = {
   mount(root) {
     const box = root.querySelector(".crowd"), cv = box.querySelector("canvas"), ctx = cv.getContext("2d");
     const tags = box.querySelector(".tags"), out = root.querySelector(".d-out");
-    const css = getComputedStyle(root), ink = css.getPropertyValue("--ink").trim(), accent = css.getPropertyValue("--accent").trim();
+    const css = getComputedStyle(root), fill = {};
+    ["ink", "accent", "moss"].forEach((n) => { fill[n] = css.getPropertyValue("--" + n).trim(); });
     let step = 0, W = 0, H = 0, from = null, to = null, t0 = 0, raf = 0;
 
     // where every dot goes, its size and its colour
@@ -68,7 +69,7 @@ export const mailing = {
       const t = now - t0;
       ctx.clearRect(0, 0, W, H);
       ctx.lineWidth = 1;
-      const paths = { ink: new Path2D(), accent: new Path2D(), ring: new Path2D() };
+      const paths = { ink: new Path2D(), accent: new Path2D(), moss: new Path2D(), ring: new Path2D() };
       for (let i = 0; i < N; i++) {
         const b = to.dots[i], a = from ? from.dots[i] : b;
         let e = from ? Math.min(1, Math.max(0, (t - noise(i) * LAG) / MOVE)) : 1;
@@ -78,9 +79,8 @@ export const mailing = {
         p.moveTo(x + r, y);
         p.arc(x, y, r, 0, Math.PI * 2);
       }
-      ctx.fillStyle = ink; ctx.fill(paths.ink);
-      ctx.fillStyle = accent; ctx.fill(paths.accent);
-      ctx.strokeStyle = ink; ctx.stroke(paths.ring);
+      for (const n in fill) { ctx.fillStyle = fill[n]; ctx.fill(paths[n]); }
+      ctx.strokeStyle = fill.ink; ctx.stroke(paths.ring);
       if (from && t < MOVE + LAG) raf = requestAnimationFrame(draw); else from = null;
     }
 
