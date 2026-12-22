@@ -86,7 +86,7 @@
   height: calc(var(--h) * var(--u)); height: round(calc(var(--h) * var(--u)), var(--p));
   padding: calc(var(--p) + 0.9 * var(--u));
 }
-.at-bridge { --x: 2.5; --y: 4.5; --w: 19; --h: 32; --sky: #e9a08f; --words: #2a0610; }
+.at-bridge { --x: 2.5; --y: 4.5; --w: 19; --h: 33; --sky: #e9a08f; --words: #2a0610; }
 .at-dome { --x: 37; --y: 9; --w: 19.5; --h: 37; --sky: var(--accent); --words: #ffe9e0; --d: 0.14s; }
 .at-arch { --x: 58.5; --y: 19; --w: 16; --h: 33; --sky: #f6c79f; --words: #2a0610; --d: 0.28s; }
 .at-library { --x: 76.5; --y: 4.5; --w: 21; --h: 34; --sky: #c03b38; --words: #fff1ea; --d: 0.42s; }

@@ -1,8 +1,8 @@
-// The stamps on the About poster, in reading order. "spot" is the part of the skyline each one
-// frames: bridge, dome, library or arch (see css/stations.css).
+// The stamps on the About poster. Their order here does not matter: js/deck.js shuffles them on
+// every load, so any of them can land on any of the four pictures.
 export const stamps = [
-  { spot: "bridge", title: "Software Engineer", text: "Aaran Tech, 2021 to 2023" },
-  { spot: "dome", title: "Research Assistant", text: "Webster University, 2024 to 2025" },
-  { spot: "library", title: "MS in Data Analytics", text: "Webster University, 2026" },
-  { spot: "arch", title: "Off screen", text: "Hikes, gym, runs, photos and music" }
+  { id: "swe", title: "Software Engineer", text: "Aaran Tech, 2021 to 2023" },
+  { id: "ra", title: "Research Assistant", text: "Webster University, 2024 to 2025" },
+  { id: "ms", title: "MS in Data Analytics", text: "Webster University, 2026" },
+  { id: "off", title: "Off screen", text: "Hikes, gym, runs, photos and music" }
 ];
