@@ -3,12 +3,13 @@
 // minimum-jerk curve that starts from whatever speed it already has, so it can be turned round or
 // released from a swipe without a jolt.
 import { clamp, mod } from "./util.js";
-import { rmq, vp, st, P } from "./state.js";
+import { rmq, vp, st } from "./state.js";
 import { el } from "./dom.js";
 import { dotOf } from "./glyph.js";
 import { mouse } from "./tunnel.js";
 import { render, updateNav, layout } from "./render.js";
 import { tickStamps } from "./stamps.js";
+import { tickBounce, portalNow } from "./bounce.js";
 
 const DUR = 1500;      // one full flight, in ms
 const KICK = 0.45;     // speed a flight starts with, so it answers the input at once
@@ -51,7 +52,7 @@ function makeLeg(a, b, back, block) {
     leg.pa = dotOf(block);
     leg.key = a.id + block;
   } else {
-    leg.pa = P[a.id];
+    leg.pa = portalNow(a.id);
     leg.key = a.id;
   }
   leg.open = back ? 1 : (st.peek.key === leg.key ? st.peek.k : 0);
@@ -136,6 +137,7 @@ function frame(now) {
   mouse.x += (mouse.tx - mouse.x) * ease;
   mouse.y += (mouse.ty - mouse.y) * ease;
   tickStamps();
+  tickBounce(dt);
   render(dt);
 }
 

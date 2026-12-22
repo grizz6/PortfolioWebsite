@@ -39,4 +39,11 @@ html.js.ready #stage, html.js.ready .chrome { opacity: 1; }
 }
 .st.settled .portal::after { animation: ring 2.6s var(--ease) 0.7s infinite; }
 .portal:hover::after, .portal:focus-visible::after { animation: none; opacity: 1; transform: scale(1.35); transition: transform 0.4s var(--ease); }
+/* the dot of the i bounces (js/bounce.js): its ring leaves the stem on every landing, and the whole
+   of its path can be clicked */
+#s-hero .portal::before { content: ""; position: absolute; inset: calc(var(--reach, 0px) * -1) 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  #s-hero .portal::after { animation: none; opacity: calc((1 - var(--ring, 1)) * 0.9); transform: translateY(var(--land, 0px)) scale(calc(1 + var(--ring, 1))); }
+  #s-hero .portal:hover::after, #s-hero .portal:focus-visible::after { opacity: 1; transform: translateY(var(--hop, 0px)) scale(1.35); transition: none; }
+}
 @keyframes ring { 0% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(var(--rs, 2)); opacity: 0; } }

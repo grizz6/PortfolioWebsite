@@ -13,7 +13,7 @@ export function collect() {
   el.mailBtn = $("mail");
   el.copyBtn = $("copyBtn");
   el.copyState = $("copyState");
-  el.cue = $("cue");
+  el.cueWords = Array.from(document.querySelectorAll(".cue-word"));
   el.live = $("live");
   el.navBtns = Array.from(document.querySelectorAll(".nav [data-go]"));
   el.tun = $("tun");
