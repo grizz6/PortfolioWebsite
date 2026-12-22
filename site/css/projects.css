@@ -55,24 +55,25 @@
 .v-radar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; }
 .v-radar .v-text { display: flex; flex-direction: column; align-items: flex-start; gap: clamp(10px, 2.2vh, 22px); }
 .v-radar .p-name { font-size: min(8.6vw, 15.5vh); }
+.v-radar .p-ask { color: var(--sage); }
 .r-out { margin-top: auto !important; }
-.r-out b { display: block; font-weight: 900; font-size: clamp(26px, min(3.4vw, 6vh), 52px); letter-spacing: -0.05em; line-height: 1; }
+.r-out b { display: block; color: var(--gold); font-weight: 900; font-size: clamp(26px, min(3.4vw, 6vh), 52px); letter-spacing: -0.05em; line-height: 1; }
 .r-out span { display: block; margin-top: 6px; font-size: 17px; line-height: 1.35; }
 .radar { position: relative; height: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--accent); }
-.radar .ring { position: absolute; inset: 13%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(248 241 238 / 0.3); pointer-events: none; }
+.radar .ring { position: absolute; inset: 13%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(180 205 194 / 0.4); pointer-events: none; }
 .radar .ring:nth-child(2) { inset: 26%; }
 .radar .ring:nth-child(3) { inset: 39%; }
-.beam { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 74%, rgb(248 241 238 / 0.26)); pointer-events: none; }
+.beam { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 74%, rgb(208 89 76 / 0.75)); pointer-events: none; }
 .settled .beam { animation: beam 7s linear infinite; }
 @keyframes beam { to { transform: rotate(360deg); } }
 /* a bank lights up as the beam goes over it */
 .settled .blip i { animation: ping 7s linear var(--at) infinite; }
-@keyframes ping { 0% { opacity: 1; } 30%, 100% { opacity: var(--o); } }
+@keyframes ping { 0% { background: var(--on); } 30%, 100% { background: var(--dot); } }
 .blip { position: absolute; width: var(--s); aspect-ratio: 1; margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); transition: left 1.2s var(--ease), top 1.2s var(--ease); }
 .blip::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 26px); height: max(100%, 26px); transform: translate(-50%, -50%); border-radius: 50%; }
-.blip i { position: absolute; inset: 0; border-radius: 50%; background: var(--on); opacity: var(--o); transition: opacity 0.3s, box-shadow 0.3s; }
-.blip { --o: 0.5; }
-.blip.top, .blip.on { --o: 1; }
+.blip i { position: absolute; inset: 0; border-radius: 50%; background: var(--dot); transition: background 0.3s, box-shadow 0.3s; }
+.blip { --dot: var(--sage); }
+.blip.top { --dot: var(--gold); }
 .blip.on i { box-shadow: 0 0 0 4px var(--accent), 0 0 0 6px var(--on); }
 .blip span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; font-size: clamp(11.5px, 0.72vw, 15px); line-height: 1; white-space: nowrap; color: var(--on); pointer-events: none; }
 .blip.on { z-index: 2; }
@@ -89,13 +90,13 @@
 .q-q { font-weight: 900; font-size: clamp(24px, min(4vw, 7vh), 66px); letter-spacing: -0.05em; line-height: 0.95; text-wrap: balance; }
 .q-a { margin-top: 0.9em !important; font-size: clamp(15px, min(1.45vw, 2.6vh), 28px); line-height: 1.35; max-width: 38em; }
 .sheet {
-  margin: 0; align-self: stretch; padding: clamp(20px, 4.4vh, 44px) clamp(20px, 2.8vw, 44px); border-radius: 14px; background: var(--ink); color: var(--paper);
+  margin: 0; align-self: stretch; padding: clamp(20px, 4.4vh, 44px) clamp(20px, 2.8vw, 44px); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 26px 50px -26px rgb(23 9 11 / 0.55);
   display: flex; flex-direction: column; justify-content: space-between; gap: 8px; transform: rotate(2.4deg); overflow: hidden;
 }
 .sheet figcaption { font-size: 13px; }
-.sheet i { flex: 0 1 auto; height: clamp(4px, 1.1vh, 10px); border-radius: 9px; background: var(--paper); opacity: 0.16; }
+.sheet i { flex: 0 1 auto; height: clamp(4px, 1.1vh, 10px); border-radius: 9px; background: var(--ink); opacity: 0.13; }
 .sheet blockquote { margin: 0; font-size: clamp(14px, min(1.7vw, 3vh), 32px); line-height: 1.42; }
-.sheet mark { color: var(--on); background: linear-gradient(var(--accent), var(--accent)) no-repeat; background-size: 100% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.12em 0.25em; margin: 0 -0.25em; border-radius: 4px; }
+.sheet mark { color: var(--ink); background: linear-gradient(var(--gold), var(--gold)) no-repeat; background-size: 100% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0.12em 0.25em; margin: 0 -0.25em; border-radius: 4px; }
 .sheet.go { animation: turn 0.7s var(--ease); }
 .sheet.go mark { animation: mark 1.1s 0.25s var(--ease) backwards; }
 @keyframes turn { 0% { transform: rotate(5deg) translateY(14px); } 100% { transform: rotate(2.4deg); } }
@@ -108,12 +109,13 @@
 .town { flex: 1; min-height: 0; display: grid; grid-template: repeat(5, minmax(0, 1fr)) / repeat(20, minmax(0, 1fr)); gap: clamp(4px, 0.9vh, 9px) clamp(4px, 0.7vw, 12px); }
 .town i { background: var(--on); opacity: 0.2; clip-path: polygon(50% 0, 72% 19%, 72% 6%, 88% 6%, 88% 33%, 100% 44%, 100% 100%, 63% 100%, 63% 66%, 37% 66%, 37% 100%, 0 100%, 0 44%); transition: opacity 0.5s var(--d); }
 .town i.lit { opacity: 1; }
-.town i.new { background: var(--ink); animation: pop 0.6s var(--d) var(--ease) backwards; }
+.town i.new { background: var(--gold); animation: pop 0.6s var(--d) var(--ease) backwards; }
 @keyframes pop { 0% { transform: scale(0.4); opacity: 0.2; } 60% { transform: scale(1.12); } 100% { transform: none; } }
 .m-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; }
 .m-row .p-say, .h-row .p-say { margin-top: 10px; }
 .m-out { font-weight: 900; font-size: clamp(20px, min(2.5vw, 4.4vh), 38px); letter-spacing: -0.045em; line-height: 1.02; max-width: 25em; text-wrap: balance; }
-.m-out b, .m-out span { font-variant-numeric: tabular-nums; }
+.m-out b { color: var(--gold); }
+.v-cutoff .p-ask { color: var(--sage); }
 
 /* ---------- Software Mailing ---------- */
 .v-mailing { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; }
@@ -129,21 +131,33 @@
 /* ---------- 911 Calls ---------- */
 .v-hours { display: flex; flex-direction: column; gap: clamp(10px, 2.4vh, 24px); }
 .v-hours .v-text { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
-.v-hours .p-name { font-size: min(8vw, 15vh); }
+.v-hours .p-name { font-size: min(8vw, 15vh); color: var(--sage); }
 .v-hours .p-ask { text-align: right; max-width: 9em; }
 .h-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
 .h-row > div { text-align: right; }
 .h-out { display: flex; align-items: baseline; gap: 16px; }
-.h-out b { font-weight: 900; font-size: clamp(34px, min(5.4vw, 9.6vh), 86px); letter-spacing: -0.055em; line-height: 0.9; }
+.h-out b { white-space: nowrap; font-weight: 900; font-size: clamp(34px, min(5.4vw, 9.6vh), 86px); letter-spacing: -0.055em; line-height: 0.9; }
 .h-out span { font-size: clamp(14px, 1.3vw, 19px); }
 /* the bars run off both sides of the page */
 .day { flex: 1; min-height: 0; display: flex; align-items: stretch; margin: 0 calc(var(--gx) * -1); padding: 0 6px 22px; }
 .day button { position: relative; flex: 1; display: flex; align-items: flex-end; padding: 0 clamp(1px, 0.25vw, 4px); }
-.day i { width: 100%; height: calc(var(--h, 0) * 100%); border-radius: 7px 7px 0 0; background: var(--paper); opacity: 0.26; transition: height 0.7s var(--ease), opacity 0.25s; }
-.day button.on i { opacity: 1; }
+.v-hours { --ems: var(--ember); --traffic: var(--gold); --fire: var(--paper); }
+.day i { width: 100%; height: 0; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 7px 7px 0 0; transition: height 0.7s var(--ease); }
+.day button.on { z-index: 1; }
+.day button.on i { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--paper); }
+.day s { flex: none; width: 100%; background: var(--ems); transition: height 0.7s var(--ease); }
+.day s:nth-child(2) { background: var(--traffic); }
+.day s:nth-child(3) { background: var(--fire); }
+/* the colour of each kind, in its button and in the hour */
+.v-hours .seg button + button::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--ems); }
+.v-hours .seg button:nth-child(3)::before { background: var(--traffic); }
+.v-hours .seg button:nth-child(4)::before { background: var(--fire); }
+.v-hours .seg button[aria-pressed="true"]::before { box-shadow: 0 0 0 1.5px var(--ink); }
+.v-hours[data-kind="EMS"] .h-out b { color: var(--ems); }
+.v-hours[data-kind="Traffic"] .h-out b { color: var(--traffic); }
 .day span { position: absolute; top: calc(100% + 6px); left: clamp(1px, 0.25vw, 4px); font-size: 12px; line-height: 1; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .settled .beam, .settled .blip i, .go a.hit::after, .go a.hit svg, .sheet.go, .sheet.go mark, .town i.new, .tags span { animation: none; }
-  .blip, .blip i, .seg button, .town i, .day i, .go a, .go a::before, .go svg { transition: none; }
+  .blip, .blip i, .seg button, .town i, .day i, .day s, .go a, .go a::before, .go svg { transition: none; }
 }

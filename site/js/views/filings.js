@@ -24,8 +24,7 @@ export const filings = {
       who.textContent = x.chip;
       const m = document.createElement("mark");
       m.textContent = x.quote;
-      quote.replaceChildren(...(x.quote ? [m] : []));
-      sheet.classList.toggle("none", !x.quote);
+      quote.replaceChildren(m);
       if (plain) return;
       // start the marker and the turn of the page again
       sheet.classList.remove("go");

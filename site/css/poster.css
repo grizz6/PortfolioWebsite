@@ -14,6 +14,7 @@ html.js.ready #stage, html.js.ready .chrome { opacity: 1; }
 .f-accent { --bg: var(--accent); --fg: var(--on); }
 .f-white { --bg: var(--paper); --fg: var(--ink); }
 .f-black { --bg: var(--ink); --fg: var(--paper); }
+.f-sage { --bg: var(--sage); --fg: var(--ink); }
 .grid {
   position: absolute; left: var(--gx); right: var(--gx); top: var(--top); bottom: var(--bot);
   display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(8, 1fr); gap: var(--gap);

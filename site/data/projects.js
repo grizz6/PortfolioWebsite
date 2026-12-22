@@ -40,7 +40,7 @@ export const projects = [
       tags: ["Python", "FastAPI", "Postgres", "Gemini", "Streamlit"], tagsLabel: "Tools"
     },
     poster: {
-      field: "white", view: "filings",
+      field: "sage", view: "filings",
       lines: ["Filings Q&A"],
       say: "Every answer points to the line it came from.",
       tags: ["Python", "FastAPI", "Postgres", "pgvector", "Gemini", "Streamlit"], tagsLabel: "Tools",
