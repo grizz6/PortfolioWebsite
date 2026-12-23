@@ -1,0 +1,78 @@
+// The words of a project's page: its question, the choices for the object beside them, and what it says.
+import { projects } from "../data/projects.js";
+import { calm } from "./state.js";
+import { have, redraw } from "./stage.js";
+import { VIEWS } from "./views.js";
+import { esc } from "./util.js";
+
+const ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const $ = (id) => document.getElementById(id);
+const el = { list: $("w-list"), text: $("p-text"), play: $("p-play"), out: $("p-out"), foot: $("p-foot"), count: $("p-count"), before: $("p-before"), after: $("p-after") };
+
+export const LAST = projects.length - 1;
+let front = 0, choice = 0, picked = -1, timer = 0;
+const view = () => VIEWS[projects[front].view];
+const scene = () => have("project");
+
+// the projects as buttons, for keyboards and screen readers; the scene has them as blocks
+export function initDetail() {
+  window.addEventListener("resize", measure);
+  el.list.innerHTML = projects.map((p, i) => `<li><button type="button" data-i="${i}">Open ${esc(p.title)}: ${esc(p.ask)} ${esc(p.figure)} ${esc(p.caption)}</button></li>`).join("");
+}
+
+function page() {
+  const p = projects[front], v = view();
+  el.text.innerHTML = `<h2 tabindex="-1">${p.lines.map(esc).join(" <br>")}</h2><p class="ask">${esc(p.ask)}</p><p class="fig">${esc(p.figure)} <span>${esc(p.caption)}</span></p>`;
+  el.play.setAttribute("aria-label", v.label);
+  el.play.innerHTML = v.options.map((o, i) => `<button type="button" data-choice="${i}">${o.colour ? `<i style="background:${o.colour}"></i>` : ""}${esc(o.name)}</button>`).join("");
+  el.foot.innerHTML = p.links.map((l) => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ${ARROW}</a>`).join("")
+    + `<p class="say">${esc(p.say)}</p><p class="tags">${esc(p.tags.join(", "))}</p>`;
+  el.count.textContent = `${front + 1} of ${projects.length}`;
+  [[el.before, -1, "Previous project"], [el.after, 1, "Next project"]].forEach(([b, d, label]) => {
+    const to = projects[front + d];
+    b.disabled = !to;
+    b.setAttribute("aria-label", to ? `${label}: ${to.title}` : label);
+  });
+}
+
+// what the object shows, and what is said about it
+function tell() {
+  el.play.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === choice)));
+  el.out.innerHTML = view().out(choice, picked);
+  if (scene()) scene().show(choice, picked);
+  measure();
+  redraw();
+}
+// tell the scene how much of the screen the words leave free
+export function measure() {
+  const h = window.innerHeight, a = el.out, b = el.foot;
+  if (!scene() || !a.offsetHeight || !b.offsetHeight) return;
+  const top = $("project").firstElementChild.offsetTop;
+  scene().leave((top + a.offsetTop + a.offsetHeight + 6) / h, (top + b.offsetTop + 4) / h);
+}
+export function choose(i) {
+  clearTimeout(timer);
+  choice = i;
+  if (view().pick) picked = view().pick(i, picked);
+  tell();
+}
+export const chooseNext = () => choose((choice + 1) % view().options.length);
+export function pickPart(i) {
+  clearTimeout(timer);
+  if (i === picked) return;
+  picked = i;
+  tell();
+}
+export const partName = (i) => view().name(i);
+
+// the page of project i
+export function face(i) {
+  clearTimeout(timer);
+  front = i;
+  page();
+  picked = -1;
+  choose(0);
+  const { later } = view();
+  if (later === undefined) return;
+  if (calm.matches) choose(later); else timer = setTimeout(() => choose(later), 2300);
+}

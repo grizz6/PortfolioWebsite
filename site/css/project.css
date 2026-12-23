@@ -1,20 +1,11 @@
-/* Work: the shelf beside the table, and the page of the project that is open. */
-.shelf { left: var(--gx); top: var(--top); bottom: var(--bot); width: min(33vw, 430px); display: flex; flex-direction: column; align-items: flex-start; }
-.js .shelf, .js .detail { transition: opacity 0.35s 0.15s, visibility 0s; }   /* there at once, so it can take the focus */
-.shelf h2 { margin-bottom: 0.22em; font-size: clamp(70px, 9.4vw, 150px); letter-spacing: -0.06em; line-height: 0.8; }
-#w-list button { min-height: 40px; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; opacity: 0.72; transition: color 0.25s, opacity 0.25s; }
-#w-list button:hover { opacity: 1; }
-#w-list [aria-current="true"] { color: var(--gold); opacity: 1; }
-#w-now { margin-top: auto; }
-#w-now .ask { max-width: 11em; color: var(--blush); font-size: 26px; }
-.fig { margin: 0.12em 0 0.06em; font-size: clamp(50px, 5.6vw, 88px); letter-spacing: -0.06em; }
-#w-open { margin-top: 18px; }
+/* The page of a project: the words beside its object. */
+.detail { transition: opacity 0.35s 0.15s, visibility 0s; }   /* there at once, so it can take the focus */
 
 .detail { left: var(--gx); top: calc(var(--top) + 6px); bottom: 24px; width: min(36vw, 480px); display: flex; flex-direction: column; align-items: flex-start; }
-.js:not(.open) .detail, .js.open .shelf { opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
 .detail h2 { font-size: clamp(48px, 6vw, 94px); letter-spacing: -0.06em; line-height: 0.86; }
 .detail .ask { margin-top: 16px; color: var(--accent); font-size: 24px; }
 .light .detail .ask { color: var(--gold); }
+.fig { letter-spacing: -0.06em; }
 .detail .fig { margin: 22px 0 0; font-size: clamp(36px, 3.6vw, 56px); line-height: 1; }
 .detail .fig span { display: block; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.4; }
 

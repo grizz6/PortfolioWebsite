@@ -1,22 +1,26 @@
-// About: four stamps as deep little boxes, each with a building standing out of it, in front of the
-// engraved skyline. Click one and it comes to the front.
+// About: four stamps cut into an engraved skyline. Each one's colour picture lies exactly over the
+// engraving behind it, so the buildings run on through its frame. Click one and it comes to the front.
+// The way on is through the hole of the o in the heading.
 import * as THREE from "../vendor/three.module.min.js";
-import { daylight, sun, reach } from "../gl/light.js";
-import { marble, bounce } from "../gl/marble.js";
-import { ease, lerp, pop } from "../util.js";
+import { daylight, sun, reach, lacquer } from "../gl/light.js";
+import { gate, webPicture } from "../gl/gate.js";
+import { setLines, hole, plates } from "../gl/letters.js";
+import { clamp, ease, lerp, pop, smooth } from "../util.js";
+import { root } from "../state.js";
 
-// the four pictures: the colours of the box, and the piece of the skyline that stands in it
-const PICTURES = [
-  { sky: "#e9a090", ink: "#17090b", crop: [0, 257, 484, 645] },        // the bridge
-  { sky: "#74101f", ink: "#f8f1ee", crop: [752, 108, 596, 794] },      // the dome
-  { sky: "#f6c69a", ink: "#17090b", crop: [1285, 50, 640, 852] },      // the arch
-  { sky: "#c23a36", ink: "#f8f1ee", crop: [1764, 250, 502, 652] }      // the library
+// Measured in U: the skyline is 172 wide and 41 high, and the colour picture starts at 0, 36 from its left
+const U = 0.1, HIGH = 41, FROM = -50, LINE = 172, COLOUR = 103;
+const BITE = 0.83;                       // from one perforation to the next
+const SPOTS = [
+  { x: 2.5, y: 4.5, w: 19, h: 30, tx: -20.2, ty: 32, sky: "#e9a08f", ink: "#2a0610" },      // the bridge
+  { x: 37, y: 9, w: 19.5, h: 37, tx: 0.4, ty: 32, sky: "#74101f", ink: "#ffe9e0" },         // the dome
+  { x: 58.5, y: 19, w: 16, h: 33, tx: 1.6, ty: 0, tw: 18, ny: 9, sky: "#f6c79f", ink: "#2a0610" }, // the arch
+  { x: 76.5, y: 4.5, w: 21, h: 34, tx: -20.6, ty: 0, sky: "#c03b38", ink: "#fff1ea" }       // the library
 ];
-const WIDE = [[-1.93, -0.28, 0.5], [-0.1, 0.1, -0.2], [1.74, -0.12, 0.35], [3.6, 0.14, -0.35]];
-const TALL = [[-0.86, 1.18, 0.1], [0.86, 0.92, 0.4], [-0.86, -1.66, 0.5], [0.86, -1.92, 0.2]];
-const W = 1.5, H = 2.72, IW = W - 0.2, IH = H - 0.2;   // a stamp, and the window in it
+const TH = 31, DROP = 6.5;               // on tall screens: how high a stamp is, and how much further down its picture hangs
+const NEVER = -99;
 
-const picture = (src) => new Promise((ok, no) => {
+const load = (src) => new Promise((ok, no) => {
   const i = new Image();
   i.onload = () => ok(i);
   i.onerror = () => no(new Error("could not load " + src));
@@ -24,132 +28,224 @@ const picture = (src) => new Promise((ok, no) => {
 });
 export async function prepare() {
   const small = Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) < 2800 && window.innerWidth < window.innerHeight;
-  const [colour, line] = await Promise.all([picture("photos/skyline-color.webp"), picture(small ? "photos/skyline-engraved-small.webp" : "photos/skyline-engraved.webp")]);
+  const [colour, line] = await Promise.all([load("photos/skyline-color.webp"), load(small ? "photos/skyline-engraved-small.webp" : "photos/skyline-engraved.webp")]);
   return { colour, line };
 }
-
-function texture(c) {
-  const t = new THREE.CanvasTexture(c);
+function texture(source) {
+  const t = new THREE.Texture(source);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
+  t.needsUpdate = true;
   return t;
 }
 
 // the paper frame: a whole number of round bites out of each side, and a window in the middle
-function frame() {
-  const nx = 13, step = W / nx, ny = Math.round(H / step), r = step * 0.3, s = new THREE.Shape();
+function frame(W, H, nx, ny) {
+  const r = BITE * U * 0.32, s = new THREE.Shape(), sx = W / nx, sy = H / ny;
   s.moveTo(-W / 2, -H / 2);
-  for (let i = 0; i < nx; i++) s.absarc(-W / 2 + (i + 0.5) * step, -H / 2, r, Math.PI, 0, true);
+  for (let i = 0; i < nx; i++) s.absarc(-W / 2 + (i + 0.5) * sx, -H / 2, r, Math.PI, 0, true);
   s.lineTo(W / 2, -H / 2);
-  for (let i = 0; i < ny; i++) s.absarc(W / 2, -H / 2 + (i + 0.5) * H / ny, r, -Math.PI / 2, Math.PI / 2, true);
+  for (let i = 0; i < ny; i++) s.absarc(W / 2, -H / 2 + (i + 0.5) * sy, r, -Math.PI / 2, Math.PI / 2, true);
   s.lineTo(W / 2, H / 2);
-  for (let i = nx - 1; i >= 0; i--) s.absarc(-W / 2 + (i + 0.5) * step, H / 2, r, 0, Math.PI, true);
+  for (let i = nx - 1; i >= 0; i--) s.absarc(-W / 2 + (i + 0.5) * sx, H / 2, r, 0, Math.PI, true);
   s.lineTo(-W / 2, H / 2);
-  for (let i = ny - 1; i >= 0; i--) s.absarc(-W / 2, -H / 2 + (i + 0.5) * H / ny, r, Math.PI / 2, -Math.PI / 2, true);
+  for (let i = ny - 1; i >= 0; i--) s.absarc(-W / 2, -H / 2 + (i + 0.5) * sy, r, Math.PI / 2, -Math.PI / 2, true);
   s.closePath();
-  const w = new THREE.Path();
-  w.moveTo(-IW / 2, -IH / 2); w.lineTo(-IW / 2, IH / 2); w.lineTo(IW / 2, IH / 2); w.lineTo(IW / 2, -IH / 2); w.closePath();
+  const a = W / 2 - BITE * U, b = H / 2 - BITE * U, w = new THREE.Path();
+  w.moveTo(-a, -b); w.lineTo(-a, b); w.lineTo(a, b); w.lineTo(a, -b); w.closePath();
   s.holes.push(w);
-  return new THREE.ExtrudeGeometry(s, { depth: 0.24, bevelSize: 0.008, bevelThickness: 0.01, bevelSegments: 2, curveSegments: 7 });
+  return new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelSize: 0.006, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 6 });
 }
 
-function words(stamp, look) {
-  const c = document.createElement("canvas"), x = c.getContext("2d");
-  c.width = 780; c.height = Math.round(780 * IH / IW);
+// the sky of a stamp with its words, printed before the buildings
+function words(stamp, look, w, h, tall) {
+  const c = document.createElement("canvas"), x = c.getContext("2d"), k = 760 / w, big = (tall ? 2.35 : 2.2) * k, text = (tall ? 1.42 : 1.12) * k;
+  c.width = 760; c.height = Math.round(h * k);
   x.fillStyle = look.sky;
   x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = look.ink;
-  x.font = '900 124px "Inter Tight"';
-  if ("letterSpacing" in x) x.letterSpacing = "-6px";
-  stamp.lines.forEach((l, k) => x.fillText(l, 72, 160 + k * 112));
-  x.font = '400 50px "Inter Tight"';
-  if ("letterSpacing" in x) x.letterSpacing = "-0.5px";
-  x.fillText(stamp.text, 74, 126 + stamp.lines.length * 112, 640);
+  x.font = `900 ${big}px "Inter Tight"`;
+  if ("letterSpacing" in x) x.letterSpacing = big * -0.05 + "px";
+  stamp.lines.forEach((l, i) => x.fillText(l, k, k * 0.9 + big * (0.78 + i * 0.92)));
+  x.font = `400 ${text}px "Inter Tight"`;
+  if ("letterSpacing" in x) x.letterSpacing = "0px";
+  const full = x.measureText(stamp.text).width, room = 760 - k * 1.8;
+  if (full > room && full < room * 1.2) x.font = `400 ${text * room / full}px "Inter Tight"`;     // rather a little smaller than one word on a second line
+  const rows = [""];
+  for (const word of stamp.text.split(" ")) {
+    const r = rows[rows.length - 1], next = r ? r + " " + word : word;
+    if (r && x.measureText(next).width > room + 1) rows.push(word); else rows[rows.length - 1] = next;
+  }
+  rows.forEach((r, i) => x.fillText(r, k, k * 1.3 + big * (0.78 + (stamp.lines.length - 1) * 0.92) + text * (1.05 + i * 1.2)));
   return texture(c);
+}
+
+// a print that floods in from a point a little below its middle
+function flood(map, high, cut) {
+  const m = new THREE.MeshBasicMaterial({ map, toneMapped: false, alphaTest: cut ? 0.5 : 0, transparent: false });
+  m.userData.on = { value: 1 };
+  m.userData.high = { value: high };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uOn = m.userData.on;
+    s.uniforms.uHigh = m.userData.high;
+    s.vertexShader = "varying vec2 vIn;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvIn=position.xy;");
+    s.fragmentShader = "varying vec2 vIn;uniform float uOn,uHigh;\n" + s.fragmentShader.replace("#include <map_fragment>", "if(length(vIn+vec2(0.,uHigh*.22))>uOn*uHigh) discard;\n#include <map_fragment>");
+  };
+  m.customProgramCacheKey = () => "flood";
+  return m;
 }
 
 export default function about(renderer, pics, stamps) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 80);
-  scene.background = new THREE.Color("#efe8e4");
+  scene.background = new THREE.Color("#f1ebe8");
   scene.environment = daylight(renderer);
 
-  /* the engraving, bent round the back like a stage set */
-  const set = new THREE.Mesh(new THREE.PlaneGeometry(17, 17 * 902 / 3784, 80, 1), new THREE.MeshBasicMaterial({ map: texture(pics.line), side: THREE.DoubleSide, toneMapped: false }));
-  const bend = set.geometry.attributes.position;
-  for (let i = 0; i < bend.count; i++) bend.setZ(i, bend.getX(i) ** 2 * 0.022);
-  set.position.z = -2.6;
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ color: "#efe8e4", toneMapped: false }));
-  sky.position.z = -3.2;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#7a1022", roughness: 0.42 }));
-  floor.position.y = -2;
+  /* the print on the wall: flat colour, exactly as it is, with a layer over it that only takes shadows */
+  const flat = (o) => new THREE.MeshBasicMaterial({ toneMapped: false, ...o });
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), flat({ color: "#f1ebe8" }));
+  const set = new THREE.Mesh(new THREE.PlaneGeometry(LINE * U, HIGH * U).translate(0, HIGH * U / 2, 0), flat({ map: texture(pics.line) }));
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.ShadowMaterial({ color: "#2a0610", opacity: 0.42 }));
+  sky.position.z = -0.02;
+  shade.position.z = 0.006;
+  shade.receiveShadow = true;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 12).rotateX(-Math.PI / 2).translate(0, 0, 6), new THREE.MeshStandardMaterial({ color: "#7a1022", roughness: 0.42 }));
   floor.receiveShadow = true;
-  const key = sun(2.9, [-5, 7, 8], 6);
-  scene.add(set, sky, floor, key, key.target);
+  const key = sun(2.7, [-5, 7, 10], 6.4);
+  scene.add(sky, set, shade, floor, key, key.target);
 
-  const rim = frame(), white = new THREE.MeshPhysicalMaterial({ color: "#fbf4f0", roughness: 0.6 });
-  const cards = stamps.map((stamp, i) => {
-    const look = PICTURES[i], g = new THREE.Group(), edge = new THREE.Mesh(rim, white);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(IW, IH), new THREE.MeshStandardMaterial({ map: words(stamp, look), roughness: 0.85, envMapIntensity: 1.1 }));
-    wall.position.z = 0.02;
-    const [x, y, w, h] = look.crop, c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    c.getContext("2d").drawImage(pics.colour, x, y, w, h, 0, 0, w, h);
-    const pic = new THREE.Mesh(new THREE.PlaneGeometry(IW, IW * h / w), new THREE.MeshStandardMaterial({ map: texture(c), alphaTest: 0.5, roughness: 0.8, envMapIntensity: 1.35 }));
-    pic.position.y = (IW * h / w - IH) / 2;
-    edge.castShadow = edge.receiveShadow = wall.receiveShadow = pic.castShadow = pic.receiveShadow = true;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.3).translate(0, 0, 0.12), new THREE.MeshBasicMaterial({ visible: false }));
-    box.userData.i = i;
-    g.add(edge, wall, pic, box);
-    scene.add(g);
-    return { g, pic, box, up: 0 };
-  });
-  const boxes = cards.map((c) => c.box), dot = marble(0.15);
-  scene.add(dot);
+  /* the heading, and the hole in its o */
+  const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.16, track: -0.045 });
+  word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
+  const o = word.find((l) => l.ch === "o"), h = hole("o"), pads = plates(word, { group: title });
+  const web = webPicture().clone();
+  web.repeat.set(1 / 1024 * 236 / (h.rx * 2.1), 1 / 512 * 236 / (h.ry * 2.1));       // the web fits the hole
+  web.offset.set(0.25, 0.5);
+  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat({ map: web })), { rx: h.rx, ry: h.ry });
+  way.position.set(o.x + h.x, o.y + h.y, 0.05);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), flat({ color: "#7d1022", transparent: true }));   // it calls for a click
+  ring.position.copy(way.position).setZ(0.24);
+  title.add(way, ring);
+  scene.add(title);
 
-  let far = 0, tall = false, front = -1;
+  const white = new THREE.MeshPhysicalMaterial({ color: "#fdf8f4", roughness: 0.6 }), colour = texture(pics.colour), dim = new THREE.ShadowMaterial({ color: "#1a0408", opacity: 0.4 });
+  const sets = {};
+  function sheet(tall) {
+    return stamps.map((stamp, i) => {
+      const look = SPOTS[i], w0 = tall ? look.tw || look.w : look.w, h0 = tall ? TH : look.h, nx = Math.round(w0 / BITE), ny = Math.round(h0 / BITE), w = nx * BITE, hh = ny * BITE;
+      const iw = w - BITE * 2, ih = hh - BITE * 2, g = new THREE.Group(), edge = new THREE.Mesh(frame(w * U, hh * U, nx, ny), white);
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(iw * U, ih * U), flood(words(stamp, look, iw, ih, tall), hh * U));
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(iw * U, ih * U), flood(colour, hh * U, true)), veil = new THREE.Mesh(back.geometry, dim);
+      /* the piece of the colour picture that belongs exactly here */
+      const x = look.x + BITE, y = (tall ? (look.ny || look.y) + DROP : look.y) + BITE, uv = pic.geometry.attributes.uv;
+      for (let k = 0; k < 4; k++) uv.setXY(k, (x + uv.getX(k) * iw) / COLOUR, (y + uv.getY(k) * ih) / HIGH);
+      back.position.z = 0.012;
+      edge.position.z = 0.045;                 // the frame stands off the wall and throws a shadow on both
+      edge.castShadow = edge.receiveShadow = veil.receiveShadow = true;
+      const box = new THREE.Mesh(new THREE.PlaneGeometry(w * U, hh * U), new THREE.MeshBasicMaterial({ visible: false }));
+      box.position.z = 0.08;
+      box.userData.i = i;
+      g.add(edge, back, pic, veil, box);
+      scene.add(g);
+      return { g, back, pic, veil, box, up: 0, near: 0, w: w * U, h: hh * U, look };
+    });
+  }
+
+  let far = 0, tall = false, front = -1, over = -1, cards = [], base = 0, aim = 0, view = 6, now = 0;
+  const page = document.getElementById("about"), heading = page.querySelector("h2"), lead = page.querySelector(".lead");
+  // bring a stamp to the front; the words make room for it
+  const bring = (i) => { front = i; root.classList.toggle("front", i >= 0); };
   return {
-    scene, cam, dot, ground: "#efe8e4",
+    scene, cam, gate: way,
 
     fit(t) {
       tall = t;
-      far = tall ? reach(cam, 4.3, 9.9) : reach(cam, 9.6, 5.2);
-      floor.visible = dot.visible = !tall;
-      set.position.y = tall ? -3 : -0.02;
+      sets[tall] = sets[tall] || sheet(tall);
+      Object.values(sets).forEach((list) => list.forEach((c) => { c.g.visible = list === sets[tall]; }));
+      cards = sets[tall];
+      const tan = Math.tan(cam.fov * Math.PI / 360), W = window.innerWidth, H = window.innerHeight, hidden = page.hidden, css = getComputedStyle(heading);
+      page.hidden = false;             // to measure its words
+      const px = parseFloat(css.fontSize), line = parseFloat(css.lineHeight), x = heading.offsetLeft, top = heading.offsetTop, under = lead.offsetTop + lead.offsetHeight;
+      page.hidden = hidden;
+      if (tall) {                      // one U is `u` pixels, as large as the screen allows
+        const u = Math.min(W * 0.0225, (H - 58 - under - 12) / (TH + 32.5));
+        view = H / u * U;
+        far = view / 2 / tan;
+        base = -view / 2;
+        aim = 0;
+        cards.forEach((c) => { c.x = c.look.tx * U + c.w / 2; c.y = base + 58 / u * U + c.look.ty * U + c.h / 2; });
+        const k = W * 3.25 / u * U / (LINE * U);
+        set.scale.set(k, k, 1);
+        set.position.y = base;
+        set.material.color.set("#ffffff");
+        set.material.opacity = 0.42;
+      } else {
+        far = reach(cam, 10.05, H < 480 ? 6.6 : 6.0);
+        view = 2 * far * tan;
+        aim = 0;
+        base = -view / 2 + Math.min(46, H * 0.09) / H * view;
+        cards.forEach((c) => { c.x = (FROM + c.look.x) * U + c.w / 2; c.y = base + c.look.y * U + c.h / 2; });
+        set.scale.set(1, 1, 1);
+        set.position.y = base;
+        set.material.opacity = 1;
+      }
+      set.material.transparent = tall;
+      set.material.needsUpdate = true;
+      floor.visible = !tall;
+      floor.position.y = base;
+
+      /* the heading stands where the page has it, letter for letter */
+      const unit = view / H;
+      title.scale.setScalar(px * unit);
+      title.position.set((x - W / 2) * unit, view / 2 - (top + line / 2 + px * 0.363) * unit, 0.02);
     },
 
-    enter() { front = -1; },
+    enter() {
+      bring(over = -1);
+      word.forEach((l) => { l.spun = NEVER; });
+      cards.forEach((c) => { c.up = c.near = 0; });
+    },
+    hover(hit) { over = hit && hit.kind === "stamp" ? hit.i : -1; },
 
     update(t, dt, p, still) {
-      const s = still ? 0 : 1, aimY = tall ? 0.45 : 0.34;
+      now = t;
+      const s = still ? 0 : 1;
       cards.forEach((c, i) => {
-        const [x, y, z] = (tall ? TALL : WIDE)[i], born = still ? 1 : pop((t - 0.2 - i * 0.16) / 1.2);
+        const born = still ? 1 : smooth((t - 0.15 - i * 0.13) / 0.8), wet = still ? 1 : smooth((t - 0.75 - i * 0.14) / 1.1);
         c.up += ((front === i ? 1 : 0) - c.up) * ease(dt, 5, still);
-        const near = tall ? 0 : Math.exp(-((p.x * 4.4 + 0.62 - x) ** 2) * 0.9) * p.on * (1 - c.up), calm = 1 - c.up;
-        c.g.position.set(
-          lerp(x, tall ? 0 : x * 0.72 + 0.3, c.up),
-          lerp(y + Math.sin(t * 0.8 + i * 1.6) * 0.055 * s, tall ? -0.4 : 0.1, c.up),
-          lerp(z + near * 0.75, far * (tall ? 0.4 : 0.32), c.up) - (1 - born) * 5);
-        c.g.rotation.set(
-          (-0.03 - p.y * 0.1) * s * calm + (1 - born) * 0.6,
-          Math.sin(t * 0.5 + i * 1.3) * 0.16 * s * calm + p.x * 0.22 * (1 - 0.4 * c.up) + (1 - born) * -2.4,
-          Math.sin(t * 0.6 + i) * 0.012 * s * calm);
-        c.pic.position.z = 0.2 + near * 0.16 + c.up * 0.1;
+        c.near += ((over === i && front !== i ? 1 : 0) - c.near) * ease(dt, 8, still);
+        const off = 1 - born, k = c.up, lift = c.near * 0.22, big = far * (tall ? 0.5 : 0.36);
+        c.g.position.set(lerp(c.x, tall ? 0 : c.x * 0.62, k), lerp(c.y, tall ? -0.2 : 0, k) + off * 0.6, 0.004 + off * 4 + lift + big * k);
+        c.g.rotation.set(off * 0.5 + (-p.y * 0.16 + Math.sin(t * 0.9) * 0.03 * s) * k + c.near * -p.y * 0.12, off * -0.9 + (p.x * 0.4 + Math.sin(t * 0.7) * 0.06 * s) * k + c.near * p.x * 0.1, off * 0.14 * (i % 2 ? 1 : -1));
+        c.pic.position.z = 0.016 + c.near * 0.05 + k * 0.1;        // flush with the engraving, until it is lifted
+        c.veil.position.z = c.pic.position.z + 0.004;
+        c.back.material.userData.on.value = c.pic.material.userData.on.value = wet * 0.95;
       });
+      word.forEach((l, i) => {
+        const born = still ? 1 : pop((t - 0.05 - i * 0.07) / 0.9), turn = still ? 1 : clamp((t - l.spun) / 1.1);
+        l.m.position.set(l.x, l.y, 0.02 - (1 - born) * 0.4 + Math.sin(Math.PI * turn) * 0.4);
+        l.m.rotation.x = -smooth(turn) * Math.PI * 2;
+      });
+      const grown = still ? 1 : pop((t - 0.5) / 0.8), beat = (t % 2.4) / 1.5;
+      way.scale.setScalar(clamp(grown, 0.01, 1.06));
+      ring.visible = !still && t > 1.6 && beat < 1;
+      ring.scale.set(h.rx * (1 + beat * 2.4), h.ry * (1 + beat * 1.7), 1);
+      ring.material.opacity = (1 - beat) * 0.8;
 
-      const q = still ? { up: 0, flat: 0 } : bounce(t, 1.4);
-      dot.position.set(-4, -1.85 + q.up * 0.8, 1.6);
-      dot.scale.set(1 + q.flat * 0.6, 1 - q.flat, 1);
-      set.position.x = Math.sin(t * 0.1) * 0.35 * s;
-      cam.position.set(p.x * 1.5 + Math.sin(t * 0.24) * 0.6 * s, aimY + 0.15 + p.y * 0.4, far);
-      cam.lookAt(0, aimY, 0);
+      cam.position.set(p.x * 0.9 + Math.sin(t * 0.24) * 0.35 * s, aim + p.y * 0.4, far);
+      cam.lookAt(0, aim, 0);
     },
 
     over(ray) {
-      if (dot.visible && ray.intersectObject(dot.target)[0]) return { kind: "dot" };
-      const b = ray.intersectObjects(boxes, false)[0];
+      const b = ray.intersectObjects(cards.map((c) => c.box), false)[0];
+      if (front >= 0) return b ? { kind: "stamp", i: b.object.userData.i } : null;
+      const l = ray.intersectObjects(pads, false)[0];
+      if (l && word[l.object.userData.i] === o) return { kind: "gate" };       // all of the o, so it is easy to hit
+      if (l) return { kind: "letter", i: l.object.userData.i };
       return b ? { kind: "stamp", i: b.object.userData.i } : null;
     },
-    press(hit) { front = hit.kind === "stamp" && hit.i !== front ? hit.i : -1; },
-    miss() { front = -1; }
+    press(hit) {
+      if (hit.kind === "letter") { if (now - word[hit.i].spun > 1.1) word[hit.i].spun = now; } else bring(hit.i !== front ? hit.i : -1);
+    },
+    miss() { bring(-1); }
   };
 }
