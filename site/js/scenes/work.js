@@ -1,161 +1,220 @@
-// Work: the five projects as objects on a turning table. The one in front can be opened, which brings
-// the camera down to it. The marble leaps back and forth over whichever project is in front.
+// Work: five blocks, one for each project, going down like a flight of steps in front of the word itself.
+// The marble hops down them and up again. Click a block and the marble jumps to it and takes you in.
 import * as THREE from "../vendor/three.module.min.js";
-import { studio, sun, reach, lacquer } from "../gl/light.js";
-import { marble, hop } from "../gl/marble.js";
-import { around, clamp, ease, lerp, mod, pop, smooth } from "../util.js";
-import { radar } from "../objects/radar.js";
-import { filings } from "../objects/filings.js";
-import { homes } from "../objects/homes.js";
-import { mail } from "../objects/mail.js";
-import { hours } from "../objects/hours.js";
+import { studio, sun, reach } from "../gl/light.js";
+import { setLines } from "../gl/letters.js";
+import { marble, bounce } from "../gl/marble.js";
+import { OBJECTS } from "../objects/all.js";
+import { ease, pop, smooth } from "../util.js";
 
-const RED = "#74101f";
-const RING = 3.75;                 // from the middle of the table to the middle of a stand
-const FLOOR = -0.24, BALL = 0.2;
+const RED = "#74101f", BACK = -2.5, BEAT = 1.15, CALL = 0.62;   // CALL: seconds the marble takes to come when it is called
 
-// each object, how far it is turned to its best side, the camera's angle and height on its own page, and
-// how tall it stands and how far back, to fit it between the words on a tall screen
-const OBJECTS = {
-  radar: { make: radar, turn: 0, pitch: 0.72, aim: 0.3, high: 0.5, back: 1.5 },
-  filings: { make: filings, turn: -0.22, pitch: 0.42, aim: 0.6, high: 2.3, back: 0.6 },
-  homes: { make: homes, turn: 0.55, pitch: 0.62, aim: 0.22, high: 0.5, back: 1.7 },
-  mail: { make: mail, turn: 0, pitch: 0.46, aim: 0.62, high: 1.7, back: 0.7 },
-  hours: { make: hours, turn: 0, pitch: 0.6, aim: 0.42, high: 1.4, back: 1.5 }
-};
+// what is printed on the front of a block, w by h
+function print(c, p, w, h, { row, small }) {
+  const x = c.getContext("2d"), [ground, ink, hot] = p.block, k = 1000 / w;
+  c.width = 1000; c.height = Math.round(h * k);
+  x.fillStyle = ground;
+  x.fillRect(0, 0, c.width, c.height);
+  const put = (text, size, weight, colour, at, y, wide = 1000 - at * 2, tight = -0.045) => {
+    x.fillStyle = colour;
+    if ("letterSpacing" in x) x.letterSpacing = size * tight + "px";
+    x.font = `${weight} ${size}px "Inter Tight"`;
+    const m = x.measureText(text).width;
+    if (m > wide) x.font = `${weight} ${size * wide / m}px "Inter Tight"`;
+    x.fillText(text, at, y);
+    return Math.min(m, wide);
+  };
+  const wrap = (text, size, wide) => {
+    x.font = `800 ${size}px "Inter Tight"`;
+    if ("letterSpacing" in x) x.letterSpacing = size * -0.035 + "px";
+    const rows = [""];
+    for (const word of text.split(" ")) {
+      const r = rows[rows.length - 1], next = r ? r + " " + word : word;
+      if (r && x.measureText(next).width > wide) rows.push(word); else rows[rows.length - 1] = next;
+    }
+    return rows;
+  };
+  if (row) {                                   // a low, wide block: one line for the name and one for the question
+    const H = c.height;
+    put(p.lines.join(" "), H * 0.42, 900, ink, 48, H * 0.47);
+    put(p.ask, H * 0.24, 800, hot, 50, H * 0.8, 900, -0.03);
+    return;
+  }
+  const name = small ? 178 : 158, ask = small ? 92 : 76;
+  let y = 60 + name * 0.8;
+  for (const l of p.lines) { put(l, name, 900, ink, 72, y, 880, -0.055); y += name * 0.88; }
+  y += ask * 0.4;
+  for (const r of wrap(p.ask, ask, 850)) { if (y > c.height - 30) break; put(r, ask, 800, hot, 74, y, 870, -0.035); y += ask * 1.02; }
+  const left = c.height - y;
+  if (left > 330) {
+    y = c.height - (small ? 80 : 150);
+    put(p.figure, small ? 190 : 176, 900, ink, 70, y, 870, -0.055);
+    if (!small) put(p.caption, 58, 400, ink, 74, y + 82, 860, -0.01);
+  }
+}
 
 export default function work(renderer, projects) {
-  const N = projects.length, STEP = Math.PI * 2 / N;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 90);
-  const red = new THREE.Color(RED), grounds = projects.map((p) => new THREE.Color(p.ground)), bg = red.clone();
-  scene.background = bg;
-  scene.fog = new THREE.Fog(bg, 14, 26);
-  scene.environment = studio(renderer, "#5b4a47", [["#fffaf6", 8, 6, 4, -6, 9, 5], ["#ffe6da", 3, 3, 8, 9, 2, 5], ["#ffffff", 3, 6, 1.4, 0, 9, -6]]);
-  scene.environmentIntensity = 0.8;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: bg, roughness: 0.75 }));
-  floor.receiveShadow = true;
-  floor.position.y = FLOOR;
-  const key = sun(3.1, [-6, 10, 6], 7.4), table = new THREE.Group(), dot = marble(BALL);
-  dot.material.emissive.set("#a81c33");
-  dot.material.emissiveIntensity = 0;
-  scene.add(floor, key, key.target, table, dot);
+  const N = projects.length, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 90);
+  scene.background = new THREE.Color(RED);
+  scene.environment = studio(renderer, "#64504c", [["#fffaf6", 8, 6, 4, -6, 9, 7], ["#ffe6da", 3.4, 3, 8, 10, 2, 5], ["#ffffff", 3, 6, 1.4, 0, 9, -6]]);
+  scene.environmentIntensity = 0.85;
+  const red = new THREE.MeshStandardMaterial({ color: RED, roughness: 0.8 });
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(80, 50), red), floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 40).rotateX(-Math.PI / 2), red);
+  wall.position.z = BACK;
+  wall.receiveShadow = floor.receiveShadow = true;
+  const key = sun(3.2, [-6, 9, 11], 8.6), dot = marble(0.2);
+  scene.add(wall, floor, key, key.target, dot);
 
-  const plate = new THREE.CylinderGeometry(1.66, 1.7, 0.2, 128), black = lacquer({ roughness: 0.2 });
-  const block = new THREE.CylinderGeometry(1.7, 1.7, 1.7, 24).translate(0, 0.6, 0), unseen = new THREE.MeshBasicMaterial({ visible: false });
-  const stands = projects.map((p, i) => {
-    const look = OBJECTS[p.view], o = look.make(), stand = new THREE.Group(), foot = new THREE.Mesh(plate, black), box = new THREE.Mesh(block, unseen);
-    foot.castShadow = foot.receiveShadow = true;
-    foot.position.y = -0.14;
-    o.g.position.y = -0.03;
+  const gloss = new THREE.MeshPhysicalMaterial({ color: "#b51d33", roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.1 });
+  const title = new THREE.Group(), word = setLines(["Work"], gloss, { depth: 0.12, track: -0.05 });
+  word.forEach((l) => title.add(l.m));
+  scene.add(title);
+
+  const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), unseen = new THREE.MeshBasicMaterial({ visible: false });
+  const blocks = projects.map((p, i) => {
+    const look = OBJECTS[p.view], o = look.make(), g = new THREE.Group(), c = document.createElement("canvas"), map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    const side = new THREE.MeshPhysicalMaterial({ color: p.block[0], roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+    const front = new THREE.MeshPhysicalMaterial({ map, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+    const body = new THREE.Mesh(unit, [side, side, side, side, front, side]), box = new THREE.Mesh(unit, unseen);
+    body.castShadow = body.receiveShadow = true;
     box.userData.i = i;
-    stand.add(foot, o.g, box);
-    stand.position.set(Math.sin(i * STEP) * RING, 0, Math.cos(i * STEP) * RING);
-    table.add(stand);
-    return { ...o, look, stand, box, up: 0, near: 0, spin: 0 };
+    g.add(body, o.g, box);
+    scene.add(g);
+    o.show();
+    return { ...o, look, block: g, body, box, c, map, front, up: 0, hit: -99, x: 0, top: 0, spot: new THREE.Vector3(), land: new THREE.Vector3() };
   });
 
-  // where the marble lands: either side of the project in front, or one place beside an open one
-  const left = new THREE.Vector3(), right = new THREE.Vector3();
+  /* where the marble lands: down the steps and up again, starting from any of them */
+  const ROW = [...projects.keys()], TRIP = ROW.concat(ROW.slice(1, -1).reverse());
+  let from = 0;
+  const at = (n) => TRIP[(from + n) % TRIP.length];
 
-  let front = 0, open = false, tall = false, far = 0, close = 0, spun = 0, zoom = 0, over = -1;
-  let drag = null, slide = 0;      // the angle the table or the object is pulled to, and the speed it is let go with
-  let room = [0.35, 0.8], near = null;                    // the part of a tall screen the words leave free, and the camera's distance and height for it
+  let far = 0, tall = false, now = 0, own = 0, beat = -1, over = -1, call = null, aim = 0, lean = 0.2, small = null;
+  const hold = new THREE.Vector3();
 
-  // the distance and the height that put the object in front in that room
-  function fitRoom() {
-    const { pitch, high, back } = stands[front].look, c = Math.cos(pitch), k = Math.sin(pitch);
-    const low = FLOOR * c - 1.75 * k, top = high * c + back * k, share = Math.max(0.24, room[1] - room[0]);
-    const view = Math.max((top - low) / share, 3.7 / cam.aspect) * 1.04;
-    return { dist: view / 2 / Math.tan(cam.fov * Math.PI / 360), aim: ((top + low) / 2 - (0.5 - (room[0] + room[1]) / 2) * view) / c };
+  function place(W, H, D, tops, xs, gap = 0) {
+    blocks.forEach((b, i) => {
+      const size = tall ? Math.min(0.42, W / 9, gap * 1.1 / b.look.high) : 0.68;
+      b.x = xs[i];
+      b.top = tops[i];
+      b.body.scale.set(W, H[i], D);
+      b.box.scale.set(W, H[i] + (tall ? 0.5 : 1.1), D);
+      b.box.position.y = tall ? 0.5 : 1.1;
+      b.size = size;
+      b.spot.set(tall ? (i % 2 ? -1 : 1) * W * 0.24 : 0, 0.005, tall ? 0 : -0.12);
+      b.land.set(tall ? (i % 2 ? 1 : -1) * W * 0.3 : W * 0.33, 0, tall ? D * 0.2 : D * 0.4);
+      print(b.c, projects[i], W, H[i], { row: gap > 0, small });
+      b.map.dispose();
+      b.map.needsUpdate = true;
+    });
   }
 
   return {
-    scene, cam, dot, ground: RED,
+    scene, cam, gate: dot,
 
-    // the words end at `top` and start again at `bottom`, in shares of the height
-    leave(top, bottom) { room = [top, bottom]; },
-
-    pick(i, opened) { front = i; open = opened; drag = null; },
-    show(...what) { stands.forEach((o, i) => o.show(...(open && i === front ? what : []))); },
-    enter() { spun = -front * STEP; zoom = open ? 1 : 0; stands.forEach((o) => { o.spin = 0; }); },
-    hover(hit) { over = hit && hit.kind === "stand" ? hit.i : -1; },
-
-    // dragging turns the table, or on a project's page the object itself. x is in widths of the screen.
-    pull(x) {
-      if (drag === null) drag = open ? stands[front].spin : spun;
-      const to = drag + x * (open ? 4.5 : tall ? 2.2 : 2.8);
-      if (open) { slide = to - stands[front].spin; stands[front].spin = to; } else spun = to;
+    // `settled`: the marble stands on block i and everything is in place
+    enter(i, settled) {
+      from = settled ? i : 0;
+      own = settled ? 0 : -1.5;
+      beat = -1;
+      call = null;
+      blocks.forEach((b) => { b.up = 0; b.hit = -99; });
+      if (over >= 0) over = -1;
     },
-    // let go: returns the project that should come to the front. A short, clear pull is one step.
-    release(speed) {
-      const moved = drag === null || open ? 0 : spun - drag + clamp(speed, -1.4, 1.4) * 0.5;
-      drag = null;
-      if (Math.abs(moved) < 0.2) return front;
-      return mod(front - Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved) / STEP)), N);
+    hover(hit) { over = hit && hit.kind === "block" ? hit.i : -1; },
+    // the marble jumps to block i; resolves once it is there
+    call(i) {
+      return new Promise((ok) => {
+        call = { i, from: dot.position.clone(), k: 0, ok };
+        setTimeout(ok, 2500);
+      });
     },
 
     fit(t) {
       tall = t;
-      far = tall ? reach(cam, 5.8, 9.4) : reach(cam, 11, 5.9);
-      close = reach(cam, 7.2, 3.7);
-      near = null;
+      const tan = Math.tan(cam.fov * Math.PI / 360), px = window.innerHeight;
+      far = tall ? reach(cam, 4.5, 7.4) : reach(cam, 14.5, 7.7);
+      const h = 2 * far * tan, w = h * cam.aspect, unitPx = h / px;
+      small = w > 0 && 2.5 / unitPx < 215;
+      if (tall) {
+        lean = 0.12;
+        aim = 0;
+        const W = Math.min(3.9, w - 0.62), top = h / 2 - 66 * unitPx, em = Math.min((w - 28 * unitPx) * 0.95 / word.width, h * 0.2), first = top - em * 0.82;
+        const room = first + h / 2 - 62 * unitPx, each = room / N, H = each * 0.52, x = Math.min(0.16, (w - W) / 2 - 0.1);
+        title.scale.setScalar(em);
+        title.position.set(-w / 2 + 14 * unitPx, first + em * 0.06, -0.9);
+        place(W, blocks.map(() => H), Math.min(1.3, W * 0.34), ROW.map((i) => first - each * (i + 1) + H), ROW.map((i) => (i % 2 ? x : -x)), each - H);
+        wall.position.z = -1.1;
+        floor.visible = false;
+      } else {
+        lean = 0.17;
+        aim = 0;
+        const ground = -h / 2 + 78 * unitPx, W = 2.5, top = 0.42, down = 0.36;
+        const em = Math.min(w * 0.99 / word.width, h * 0.72), line = h / 2 - 74 * unitPx - em * 0.74;
+        title.scale.setScalar(em);
+        title.position.set(-em * word.width / 2 - em * 0.03, line, BACK + 0.02);
+        place(W, ROW.map((i) => top - down * i - ground), 2.3, ROW.map((i) => top - down * i), ROW.map((i) => (i - 2) * 2.62));
+        wall.position.z = BACK;
+        floor.visible = true;
+        floor.position.y = ground;
+      }
+      dot.userData.r = tall ? 0.13 / 0.2 : 1;
     },
 
     update(t, dt, p, still) {
-      const s = still ? 0 : 1, e = ease(dt, 4.2, still);
-      if (drag === null) spun += around(spun, -front * STEP) * e;
-      zoom += ((open ? 1 : 0) - zoom) * ease(dt, 3.2, still);
-      const z = smooth(zoom);
-      table.rotation.y = spun;
-      bg.lerp(open ? grounds[front] : red, ease(dt, 4, still));
-      floor.material.color.copy(bg);
-      scene.fog.color.copy(bg);
-
-      stands.forEach((o, i) => {
-        const on = i === front, born = still ? 1 : pop((t - 0.15 - mod(i - front, N) * 0.12) / 1.1);
-        o.up += ((on ? 1 : 0) - o.up) * e;
-        o.near += ((i === over && !open ? 1 : 0) - o.near) * ease(dt, 9, still);
-        if (on && open && drag === null) { o.spin += slide; slide *= still ? 0 : Math.exp(-dt * 3); }
-        if (!on || !open) o.spin += around(o.spin, 0) * e;
-        o.stand.rotation.y = -spun + o.look.turn + o.spin + Math.sin(t * 0.3 + i) * 0.1 * s + p.x * 0.18 * o.up;
-        o.stand.position.y = (1 - born) * -2.6 + o.near * 0.14;
-        o.stand.scale.setScalar(0.86 + 0.14 * o.up + 0.03 * o.near);
-        o.stand.visible = on || !((open && zoom > 0.6) || (tall && Math.cos(i * STEP + spun) < -0.3));
-        if (o.stand.visible) o.tick(t, dt, still, o.up);
+      now = t;
+      const s = still ? 0 : 1, r = 0.2 * dot.userData.r, d = tall ? 0.09 : 0.14;
+      blocks.forEach((b, i) => {
+        const born = still ? 1 : pop((t - 0.1 - i * 0.1) / 1.05), since = t - b.hit;
+        b.up += ((i === over || (call && call.i === i) ? 1 : 0) - b.up) * ease(dt, 9, still);
+        const give = still || since < 0 || since > 2 ? 0 : -(tall ? 0.03 : 0.07) * Math.exp(-since * 6) * Math.cos(since * 17);   // it gives under the marble
+        b.block.position.set(tall ? b.x + (1 - born) * (i % 2 ? 6 : -6) : b.x, b.top + give + b.up * d - (tall ? 0 : (1 - born) * 5), b.up * d * 1.4);
+        b.g.position.copy(b.spot);
+        b.g.scale.setScalar(b.size * (1 + b.up * 0.05));
+        b.g.rotation.y = b.look.turn + Math.sin(t * 0.35 + i * 1.7) * 0.16 * s + p.x * 0.16;
+        b.front.emissive.set(projects[i].block[0]).multiplyScalar(b.up * 0.08);
+        b.tick(t + i * 1.3, dt, still, 0.35 + 0.65 * b.up);
+      });
+      word.forEach((l, i) => {
+        const born = still ? 1 : pop((t - 0.05 - i * 0.07) / 0.9);
+        l.m.position.set(l.x, l.y + Math.sin(t * 0.7 + i * 0.9) * 0.006 * s, 0.03 + (1 - born) * -0.3);
+        l.m.rotation.y = p.x * 0.05;
       });
 
-      const y = FLOOR + BALL, side = tall ? 1.35 : 2.12, deep = RING + (tall ? 1.5 : lerp(0.75, 1.25, z)), beside = tall ? side : 1.58;
-      left.set(lerp(-side, beside, z), y, deep);
-      right.set(lerp(side, beside, z), y, deep);
-      hop(dot, left, right, t, { beat: lerp(1.5, 1.3, z), rise: lerp(tall ? 1.7 : 2.1, 0.75, z), out: lerp(tall ? 0.5 : 0.7, 0, z), size: tall ? 1 - z : 1, still });
-      dot.visible = !tall || z < 0.98;
-      dot.material.emissiveIntensity += ((open && grounds[front].r < 0.02 ? 0.55 : 0) - dot.material.emissiveIntensity) * ease(dt, 4, still);   // black on black needs a light in it
-
-      if (tall) {
-        const want = fitRoom();
-        near = near || want;
-        near.dist += (want.dist - near.dist) * e;
-        near.aim += (want.aim - near.aim) * e;
+      /* the marble */
+      const stand = (i, v) => v.copy(blocks[i].block.position).add(blocks[i].land).setY(blocks[i].block.position.y + r);
+      dot.scale.setScalar(dot.userData.r);
+      if (call) {
+        call.k = Math.min(1, call.k + dt / CALL);
+        const to = stand(call.i, hold), wide = Math.abs(to.x - call.from.x) + Math.abs(to.y - call.from.y);
+        dot.position.lerpVectors(call.from, to, smooth(call.k));
+        dot.position.y += Math.sin(Math.PI * call.k) * (0.5 + wide * 0.12);
+        dot.position.z += Math.sin(Math.PI * call.k) * 0.7;
+        if (call.k === 1) { blocks[call.i].hit = now; call.ok(); from = call.i; own = 0; beat = 0; call = null; }
+      } else {
+        own += dt;
+        const q = still ? { n: 0, s: 0, up: 0, flat: 0 } : bounce(Math.max(0, own), BEAT), a = stand(at(q.n), hold).clone(), b = stand(at(q.n + 1), hold);
+        if (own > 0 && q.n !== beat) { beat = q.n; blocks[at(q.n)].hit = t; }
+        const drop = still || own > 0 ? 0 : Math.max(0, -own - 0.1) * (tall ? 3 : 5);
+        dot.position.lerpVectors(a, b, q.s);
+        dot.position.y += q.up * (tall ? 0.42 : 1.15) + drop;
+        dot.position.z += q.up * (tall ? 0.5 : 0.35);
+        dot.scale.set(dot.userData.r * (1 + q.flat * 0.6), dot.userData.r * (1 - q.flat), dot.userData.r);
+        dot.rotation.z = -Math.sign(b.x - a.x) * q.s * Math.PI * 2;
       }
-      const dist = lerp(far, tall ? near.dist : close, z), pitch = lerp(0.34, stands[front].look.pitch, z) + p.y * 0.06, yaw = p.x * 0.1 + Math.sin(t * 0.2) * 0.04 * s;
-      const x = tall ? 0 : lerp(-1.75, -1.2, z), h = tall ? lerp(0.2, near.aim, z) : lerp(0.55, stands[front].look.aim, z), aim = RING * lerp(0.62, 1, z);
-      cam.position.set(x + Math.sin(yaw) * dist, h + Math.sin(pitch) * dist, aim + Math.cos(yaw) * Math.cos(pitch) * dist);
-      cam.lookAt(x, h, aim);
-      scene.fog.near = dist + lerp(0.5, 3, z);
-      scene.fog.far = dist + 13;
+
+      const pitch = lean + p.y * 0.05, yaw = p.x * 0.09 + Math.sin(t * 0.22) * 0.03 * s, up = aim;
+      cam.position.set(Math.sin(yaw) * far, up + Math.sin(pitch) * far, Math.cos(yaw) * Math.cos(pitch) * far);
+      cam.lookAt(0, up, 0);
     },
 
     over(ray) {
-      if (dot.visible && ray.intersectObject(dot.target)[0]) return { kind: "dot" };
-      const shown = stands.filter((o) => o.stand.visible);
-      if (open) {
-        const o = stands[front];
-        if (!o.parts) return ray.intersectObject(o.box)[0] ? { kind: "next" } : null;
-        const hit = ray.intersectObjects(o.parts, false)[0];
-        return hit ? { kind: "part", value: o.value(hit) } : null;
-      }
-      const hit = ray.intersectObjects(shown.map((o) => o.box), false)[0];
-      return hit ? { kind: "stand", i: hit.object.userData.i } : null;
-    }
+      if (ray.intersectObject(dot.target)[0]) return { kind: "gate" };
+      const hit = ray.intersectObjects(blocks.map((b) => b.box), false)[0];
+      return hit ? { kind: "block", i: hit.object.userData.i } : null;
+    },
+    press() {}
   };
 }

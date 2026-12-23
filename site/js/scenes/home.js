@@ -3,10 +3,11 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { Lens, glow } from "../gl/glass.js";
 import { daylight, sun, reach, paper, lacquer } from "../gl/light.js";
-import { setLines, dotPlace } from "../gl/letters.js";
+import { setLines, dotPlace, plates } from "../gl/letters.js";
 import { marble, hop } from "../gl/marble.js";
 import { clamp, ease, pop, smooth } from "../util.js";
 
+const NEVER = -99;
 const PAPER = new THREE.Color("#efe8e4"), RED = new THREE.Color("#7a1020");
 const INK = new THREE.Color("#1a090c"), CREAM = new THREE.Color("#fff4ef");
 const R = 1.8, MIDDLE = new THREE.Vector3(4.2, 0.95, 0);   // the dome
@@ -22,16 +23,17 @@ export default function home(renderer) {
   wall.receiveShadow = true;
 
   const letters = setLines(["Grıshma", "Gaȷurel"], ink, { indent: 0.62 }), meshes = letters.map((l) => l.m);
-  letters.forEach((l) => { l.lift = 0; l.spun = -9; });
+  letters.forEach((l) => { l.lift = 0; l.spun = NEVER; });
   const i = dotPlace(letters.find((l) => l.ch === "ı"), 0.2), j = dotPlace(letters.find((l) => l.ch === "ȷ"), 0.2);
-  const dot = marble(0.1);
+  const dot = marble(0.1), at = (n) => (n % 2 ? j : i);
 
   const lens = new Lens(renderer, { magnify: 1.14, edge: 0.32 }), light = glow(R, "#b01c2c", "#ff6a4a", 0.5);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 80), lens.mat);
   dome.renderOrder = 5;
   dome.position.copy(MIDDLE);
   light.position.set(MIDDLE.x + 0.2, MIDDLE.y - 0.24, 0.004);
-  scene.add(wall, key, key.target, dome, light, dot, ...meshes);
+  const pads = plates(letters);
+  scene.add(wall, key, key.target, dome, light, dot, ...meshes, ...pads);
 
   const inside = (on) => {
     ground.color.copy(on ? RED : PAPER);
@@ -39,9 +41,12 @@ export default function home(renderer) {
     light.visible = !on;
   };
 
-  let now = 0, landed = -9, beat = -1, place = i, pressed = -9, far = 0, aim = [0, 0, 0];
+  let now = 0, landed = NEVER, beat = -1, pressed = NEVER, far = 0, aim = [0, 0, 0];
   return {
-    scene, cam, dot, ground: "#efe8e4",
+    scene, cam, gate: dot,
+
+    // the clock starts again on every visit, so nothing may be left over from the last one
+    enter() { landed = pressed = NEVER; beat = -1; letters.forEach((l) => { l.lift = 0; l.spun = NEVER; }); },
 
     fit(tall) {
       far = tall ? reach(cam, 4.5, 8.4) : reach(cam, 5.5, 3.45);
@@ -51,8 +56,8 @@ export default function home(renderer) {
 
     update(t, dt, p, still) {
       now = t;
-      const q = hop(dot, i, j, t, { rise: 0.62, out: 0.5, still });
-      if (q.n !== beat) { beat = q.n; landed = t; place = q.back ? j : i; }
+      const q = hop(dot, at, t, { rise: 0.62, out: 0.5, still }), place = at(q.n);
+      if (q.n !== beat) { beat = q.n; landed = t; }
 
       for (const l of letters) {
         const near = Math.exp(-((p.wx - l.x) ** 2 + (p.wy - l.y) ** 2) * 4) * p.on;
@@ -65,7 +70,7 @@ export default function home(renderer) {
       }
 
       const grown = still ? 1 : pop((t - 0.1) / 1.5), since = t - pressed;
-      const shake = still ? 0 : Math.sin(t * 0.8) * 0.012 + (since < 3 ? Math.sin(since * 13) * Math.exp(-since * 3) * 0.09 : 0);
+      const shake = still ? 0 : Math.sin(t * 0.8) * 0.012 + (since >= 0 && since < 3 ? Math.sin(since * 13) * Math.exp(-since * 3) * 0.09 : 0);
       const wide = R * (0.7 + 0.3 * clamp(grown, 0, 1.03)) * (1 - shake * 0.25);
       dome.scale.set(wide, wide, R * Math.max(0.03, 0.42 * grown + shake));
       light.scale.setScalar(clamp(grown, 0.5, 1.02));
@@ -76,12 +81,12 @@ export default function home(renderer) {
       lens.measure(cam, MIDDLE, R);
     },
 
-    draw() { lens.draw(scene, cam, dome, inside); },
+    draw(target) { lens.draw(scene, cam, dome, inside, target); },
 
     // what is under the pointer
     over(ray) {
-      if (ray.intersectObject(dot.target)[0]) return { kind: "dot" };
-      const l = ray.intersectObjects(meshes, false)[0], d = ray.intersectObject(dome)[0];
+      if (ray.intersectObject(dot.target)[0]) return { kind: "gate" };
+      const l = ray.intersectObjects(pads, false)[0], d = ray.intersectObject(dome)[0];
       if (d) return { kind: "dome" };
       return l ? { kind: "letter", i: l.object.userData.i } : null;
     },
