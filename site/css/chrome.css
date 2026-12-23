@@ -1,29 +1,28 @@
-/* The tunnel canvas */
-#peek { position: fixed; left: 0; top: 0; z-index: 2; pointer-events: none; visibility: hidden; display: block; }
-#tun { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; visibility: hidden; display: block; }
+/* What stays on screen from page to page: the stage, the menu, the cue, the circle you go through on the
+   way to the next page, and the tip beside the pointer. */
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.7s; }
+.ready #stage { opacity: 1; }
+.can-click body { cursor: pointer; }
+.can-drag body { cursor: grab; }
+.dragging body { cursor: grabbing; }
 
-/* Chrome: nav and cue */
-.chrome { position: fixed; inset: 0; z-index: 10; pointer-events: none; color: var(--paper); transition: color 0.35s; }
-html[data-chrome="accent"] .chrome { color: var(--on); }
-/* on the name the links sit on the circle */
-html[data-at="hero"][data-chrome="white"] .links2 { color: var(--on); }
-html[data-chrome="white"] .chrome { color: var(--ink); }
-.nav { position: absolute; left: var(--gx); right: var(--gx); top: 14px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
-.nav button { pointer-events: auto; min-height: 44px; padding: 0 12px; font-size: 14px; border-radius: 999px; }
-.nav .brand { margin-left: -12px; font-weight: 900; letter-spacing: -0.02em; font-size: 15px; }
-.nav .links2 { display: flex; gap: 2px; margin-right: -12px; }
-.nav button:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.nav button[aria-current="true"] { box-shadow: inset 0 0 0 2px currentColor; }
-.cue { position: absolute; left: var(--gx); bottom: 22px; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1; transition: opacity 0.3s, visibility 0.3s; }
-.cue svg, .btn.on-cue svg { width: 11px; height: 15px; animation: nudge 2.2s var(--ease) infinite; }
-/* the skyline on About runs behind the cue */
-html[data-at="about"] .cue { padding: 8px 12px; margin: 0 0 -8px -12px; border-radius: 999px; background: var(--paper); }
+.js nav { position: fixed; z-index: 4; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--gx); right: var(--gx); display: flex; justify-content: space-between; align-items: center; color: var(--ink); transition: color 0.4s; pointer-events: none; }
+.js.light nav { color: var(--on); }
+nav button { min-height: 44px; padding: 0 12px; font-size: 16px; pointer-events: auto; }
+nav .brand { margin-left: -12px; font-weight: 900; letter-spacing: -0.02em; }
+nav .links { display: flex; margin-right: -12px; }
+nav button:hover, nav [aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+.js .cue { position: fixed; z-index: 4; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; color: var(--ink); transition: color 0.4s, opacity 0.3s, visibility 0.3s; }
+.js.light .cue, .js[data-page="about"] .cue { color: var(--on); }
+.cue svg { width: 11px; height: 15px; animation: nudge 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 @keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(5px); } }
-html.moving .cue, html.proj .cue, html[data-at="contact"] .cue { opacity: 0; visibility: hidden; }
+.js.open .cue, .js:not(.ready) .cue, html:not(.js) .cue { opacity: 0; visibility: hidden; }
 
-@media (prefers-reduced-motion: reduce) {
-  .blk, .btn { transition: none; }
-  .st.settled .portal::after, .cue svg, .btn.on-cue svg { animation: none; }
-  .in .win, .in .stamp h3, .in .stamp p { transition: none; }
-}
-html:not(.js) .st { position: relative; height: 100vh; }
+/* js/pages.js has the same times */
+#hole { position: fixed; inset: 0; z-index: 3; pointer-events: none; clip-path: circle(0 at 50% 50%); }
+#hole.open { clip-path: circle(150% at var(--x) var(--y)); transition: clip-path 0.74s cubic-bezier(0.6, 0, 0.3, 1); }
+#hole.gone { clip-path: none; opacity: 0; transition: opacity 0.42s; }
+
+#tip { position: fixed; z-index: 5; left: 0; top: 0; padding: 5px 12px 6px; border-radius: 99px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 20px rgb(23 9 11 / 0.28); font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
+#tip.on { opacity: 1; }
