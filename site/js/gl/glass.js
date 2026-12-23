@@ -1,16 +1,21 @@
-// Glass domes. The scene is drawn once the way it looks inside the glass, then again with the glass
-// bending that picture, and the light that comes through it lands on the paper.
+// Glass. The scene is drawn once the way it looks inside the glass, then again with the glass bending
+// that picture, and the light that comes through it lands on the paper.
 import * as THREE from "../vendor/three.module.min.js";
 
+const SHARE = 0.7;   // what is seen through glass needs fewer pixels
+
 export class Lens {
-  constructor(renderer, { magnify, edge, tint = "#ffd9d4", rim = "#a01826" }) {
+  // `web`: a picture that hangs in the middle of the glass
+  constructor(renderer, { magnify, edge, tint = "#ffd9d4", rim = "#a01826", web = null }) {
     this.renderer = renderer;
     this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     const u = this.u = {
       uIn: { value: this.target.texture }, uRes: { value: new THREE.Vector2() }, uSize: { value: 0.3 },
       uMag: { value: 1 - 1 / magnify }, uEdge: { value: edge }, uTint: { value: new THREE.Color(tint) }, uRim: { value: new THREE.Color(rim) }
     };
-    this.mat = new THREE.MeshPhysicalMaterial({ color: "#000", roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.5, depthTest: false });
+    this.mat = new THREE.MeshPhysicalMaterial({ color: "#000", roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.5, depthTest: !!web, map: web });
+    this.mat.userData.kind = web ? "web" : "clear";
+    this.mat.customProgramCacheKey = () => this.mat.userData.kind;
     this.mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.fragmentShader = "uniform sampler2D uIn;uniform vec2 uRes;uniform float uSize,uMag,uEdge;uniform vec3 uTint,uRim;\n"
@@ -19,28 +24,29 @@ export class Lens {
           vec2 d=vec2(normal.x*uRes.y/uRes.x,normal.y)*uSize; float e=pow(1.-nv,3.)*uEdge, k=uMag+e;
           vec3 c=vec3(texture2D(uIn,q-d*(k-.006-e*.03)).r,texture2D(uIn,q-d*k).g,texture2D(uIn,q-d*(k+.006+e*.03)).b);
           float f=.04+.96*pow(1.-nv,5.);
-          totalEmissiveRadiance+=c*mix(uRim,uTint,smoothstep(.02,.62,nv))*(1.-f); }`);
+          totalEmissiveRadiance+=c*mix(uRim,uTint,smoothstep(.02,.62,nv))*(1.-f);
+          ${web ? "totalEmissiveRadiance+=max(texture2D(map,vMapUv).rgb-.02,0.)*.85+vec3(1.,.74,.64)*pow(1.-nv,3.)*.6;" : ""} }`);
     };
     this.size = new THREE.Vector2();
   }
 
-  // how large the dome looks on screen, as a share of its height
+  // how large the glass looks on screen, as a share of its height
   measure(cam, at, radius) {
     this.u.uSize.value = radius / cam.position.distanceTo(at) / (2 * Math.tan(cam.fov * Math.PI / 360));
   }
 
   // inside(true) dresses the scene for the view through the glass, inside(false) puts it back
-  draw(scene, cam, dome, inside) {
-    const r = this.renderer, w = r.getDrawingBufferSize(this.size);
-    if (this.target.width !== w.x || this.target.height !== w.y) this.target.setSize(w.x, w.y);
+  draw(scene, cam, glass, inside, to = null) {
+    const r = this.renderer, w = r.getDrawingBufferSize(this.size), x = Math.ceil(w.x * SHARE), y = Math.ceil(w.y * SHARE);
+    if (this.target.width !== x || this.target.height !== y) this.target.setSize(x, y);
     this.u.uRes.value.copy(w);
-    dome.visible = false;
+    glass.visible = false;
     inside(true);
     r.setRenderTarget(this.target);
     r.render(scene, cam);
-    r.setRenderTarget(null);
+    r.setRenderTarget(to);
     inside(false);
-    dome.visible = true;
+    glass.visible = true;
     r.shadowMap.autoUpdate = false;      // the shadows are the same in both
     r.render(scene, cam);
     r.shadowMap.autoUpdate = true;

@@ -71,5 +71,25 @@ export function setLines(lines, mat, { track = -0.03, depth = 0.17, lead = 0.9, 
   return out;
 }
 
+// unseen plates that cover each letter from edge to edge, holes and gaps included, for clicks
+export function plates(letters, { pad = 0.03, group } = {}) {
+  const none = new THREE.MeshBasicMaterial({ visible: false });
+  return letters.map((l, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(l.w + pad * 2, 1.02).translate(0, 0.02, 0), none);
+    m.position.set(l.x, l.y, 0.14);
+    m.userData.i = i;
+    if (group) group.add(m);
+    return m;
+  });
+}
+
+// the outline of the hole in a letter, around its middle: { shape, rx, ry, x, y } in the letter's own place
+export function hole(ch) {
+  const h = shapes(ch)[0].holes[0], p = h.getPoints(16), xs = p.map((v) => v.x), ys = p.map((v) => v.y);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2, y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const rx = Math.max(...xs) - x, ry = Math.max(...ys) - y, k = 1.05;     // a little larger, to reach under the rounded edge
+  return { shape: new THREE.Shape(p.map((v) => new THREE.Vector2((v.x - x) * k, (v.y - y) * k))), rx, ry, x: x - FONT[ch].w / 2, y: y - 0.27 };
+}
+
 // where the dot of an i or a j belongs
 export const dotPlace = (l, z) => new THREE.Vector3(l.x, l.y - 0.27 + DOT_Y, z);
