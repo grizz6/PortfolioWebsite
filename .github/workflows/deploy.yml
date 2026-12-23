@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -33,6 +34,20 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: out
+      - name: Wait for the Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          for attempt in {1..12}; do
+            if artifact_count=$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/artifacts?name=github-pages" --jq '.total_count' 2>/dev/null) && [ "$artifact_count" -gt 0 ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The Pages artifact did not become available within 60 seconds." >&2
+          exit 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
