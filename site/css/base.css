@@ -1,40 +1,32 @@
-/* Inter Tight, served with the site so the letter counters are always measured on the real face */
+/* Inter Tight, served with the site the same face the 3D letters are cut from */
 @font-face { font-family: "Inter Tight"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/inter-tight-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Inter Tight"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fonts/inter-tight-latin-800-normal.woff2") format("woff2"); }
 @font-face { font-family: "Inter Tight"; font-style: normal; font-weight: 900; font-display: swap; src: url("../fonts/inter-tight-latin-900-normal.woff2") format("woff2"); }
 
 :root {
-  /* The whole palette. Red, gold and sage are combination 171 in Sanzo Wada's A Dictionary of Color
-     Combinations. Gold is the brightest, so it gets the least room and marks the one thing to look
-     at; sage is the opposite of the red, for calm areas and second voices. */
+  /* The whole palette. Oxblood leads, with paper and near black; gold is the brightest, so it gets the
+     least room and marks the one thing to look at; blush is a pale tint of the red. */
   --accent: #74101f;
   --gold: #f7a328;
-  --sage: #b4cdc2;
-  --blush: #f2b8a8;      /* a pale tint of the red, for the head on Contact */
-  --ember: #d0594c;      /* a lighter red, for shapes on black where the accent would sink */
-  --moss: #4f7567;       /* a deeper sage, for shapes on paper */
-  --paper: #f1ebe8;
+  --blush: #f2b8a8;
+  --paper: #efe8e4;
   --ink: #17090b;
   --on: #f8f1ee;
-  --dw: 900;            /* weight of the display type */
   --sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --gx: clamp(28px, 2.8vw, 44px);
-  --top: 84px;
-  --bot: 68px;
-  --gap: 14px;
-  --round: 28px;         /* corners of blocks and photos */
+  --gx: max(clamp(20px, 2.8vw, 44px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --top: calc(80px + env(safe-area-inset-top, 0px));      /* the words start below the menu */
+  --bot: calc(66px + env(safe-area-inset-bottom, 0px));   /* and end above the cue */
   color-scheme: light;
 }
 html { background: var(--paper); color-scheme: light; }
 * { box-sizing: border-box; min-width: 0; }
 body {
   margin: 0; background: var(--paper); color: var(--ink); overflow-x: clip;
-  font-family: var(--sans); font-weight: 400; font-size: 15px; line-height: 1.45;
+  font-family: var(--sans); font-weight: 400; font-size: 17px; line-height: 1.45;
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
 html.js, html.js body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-/* swipes move between posters; pinch zoom still works */
+/* swipes move between pages and turn the table; pinch zoom still works */
 html.js body { touch-action: pinch-zoom; -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }

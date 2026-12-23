@@ -1,11 +1,8 @@
-// A new deal on every load. The pages between the name and Contact change places, and so do the
-// projects and the blocks they fill on Work, and the stamps on About. The last deal is remembered
-// in the browser, so a reload never gives the same one twice running.
+// A new deal on every load: the projects behind the first one change places, and so do the stamps on
+// About. The last deal is remembered in the browser, so a reload never gives the same one twice running.
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 
-const SLOTS = ["lead", "top", "tall", "mid", "corner"];   // the blocks on Work, in reading order
-const SPOTS = ["bridge", "dome", "library", "arch"];     // the pictures on About, see css/stations.css
 const KEY = "deal";
 
 function last() {
@@ -14,6 +11,8 @@ function last() {
 function keep(deal) {
   try { localStorage.setItem(KEY, JSON.stringify(deal)); } catch (err) { /* private window */ }
 }
+
+const ids = (list) => list.map((x) => x.id).join();
 
 function shuffle(list) {
   const a = list.slice();
@@ -26,27 +25,14 @@ function shuffle(list) {
 // a shuffle that comes out different from the one before
 function fresh(list, was) {
   let a = shuffle(list);
-  for (let k = 0; k < 30 && a.map((x) => x.id).join() === was; k++) a = shuffle(list);
+  for (let k = 0; k < 30 && ids(a) === was; k++) a = shuffle(list);
   return a;
 }
 
 export function deal() {
-  const was = last(), ids = (list) => list.map((x) => x.id).join();
-
-  const posters = Array.from(document.querySelectorAll("#stage > .st"));
-  const contact = posters[posters.length - 1];
-  const pages = fresh(posters.slice(1, -1), was.pages);
-  pages.forEach((p) => contact.before(p));
-
-  // the project marked `lead` always has the large block; the others are dealt into the rest
-  const lead = projects.find((p) => p.lead);
-  const rest = fresh(projects.filter((p) => p !== lead), was.rest);
+  const was = last(), lead = projects.find((p) => p.lead);
+  const rest = fresh(projects.filter((p) => p !== lead), was.rest), sheet = fresh(stamps, was.stamps);
   projects.splice(0, projects.length, lead, ...rest);
-  projects.forEach((p, i) => { p.slot = SLOTS[i]; });
-
-  const sheet = fresh(stamps, was.stamps);
   stamps.splice(0, stamps.length, ...sheet);
-  stamps.forEach((s, i) => { s.spot = SPOTS[i]; });
-
-  keep({ pages: ids(pages), rest: ids(rest), stamps: ids(sheet) });
+  keep({ rest: ids(rest), stamps: ids(sheet) });
 }

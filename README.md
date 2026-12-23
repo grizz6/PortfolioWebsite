@@ -5,8 +5,17 @@ My portfolio website: my work, experience and a way to get in touch.
 ## Built with
 
 - HTML, CSS and JavaScript modules, with no framework
-- Canvas 2D for the tunnel between posters
+- WebGL scenes with [three.js](https://threejs.org), kept in `site/js/vendor`
 - Inter Tight, from the Inter project
+
+## Where things are
+
+- `site/data`: the words, projects and numbers
+- `site/js/scenes`: one 3D scene for each page
+- `site/js/objects`: the five objects on Work, each built from its project's numbers
+- `site/js/gl`: letters, glass, light and the marble that bounces
+
+There is no build step. Serve `site/` with any static server to run it.
 
 ## License
 

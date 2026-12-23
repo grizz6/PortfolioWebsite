@@ -1,0 +1,75 @@
+// Words as thick, round-edged letters, one mesh each, so every letter can move on its own.
+import * as THREE from "../vendor/three.module.min.js";
+import { toCreasedNormals } from "../vendor/BufferGeometryUtils.js";
+import { letters as FONT } from "../../data/letters.js";
+
+const DOT_Y = 0.67;   // the middle of the dot of an i or a j, above the line
+
+function draw(path, cmds) {
+  for (const [op, ...n] of cmds) {
+    if (op === "L") path.lineTo(...n);
+    else if (op === "Q") path.quadraticCurveTo(...n);
+    else if (op === "C") path.bezierCurveTo(...n);
+  }
+}
+
+function inside(q, poly) {
+  let k = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > q.y) !== (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x) k = !k;
+  }
+  return k;
+}
+
+// a letter as shapes with their holes
+function shapes(ch) {
+  const rings = [];
+  for (const c of FONT[ch].d) { if (c[0] === "M") rings.push([c]); else rings[rings.length - 1].push(c); }
+  const all = rings.map((r) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(r[0][1], r[0][2]);
+    draw(shape, r.slice(1));
+    const points = shape.getPoints(8);
+    return { shape, points, area: THREE.ShapeUtils.area(points) };
+  }).sort((x, y) => Math.abs(y.area) - Math.abs(x.area));
+  const sign = Math.sign(all[0].area), outer = all.filter((r) => Math.sign(r.area) === sign);
+  all.filter((r) => Math.sign(r.area) !== sign).forEach((h) => {
+    const o = outer.filter((r) => inside(h.points[0], r.points)).pop();
+    if (o) o.shape.holes.push(h.shape);
+  });
+  return outer.map((r) => r.shape);
+}
+
+// the flat faces stay perfectly flat; only the edges are rounded
+function solid(ch, depth) {
+  const bevel = 0.028;
+  const g = toCreasedNormals(new THREE.ExtrudeGeometry(shapes(ch), { curveSegments: 14, bevelSegments: 5, depth, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelOffset: -bevel * 0.7 }), 0.6);
+  const n = g.attributes.normal, faces = g.groups[0];
+  for (let i = faces.start; i < faces.start + faces.count; i++) n.setXYZ(i, 0, 0, n.getZ(i) > 0 ? 1 : -1);
+  return g;
+}
+
+// Lines of text as a list of letters: { m the mesh, ch, x, y its middle, row, n its number, w }.
+// .width is the longest line. Each mesh knows its place in the list, for clicks.
+export function setLines(lines, mat, { track = -0.03, depth = 0.17, lead = 0.9, indent = 0 } = {}) {
+  const out = [], cut = {};
+  out.width = 0;
+  lines.forEach((text, row) => {
+    let x = row ? indent : 0;
+    [...text].forEach((ch, i) => {
+      const w = FONT[ch].w;
+      if (!cut[ch]) { cut[ch] = solid(ch, depth); cut[ch].translate(-w / 2, -0.27, 0); }
+      const m = new THREE.Mesh(cut[ch], mat);
+      m.castShadow = m.receiveShadow = true;
+      m.userData.i = out.length;
+      out.push({ m, ch, x: x + w / 2, y: 0.27 - row * lead, row, n: i + row * 4, w });
+      x += w + track;
+    });
+    out.width = Math.max(out.width, x - track);
+  });
+  return out;
+}
+
+// where the dot of an i or a j belongs
+export const dotPlace = (l, z) => new THREE.Vector3(l.x, l.y - 0.27 + DOT_Y, z);
