@@ -3,7 +3,7 @@
 // The way on is through the hole of the o in the heading.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, reach, lacquer } from "../gl/light.js";
-import { gate, webPicture } from "../gl/gate.js";
+import { gate } from "../gl/gate.js";
 import { setLines, hole, plates } from "../gl/letters.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
 import { root } from "../state.js";
@@ -20,19 +20,29 @@ const SPOTS = [
 const TH = 31, DROP = 6.5;               // on tall screens: how high a stamp is, and how much further down its picture hangs
 const NEVER = -99;
 
-const load = (src) => new Promise((ok, no) => {
-  const i = new Image();
-  i.onload = () => ok(i);
-  i.onerror = () => no(new Error("could not load " + src));
-  i.src = src;
-});
+// decoded away from the page, so that nothing stops while it happens
+async function load(src) {
+  const got = await fetch(src);
+  if (!got.ok) throw new Error("could not load " + src);
+  const file = await got.blob();
+  try {
+    const picture = await createImageBitmap(file, { imageOrientation: "flipY", premultiplyAlpha: "none" });
+    return { picture, flipped: true };
+  } catch (err) {
+    const picture = new Image();
+    picture.src = URL.createObjectURL(file);
+    await picture.decode();
+    return { picture, flipped: false };
+  }
+}
 export async function prepare() {
   const small = Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) < 2800 && window.innerWidth < window.innerHeight;
   const [colour, line] = await Promise.all([load("photos/skyline-color.webp"), load(small ? "photos/skyline-engraved-small.webp" : "photos/skyline-engraved.webp")]);
   return { colour, line };
 }
 function texture(source) {
-  const t = new THREE.Texture(source);
+  const t = new THREE.Texture(source.picture || source);
+  if (source.flipped) t.flipY = false;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 16;
   t.needsUpdate = true;
@@ -114,17 +124,12 @@ export default function about(renderer, pics, stamps) {
   scene.add(sky, set, shade, floor, key, key.target);
 
   /* the heading, and the hole in its o */
-  const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.16, track: -0.045 });
+  const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
   const o = word.find((l) => l.ch === "o"), h = hole("o"), pads = plates(word, { group: title });
-  const web = webPicture().clone();
-  web.repeat.set(1 / 1024 * 236 / (h.rx * 2.1), 1 / 512 * 236 / (h.ry * 2.1));       // the web fits the hole
-  web.offset.set(0.25, 0.5);
-  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat({ map: web })), { rx: h.rx, ry: h.ry });
-  way.position.set(o.x + h.x, o.y + h.y, 0.05);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), flat({ color: "#7d1022", transparent: true }));   // it calls for a click
-  ring.position.copy(way.position).setZ(0.24);
-  title.add(way, ring);
+  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat({ color: "#17090b" })), { rx: h.rx, ry: h.ry });
+  way.position.set(o.x + h.x, o.y + h.y, 0.08);
+  title.add(way);
   scene.add(title);
 
   const white = new THREE.MeshPhysicalMaterial({ color: "#fdf8f4", roughness: 0.6 }), colour = texture(pics.colour), dim = new THREE.ShadowMaterial({ color: "#1a0408", opacity: 0.4 });
@@ -225,14 +230,15 @@ export default function about(renderer, pics, stamps) {
         l.m.position.set(l.x, l.y, 0.02 - (1 - born) * 0.4 + Math.sin(Math.PI * turn) * 0.4);
         l.m.rotation.x = -smooth(turn) * Math.PI * 2;
       });
-      const grown = still ? 1 : pop((t - 0.5) / 0.8), beat = (t % 2.4) / 1.5;
+      const grown = still ? 1 : pop((t - 0.5) / 0.8);
       way.scale.setScalar(clamp(grown, 0.01, 1.06));
-      ring.visible = !still && t > 1.6 && beat < 1;
-      ring.scale.set(h.rx * (1 + beat * 2.4), h.ry * (1 + beat * 1.7), 1);
-      ring.material.opacity = (1 - beat) * 0.8;
 
-      cam.position.set(p.x * 0.9 + Math.sin(t * 0.24) * 0.35 * s, aim + p.y * 0.4, far);
-      cam.lookAt(0, aim, 0);
+      /* The camera slides sideways but the wall stays exactly where it is, level and in line with the words;
+         only what stands off it moves. */
+      const x = p.x * 0.8 + Math.sin(t * 0.24) * 0.3 * s, y = p.y * 0.35, k = window.innerHeight / view;
+      cam.position.set(x, aim + y, far);
+      cam.quaternion.identity();
+      cam.setViewOffset(window.innerWidth, window.innerHeight, -x * k, y * k, window.innerWidth, window.innerHeight);
     },
 
     over(ray) {
