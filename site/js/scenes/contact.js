@@ -55,12 +55,12 @@ export default function contact(renderer) {
   const lines = [];
   for (let i = 0; i < SPOKES; i++) {
     const end = node(i, RINGS + 9), spoke = [middle];
-    for (let k = 1; k <= 30; k++) spoke.push(end.clone().multiplyScalar(k / 30));
+    for (let k = 1; k <= 18; k++) spoke.push(end.clone().multiplyScalar(k / 18));
     lines.push(spoke);
     for (let r = 0; r < RINGS + 6; r++) lines.push(sag(node(i, r), node((i + 1) % SPOKES, r), middle, 0.1, 7));
   }
   const u = { uT: { value: 0 }, uHits: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 0, NEVER)) }, uHand: { value: new THREE.Vector3(99, 99, 0) }, uBorn: { value: 1 } };
-  const threads = new THREE.Mesh(silk(lines, 0.0052, 4), new THREE.ShaderMaterial({
+  const threads = new THREE.Mesh(silk(lines, 0.0055, 3), new THREE.ShaderMaterial({
     uniforms: u, transparent: true,
     vertexShader: `uniform float uT;uniform vec3 uHits[3];uniform vec3 uHand;varying float vHot,vR,vN;
       void main(){ vec3 p=position; vR=length(p.xy); vHot=0.; float push=0.;
@@ -77,7 +77,7 @@ export default function contact(renderer) {
   }));
   const beads = [];
   for (let r = 0; r < RINGS + 6; r++) for (let i = 0; i < SPOKES; i++) if (hash(i, r + 20) > 0.42) beads.push({ p: node(i, r), size: 0.011 + 0.026 * hash(i, r + 40) ** 2.4 });
-  const dew = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 12), new THREE.MeshPhysicalMaterial({ color: "#ffd9cc", roughness: 0.04, metalness: 0.35, clearcoat: 1, envMapIntensity: 1.5 }), beads.length);
+  const dew = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshPhysicalMaterial({ color: "#ffd9cc", roughness: 0.04, metalness: 0.35, clearcoat: 1, envMapIntensity: 1.5 }), beads.length);
   dew.frustumCulled = threads.frustumCulled = false;
   const web = new THREE.Group();
   web.add(threads, dew);

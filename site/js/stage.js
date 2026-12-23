@@ -16,7 +16,7 @@ import about, { prepare } from "./scenes/about.js";
 import contact from "./scenes/contact.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
-const PIXELS = 4.6e6;          // the most a frame may have
+const PIXELS = 4e6;            // the most a frame may have
 const SLOW = 26;               // a frame longer than this, in ms, is too slow: draw fewer pixels
 const LEAST = 0.62;            // but never fewer than this share of them, side by side
 export const SETTLED = 12;     // seconds into a scene when everything has arrived
@@ -43,7 +43,7 @@ export async function build(name) {
   }
   return made[name];
 }
-export const passage = () => (way = way || tunnel(renderer));
+export const passage = () => (way = way || tunnel());
 export const drawTo = (s, target) => paint(renderer, s, target);
 export const newPicture = picture;
 export const pixels = (v) => renderer.getDrawingBufferSize(v);
@@ -55,7 +55,6 @@ export const steer = (fn) => { pilot = fn; };
 export function play(name, t = 0) {
   now = made[name];
   clock = t;
-  sum = seen = 0;
   dirty = true;
 }
 export const time = () => clock;
@@ -83,20 +82,36 @@ export function probe(x, y) {
   return now.over(ray);
 }
 
-// build and draw every scene once while nothing else is going on, so that no move has to wait for it
+// Build every scene and the tunnel in quiet moments, a piece at a time, and have the graphics card get its
+// programs ready, so that no move has to wait for anything.
+const quiet = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
+const free = async () => { do { await quiet(); if (pilot) await new Promise((ok) => setTimeout(ok, 200)); } while (pilot); };
 export async function warm() {
-  const small = picture();
+  const small = picture(), way = passage();
   small.setSize(48, 32);
-  for (const name of ["work", "about", "contact", "project", "home"]) {
-    await new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 1200 }));
-    while (pilot) await new Promise((ok) => setTimeout(ok, 200));
+  // compiling next to the page needs this extension; without it the first drawing does it
+  const compile = async (s) => {
+    if (!renderer.extensions.has("KHR_parallel_shader_compile")) return;
+    renderer.setRenderTarget(small);
+    const done = renderer.compileAsync(s.scene, s.cam);
+    renderer.setRenderTarget(null);
+    await done.catch(() => {});
+  };
+  await free();
+  await compile(way);
+  for (const name of ["work", "about", "project", "contact", "home"]) {
+    await free();
     const fresh = !made[name];
     try { await build(name); } catch (err) { continue; }
-    if (!fresh || pilot || now === made[name]) continue;
+    if (!fresh || now === made[name]) continue;
     const s = made[name];
+    await free();
+    if (now === s) continue;
     s.enter(0, true);
     s.update(SETTLED, 0, pointer, false);
-    paint(renderer, s, small);
+    await compile(s);
+    await free();
+    if (now !== s) paint(renderer, s, small);
   }
   small.dispose();
 }
@@ -112,7 +127,7 @@ function frame(ms) {
   if (still) p.x = p.y = p.on = 0;
   else { p.x += (p.tx - p.x) * e; p.y += (p.ty - p.y) * e; p.on += (p.over - p.on) * e; }
 
-  if (pilot) { pilot(dt, p); return; }
+  if (pilot) { pilot(dt, p); if (gap < 250) { sum += gap; seen++; } return; }
 
   ray.setFromCamera(at2.set(p.x, p.y), now.cam);
   if (ray.ray.intersectPlane(wall, point)) { p.wx = point.x; p.wy = point.y; }
@@ -123,8 +138,8 @@ function frame(ms) {
   /* a screen that cannot keep up gets fewer pixels, a step at a time */
   if (gap < 250 && clock > 3) {
     sum += gap;
-    if (++seen === 60) {
-      if (sum / 60 > SLOW && share > LEAST) { share = Math.max(LEAST, share * 0.85); size(); }
+    if (++seen >= 60) {
+      if (sum / seen > SLOW && share > LEAST) { share = Math.max(LEAST, share * 0.85); size(); }
       sum = seen = 0;
     }
   }
@@ -135,6 +150,7 @@ export function initStage() {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   } catch (err) { return false; }
+  renderer.debug.checkShaderErrors = false;      // asking makes the page wait for the graphics card
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
