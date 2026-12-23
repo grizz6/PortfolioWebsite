@@ -10,7 +10,7 @@ export class Lens {
     this.renderer = renderer;
     this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     const u = this.u = {
-      uIn: { value: this.target.texture }, uRes: { value: new THREE.Vector2() }, uSize: { value: 0.3 },
+      uIn: { value: this.target.texture }, uRes: { value: new THREE.Vector2() }, uSize: { value: 0.3 }, uPart: { value: new THREE.Vector2(1, 1) },
       uMag: { value: 1 - 1 / magnify }, uEdge: { value: edge }, uTint: { value: new THREE.Color(tint) }, uRim: { value: new THREE.Color(rim) }
     };
     this.mat = new THREE.MeshPhysicalMaterial({ color: "#000", roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.5, depthTest: !!web, map: web });
@@ -18,11 +18,11 @@ export class Lens {
     this.mat.customProgramCacheKey = () => this.mat.userData.kind;
     this.mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
-      s.fragmentShader = "uniform sampler2D uIn;uniform vec2 uRes;uniform float uSize,uMag,uEdge;uniform vec3 uTint,uRim;\n"
+      s.fragmentShader = "uniform sampler2D uIn;uniform vec2 uRes,uPart;uniform float uSize,uMag,uEdge;uniform vec3 uTint,uRim;\nvec4 through(vec2 q){return texture2D(uIn,clamp(q,0.,.999)*uPart);}\n"
         + s.fragmentShader.replace("#include <emissivemap_fragment>", `
         { vec2 q=gl_FragCoord.xy/uRes; vec3 V=normalize(vViewPosition); float nv=clamp(dot(normal,V),0.,1.);
           vec2 d=vec2(normal.x*uRes.y/uRes.x,normal.y)*uSize; float e=pow(1.-nv,3.)*uEdge, k=uMag+e;
-          vec3 c=vec3(texture2D(uIn,q-d*(k-.006-e*.03)).r,texture2D(uIn,q-d*k).g,texture2D(uIn,q-d*(k+.006+e*.03)).b);
+          vec3 c=vec3(through(q-d*(k-.006-e*.03)).r,through(q-d*k).g,through(q-d*(k+.006+e*.03)).b);
           float f=.04+.96*pow(1.-nv,5.);
           totalEmissiveRadiance+=c*mix(uRim,uTint,smoothstep(.02,.62,nv))*(1.-f);
           ${web ? "totalEmissiveRadiance+=max(texture2D(map,vMapUv).rgb-.02,0.)*.85+vec3(1.,.74,.64)*pow(1.-nv,3.)*.6;" : ""} }`);
@@ -37,8 +37,11 @@ export class Lens {
 
   // inside(true) dresses the scene for the view through the glass, inside(false) puts it back
   draw(scene, cam, glass, inside, to = null) {
-    const r = this.renderer, w = r.getDrawingBufferSize(this.size), x = Math.ceil(w.x * SHARE), y = Math.ceil(w.y * SHARE);
-    if (this.target.width !== x || this.target.height !== y) this.target.setSize(x, y);
+    const r = this.renderer, w = to ? this.size.set(to.viewport.z, to.viewport.w) : r.getDrawingBufferSize(this.size), x = Math.ceil(w.x * SHARE), y = Math.ceil(w.y * SHARE);
+    const wide = to ? Math.ceil(to.width * SHARE) : x, high = to ? Math.ceil(to.height * SHARE) : y;     // a picture may be drawn in part
+    if (this.target.width !== wide || this.target.height !== high) this.target.setSize(wide, high);
+    this.target.viewport.set(0, 0, x, y);
+    this.u.uPart.value.set(x / this.target.width, y / this.target.height);
     this.u.uRes.value.copy(w);
     glass.visible = false;
     inside(true);
