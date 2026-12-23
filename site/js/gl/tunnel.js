@@ -1,18 +1,16 @@
-// The way from one page to the next: a tunnel of silk with dew on it, hung with words from the page you
-// are heading for. That page waits at the far end, small and round, and comes up until it is the screen.
+// The way from one page to the next: sheet behind sheet with a round hole cut in each, all in the colour of
+// the page you are heading for, and hung with words from it. That page lies at the bottom and comes up
+// until it is the screen. Colours here are final ones, as on the screen, so they meet those of the page.
 import * as THREE from "../vendor/three.module.min.js";
-import { studio } from "./light.js";
-import { silk, sag } from "./web.js";
 import { clamp, hash, mod, smooth } from "../util.js";
 
-const SPOKES = 14, RINGS = 26, GAP = 0.95;      // threads along the tunnel, rings of the web, and how far apart they are
-const BANDS = 10, EVERY = 1.7;                  // words in sight, and how far apart they hang
-const ROWS = 8;                                 // words on one sheet
-
+const SHEETS = 13, GAP = 1.35;                  // how many are in sight, and how far apart
+const BANDS = 7, EVERY = 2.3;                   // the words, and how far apart they hang
+const ROWS = 8;                                 // words on one sheet of them
 const STYLES = [["#efe8e4", "#17090b"], ["#17090b", "#f8f1ee"], ["#f2b8a8", "#17090b"], ["#17090b", "#f7a328"]];
 
-// all the words for one page on one sheet, a row each
-function sheet(words) {
+// all the words for one page on one picture, a row each
+function print(words) {
   const c = document.createElement("canvas"), x = c.getContext("2d"), wide = [];
   c.width = 1024; c.height = 1024;
   words.slice(0, ROWS).forEach((word, i) => {
@@ -32,95 +30,107 @@ function sheet(words) {
   return { t, wide, n: wide.length };
 }
 
-export function tunnel(renderer) {
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, 1, 0.05, 60), deep = new THREE.Color("#4d0a15");
-  scene.background = deep;
-  scene.fog = new THREE.Fog(deep, 5, 25);
-  scene.environment = studio(renderer, "#5d2a2c", [["#fff4ee", 9, 5, 5, 0, 3, 9], ["#ffcf8a", 6, 7, 7, 0, 0, -12]]);
+// a colour as the screen shows it
+export const plainColour = (css, c = new THREE.Color()) => c.setStyle(css, THREE.LinearSRGBColorSpace);
 
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 60, 48, 1, true).rotateX(Math.PI / 2), new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    vertexShader: "varying float d;void main(){vec4 p=modelViewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}",
-    fragmentShader: `varying float d;void main(){float k=smoothstep(1.,11.,d);
-      gl_FragColor=vec4(mix(vec3(.010,.002,.003),mix(vec3(.19,.008,.018),vec3(.42,.03,.035),smoothstep(9.,30.,d)),k),1.);
-      #include <colorspace_fragment>
-      }`
+export function tunnel() {
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, 1, 0.05, 60);
+  const look = { uGround: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() } };
+
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: look, depthTest: false, depthWrite: false,
+    vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
+    fragmentShader: "uniform vec3 uGround;void main(){gl_FragColor=vec4(uGround,1.);}"
   }));
-  const thread = new THREE.MeshStandardMaterial({ color: "#fff0e8", roughness: 0.45, emissive: "#f6d8cb", emissiveIntensity: 0.42 });
-  const spokes = Array.from({ length: SPOKES }, (_, i) => { const a = i / SPOKES * Math.PI * 2; return [2, -8, -20, -45].map((z) => new THREE.Vector3(Math.cos(a), Math.sin(a), z)); });
-  const node = (i) => new THREE.Vector3(Math.cos(i / SPOKES * Math.PI * 2), Math.sin(i / SPOKES * Math.PI * 2), 0), middle = new THREE.Vector3();
-  const ring = Array.from({ length: SPOKES }, (_, i) => sag(node(i), node(i + 1), middle, 0.13));
-  const rings = new THREE.InstancedMesh(silk(ring, 0.0075), thread, RINGS);
-  const dew = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshPhysicalMaterial({ color: "#ffe6dc", roughness: 0.05, metalness: 0.25, clearcoat: 1 }), RINGS * SPOKES);
-  rings.frustumCulled = dew.frustumCulled = false;
-  const long = new THREE.Mesh(silk(spokes, 0.0075), thread), lamp = new THREE.PointLight("#ffe2cf", 7, 9, 1.4);
-  const web = new THREE.Group();
-  web.add(long, rings, dew);
-  scene.add(wall, web, lamp);
+  back.renderOrder = -1;
 
+  /* one sheet: flat, with a rounded edge around the hole */
+  const line = [new THREE.Vector2(9, 0), new THREE.Vector2(1.3, 0), new THREE.Vector2(1.06, 0)];
+  for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI / 2; line.push(new THREE.Vector2(1.045 - Math.sin(a) * 0.045, Math.cos(a) * 0.045 - 0.045)); }
+  line.push(new THREE.Vector2(1, -0.1));
+  const cut = new THREE.LatheGeometry(line, 96).rotateX(Math.PI / 2), tone = new THREE.InstancedBufferAttribute(new Float32Array(SHEETS * 2), 2);
+  cut.setAttribute("tone", tone);
+  const sheets = new THREE.InstancedMesh(cut, new THREE.ShaderMaterial({
+    uniforms: look, side: THREE.DoubleSide,
+    vertexShader: `attribute vec2 tone;varying vec2 vTone;varying float vR,vD;varying vec3 vN;
+      void main(){ vR=length(position.xy); vTone=tone; vN=normalize(mat3(instanceMatrix)*normal);
+        vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vD=-p.z; gl_Position=projectionMatrix*p; }`,
+    fragmentShader: `uniform vec3 uGround,uAccent;varying vec2 vTone;varying float vR,vD;varying vec3 vN;
+      void main(){
+        float lit=dot(uGround,vec3(.3,.6,.1));                                   // is it a light page or a dark one
+        vec3 deep=uGround*mix(vec3(.34,.3,.32),vec3(.8,.7,.68),lit), high=mix(uGround*1.2+vec3(.018,.008,.01),mix(uGround,vec3(1.,.97,.95),.5),lit);
+        vec3 c=mix(mix(uGround,high,vTone.x),uAccent,vTone.y*.8), n=normalize(vN); if(n.z<0.) n=-n;
+        float seen=vD/max(vD-${GAP.toFixed(2)},.05), off=max(seen-vR,0.)/seen;               // how far in from the edge of the sheet in front
+        c=mix(c,deep,(exp(-off*13.)*.62+exp(-off*3.5)*.22)*smoothstep(1.4,2.2,vD));
+        float l=dot(n,normalize(vec3(-.42,.72,.62))), edge=1.-smoothstep(1.035,1.05,vR);
+        c*=1.+(l-.55)*edge*mix(.9,.28,lit); c+=pow(max(l,0.),18.)*edge*mix(.2,.1,lit);
+        gl_FragColor=vec4(mix(c,uGround,smoothstep(4.,14.,vD)),1.);
+      }`
+  }), SHEETS);
+  sheets.frustumCulled = false;
+  scene.add(back, sheets);
+
+  const strips = new THREE.Group();
   const bands = Array.from({ length: BANDS }, () => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.125), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.125), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, toneMapped: false }));
     m.geometry.setAttribute("uv", new THREE.Float32BufferAttribute(8, 2));
-    web.add(m);
+    strips.add(m);
     return m;
   });
+  scene.add(strips);
 
-  /* the page at the end: its picture, cut round, with a bright glass edge */
+  /* the page at the bottom: its picture, seen through the last hole */
   const u = {
-    uPic: { value: null }, uColour: { value: new THREE.Color() }, uShow: { value: 0 }, uAt: { value: new THREE.Vector2() }, uS: { value: 1 },
-    uTurn: { value: 0 }, uRes: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2() }, uRound: { value: 1 }, uGlass: { value: 1 }
+    uPic: { value: null }, uShare: { value: 1 }, uColour: { value: new THREE.Color() }, uShow: { value: 0 }, uAt: { value: new THREE.Vector2() }, uS: { value: 1 },
+    uTurn: { value: 0 }, uRes: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2() }, uRound: { value: 1 }, uDeep: { value: 1 }
   };
   const mouth = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: `uniform sampler2D uPic;uniform vec3 uColour;uniform float uShow,uS,uTurn,uRound,uGlass;uniform vec2 uAt,uRes,uHalf;
+    fragmentShader: `uniform sampler2D uPic;uniform vec3 uColour;uniform float uShare,uShow,uS,uTurn,uRound,uDeep;uniform vec2 uAt,uRes,uHalf;
       void main(){
         vec2 p=(gl_FragCoord.xy-uAt)/uS, b=uHalf-uRound; vec2 w=abs(p)-b;
         float d=length(max(w,0.))+min(max(w.x,w.y),0.)-uRound, m=min(uHalf.x,uHalf.y), aa=.9/uS;
-        float inside=1.-smoothstep(-aa,aa,d), edge=exp(min(d,0.)/(m*.07))*uGlass;
-        vec2 q=p*(1.-edge*.22); float c=cos(uTurn),s=sin(uTurn); q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);
-        vec3 col=mix(uColour,texture2D(uPic,q/uRes+.5).rgb,uShow);
-        col+=edge*edge*vec3(1.,.72,.55)*.75;
-        float halo=exp(-max(d,0.)/(m*.3))*uGlass*.75;
-        gl_FragColor=vec4(mix(vec3(1.,.5,.3),col,inside),max(inside,halo*halo));
+        float inside=1.-smoothstep(-aa,aa,d), edge=exp(min(d,0.)/(m*.09))*uDeep;
+        float c=cos(uTurn),s=sin(uTurn); vec2 q=vec2(c*p.x-s*p.y,s*p.x+c*p.y);
+        vec3 col=mix(uColour,texture2D(uPic,clamp(q/uRes+.5,0.,.999)*uShare).rgb,uShow);
+        float halo=exp(-max(d,0.)/(m*.05))*uDeep;
+        gl_FragColor=vec4(col*(1.-edge*.34),max(inside,0.));
+        if(inside<1.) gl_FragColor=mix(vec4(uColour*.5,halo*.35),gl_FragColor,inside);
       }`
   }));
   mouth.frustumCulled = false;
   mouth.renderOrder = 20;
   scene.add(mouth);
 
-  const o = new THREE.Object3D(), sheets = {}, size = new THREE.Vector2();
-  const get = (key, words) => (sheets[key] = sheets[key] || sheet(words));
-
+  const o = new THREE.Object3D(), prints = {};
   return {
-    scene, cam, get,
+    scene, cam,
+    get: (key, words) => (prints[key] = prints[key] || print(words)),
 
-    // `travel` is how far down the tunnel you are and `roll` how it is turned. `end` is the page waiting
-    // there: { picture, colour, shown, scale, turn, open }, with open running to 1 as its round edge goes.
-    set(travel, roll, words, end, pointer, aspect) {
+    // `travel` is how far down you are, `roll` how it is turned, `ground` and `accent` its colours. `end` is
+    // the page at the bottom: { picture, share, size, colour, shown, scale, turn, open }; share is the
+    // part of the picture that is used, size what this is drawn at in pixels, and open runs to 1 as its round edge goes.
+    set(travel, roll, words, end, pointer, aspect, ground, accent) {
       cam.aspect = aspect;
       cam.fov = aspect < 1 ? 84 : 66;
       cam.updateProjectionMatrix();
       const px = pointer.x * 0.2 * (1 - end.open), py = pointer.y * 0.2 * (1 - end.open);
       cam.position.set(px, py, 0);
-      web.rotation.z = roll;
+      look.uGround.value.copy(ground);
+      look.uAccent.value.copy(accent);
+      strips.rotation.z = roll;
       const first = Math.floor(travel / GAP);
-      for (let k = 0; k < RINGS; k++) {
-        const n = first + k, z = -(n * GAP - travel) + 0.6, s = 1 + (hash(n, 2) - 0.5) * 0.1;
-        o.position.set(0, 0, z);
-        o.rotation.set(0, 0, 0);
-        o.scale.set(s, s, 1);
+      for (let k = 0; k < SHEETS; k++) {
+        const n = first + k, z = -(n * GAP - travel), a = hash(n, 6) * 6.28, off = 0.075;
+        o.position.set(Math.cos(a) * off, Math.sin(a) * off, z);
+        o.rotation.set(0, 0, a + roll);
+        o.scale.set(1 + (hash(n, 2) - 0.5) * 0.16, 1 + (hash(n, 3) - 0.5) * 0.16, 1);
         o.updateMatrix();
-        rings.setMatrixAt(k, o.matrix);
-        for (let i = 0; i < SPOKES; i++) {
-          const a = i / SPOKES * Math.PI * 2;
-          o.position.set(Math.cos(a) * s, Math.sin(a) * s, z);
-          o.scale.setScalar(0.012 + 0.026 * hash(n * SPOKES + i, 3) ** 3);
-          o.updateMatrix();
-          dew.setMatrixAt(k * SPOKES + i, o.matrix);
-        }
+        sheets.setMatrixAt(k, o.matrix);
+        tone.setXY(k, hash(n, 4), mod(n, 4) === 2 ? 1 : 0);
       }
-      rings.instanceMatrix.needsUpdate = dew.instanceMatrix.needsUpdate = true;
+      sheets.instanceMatrix.needsUpdate = tone.needsUpdate = true;
       const j0 = Math.ceil(travel / EVERY);
       bands.forEach((m, k) => {
         const j = j0 + k, depth = j * EVERY - travel, row = mod(j, words.n), side = Math.floor(hash(j, 1) * 4), w = words.wide[row] * 1.75;
@@ -128,15 +138,14 @@ export function tunnel(renderer) {
         uv.setXY(0, 0, top); uv.setXY(1, end1, top); uv.setXY(2, 0, low); uv.setXY(3, end1, low);
         uv.needsUpdate = true;
         m.scale.set(w, 1.75, 1);
-        const a = [Math.PI / 2, -Math.PI / 2, Math.PI, 0][side], r = 0.8;
+        const a = [Math.PI / 2, -Math.PI / 2, Math.PI, 0][side], r = 0.78;
         m.position.set(Math.cos(a) * r + (side < 2 ? (hash(j, 4) - 0.5) * 0.5 : 0), Math.sin(a) * r + (side > 1 ? (hash(j, 4) - 0.5) * 0.5 : 0), -depth);
         m.rotation.set(side === 0 ? 0.5 : side === 1 ? -0.5 : 0, 0, side === 2 ? Math.PI / 2 : side === 3 ? -Math.PI / 2 : 0);
-        if (m.material.map !== words.t) { m.material.map = words.t; m.material.needsUpdate = true; }
-        m.material.opacity = smooth((depth - 0.35) / 0.7) * clamp((BANDS * EVERY - depth) / 5);
+        if (m.material.map !== words.t) { const had = !!m.material.map; m.material.map = words.t; if (!had) m.material.needsUpdate = true; }
+        m.material.opacity = smooth((depth - 0.35) / 0.7) * clamp((BANDS * EVERY - depth) / 6);
       });
-      lamp.position.set(px, py, -1.2);
 
-      const r = renderer.getDrawingBufferSize(size), low = Math.min(r.x, r.y) / 2 * 0.96, open = smooth(end.open);
+      const r = end.size, low = Math.min(r.x, r.y) / 2 * 0.96, open = smooth(end.open);
       const f = r.y / 2 / Math.tan(cam.fov * Math.PI / 360) / 26;   // the far end drifts a little with the pointer
       u.uRes.value.copy(r);
       u.uAt.value.set(r.x / 2 - px * f, r.y / 2 - py * f);
@@ -144,10 +153,11 @@ export function tunnel(renderer) {
       u.uTurn.value = end.turn;
       u.uHalf.value.set(low + (r.x / 2 + 1 - low) * open, low + (r.y / 2 + 1 - low) * open);
       u.uRound.value = Math.max(low * (1 - open), low * 0.12 * Math.min(1, (1 - end.open) * 7));
-      u.uGlass.value = 1 - smooth((end.open - 0.6) / 0.4);
+      u.uDeep.value = 1 - smooth((end.open - 0.6) / 0.4);
       u.uPic.value = end.picture;
+      u.uShare.value = end.share;
       u.uShow.value = end.shown;
-      u.uColour.value.setStyle(end.colour, THREE.LinearSRGBColorSpace);   // as it is, like the picture
+      u.uColour.value.copy(end.colour);
     }
   };
 }

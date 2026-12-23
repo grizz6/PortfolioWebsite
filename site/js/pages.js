@@ -11,13 +11,14 @@ import { smooth } from "./util.js";
 const PAGES = ["home", "work", "about", "contact"];
 const NAMES = { home: "Grishma Gajurel", work: "Work", about: "About", contact: "Contact" };
 const GROUND = { home: "#e8dcd3", work: "#74101f", about: "#f1ebe8", contact: "#74101f" };   // what a page looks like from far away
+const ACCENT = { home: "#e9a08f", work: "#a3172c", about: "#f0b9aa", contact: "#a3172c" };     // and what goes with it on the way there
 const OLD = { experience: "about", projects: "work" };     // links to earlier versions of the site
 
 const $ = (q) => document.querySelector(q);
 const main = $("main"), live = $("#live"), quiet = document.title;
 
-const pageAt = (page, i = 0) => ({ key: page, page, scene: page, i, ground: GROUND[page] });
-const projectAt = (i) => ({ key: projects[i].id, page: "project", scene: "project", i, ground: projects[i].ground });
+const pageAt = (page, i = 0) => ({ key: page, page, scene: page, i, ground: GROUND[page], accent: ACCENT[page] });
+const projectAt = (i) => ({ key: projects[i].id, page: "project", scene: "project", i, ground: projects[i].ground, accent: projects[i].block[2] });
 let at = null, waiting = false, queued = 0;
 
 export const here = () => (at ? at.page : "");
@@ -37,7 +38,7 @@ function note(p) {
 }
 
 /* ---------- the words ---------- */
-// light words on a dark ground; on the way everything is dark
+// light words on a dark ground
 const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "work" || p.page === "contact");
 
 // put up the words of a place
@@ -53,11 +54,11 @@ function dress(p) {
 // `size` large and turned by `turn`.
 function sway(u, gate, size, turn) {
   const out = u < 0.5;
-  main.style.opacity = (out ? 1 - smooth(u / 0.17) : smooth((size - 0.5) / 0.4)).toFixed(3);
+  main.style.opacity = (out ? 1 - smooth(u / 0.1) : smooth((size - 0.5) / 0.4)).toFixed(3);
   main.style.transformOrigin = out && gate ? `${gate.x}% ${gate.y}%` : "50% 50%";
   main.style.transform = out ? `scale(${(1 + 1.5 * smooth(u / 0.2)).toFixed(4)})` : `scale(${size.toFixed(4)}) rotate(${turn.toFixed(4)}rad)`;
-  const { a, b } = flying();
-  root.classList.toggle("light", u < 0.24 ? light(a) : u > 0.86 ? light(b) : true);
+  const { a, b, to } = flying();
+  root.classList.toggle("light", light(u < 0.24 ? a : u > 0.86 ? b : to === 1 ? b : a));
   root.classList.toggle("away", u > 0.04 && u < 0.96);
 }
 function rest() {
@@ -103,12 +104,12 @@ async function travel(a, b, o = {}) {
   }
   main.inert = true;
   root.classList.add("flying");
-  fly(a, b, { ...o, words: wordsFor(b) });
+  fly(a, b, { ...o, words: wordsFor(to) });
 }
 
 // the leg that "next" (1) or "back" (-1) means from here
 function plan(d) {
-  if (at.page === "project") return [pageAt("work", at.i), at, { back: true }];
+  if (at.page === "project") return [at, pageAt("work", at.i)];
   const i = PAGES.indexOf(at.page), n = PAGES.length;
   return d > 0 ? [at, pageAt(PAGES[(i + 1) % n])] : [pageAt(PAGES[(i + n - 1) % n]), at, { back: true }];
 }
@@ -123,14 +124,14 @@ export function step(d, byKey) {
     return;
   }
   if (waiting) return;
-  const [a, b, o] = plan(d);
+  const [a, b, o = {}] = plan(d);
   travel(a, b, { ...o, byKey });
 }
 
 // straight to a page, from the menu
 export function go(page, byKey) {
   if (moving() || at.page === page) return;
-  if (at.page === "project" && page === "work") { step(-1, byKey); return; }
+  if (at.page === "project" && page === "work") { step(1, byKey); return; }
   const [a, b, o = {}] = plan(-1);
   if (o.back && a.page === page && at.page !== "project") travel(a, b, { ...o, byKey });
   else travel(at, pageAt(page), { byKey });
@@ -149,16 +150,13 @@ export async function openProject(i, byKey) {
 }
 // the project before or after this one; the row stops at both ends
 export const turn = (d, byKey) => { if (at.page === "project") openProject(at.i + d, byKey); };
-// the gate leads on, wherever it is
-export function follow() {
-  if (at.page === "project") { if (at.i < LAST) turn(1); else step(1); }
-  else step(1);
-}
+// the gate leads on, wherever it is; on the page of a project it leads back to Work
+export const follow = () => step(1);
 
 /* ---------- a finger: the flight follows it, then finishes or falls back ---------- */
 export function grab(d) {
   if (moving() || calm.matches) return false;
-  const [a, b, o] = plan(d);
+  const [a, b, o = {}] = plan(d);
   if (!have(a.scene) || !have(b.scene)) return false;
   travel(a, b, { ...o, held: true });
   return true;
@@ -175,8 +173,7 @@ export async function start() {
   window.addEventListener("popstate", () => {
     const to = read();
     if (moving() || to.key === at.key) return;
-    if (at.page === "project" && to.page === "work") travel(pageAt("work", at.i), at, { back: true, noted: false });
-    else travel(at, to, { noted: false });
+    travel(at, to.page === "work" ? pageAt("work", at.i) : to, { noted: false });
   });
   root.addEventListener("stage", async () => { await build(at.scene); have(at.scene).enter(at.i, true); play(at.scene, SETTLED); dress(at); });
 }

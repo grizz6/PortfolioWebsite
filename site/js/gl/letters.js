@@ -1,6 +1,5 @@
 // Words as thick, round-edged letters, one mesh each, so every letter can move on its own.
 import * as THREE from "../vendor/three.module.min.js";
-import { toCreasedNormals } from "../vendor/BufferGeometryUtils.js";
 import { letters as FONT } from "../../data/letters.js";
 
 const DOT_Y = 0.67;   // the middle of the dot of an i or a j, above the line
@@ -41,26 +40,53 @@ function shapes(ch) {
   return outer.map((r) => r.shape);
 }
 
-// the flat faces stay perfectly flat; only the edges are rounded
-function solid(ch, depth) {
-  const bevel = 0.028;
-  const g = toCreasedNormals(new THREE.ExtrudeGeometry(shapes(ch), { curveSegments: 14, bevelSegments: 5, depth, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelOffset: -bevel * 0.7 }), 0.6);
-  const n = g.attributes.normal, faces = g.groups[0];
-  for (let i = faces.start; i < faces.start + faces.count; i++) n.setXYZ(i, 0, 0, n.getZ(i) > 0 ? 1 : -1);
+// Rounds off a shape made of loose triangles: around each corner the faces that meet at less than about 35
+// degrees share one normal, and sharper edges stay sharp.
+function round(g) {
+  const p = g.attributes.position.array, n = p.length / 9, face = new Float32Array(n * 3), meet = new Map(), out = new Float32Array(p.length);
+  const key = (i) => (Math.round(p[i] * 2e4) + 65536) * 17179869184 + (Math.round(p[i + 1] * 2e4) + 65536) * 131072 + Math.round(p[i + 2] * 2e4) + 65536;
+  for (let f = 0; f < n; f++) {
+    const i = f * 9, ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = Math.hypot(x, y, z) || 1;
+    face[f * 3] = x / l; face[f * 3 + 1] = y / l; face[f * 3 + 2] = z / l;
+    for (let k = 0; k < 3; k++) { const c = key(i + k * 3), at = meet.get(c); if (at) at.push(f); else meet.set(c, [f]); }
+  }
+  for (let f = 0; f < n; f++) {
+    const fx = face[f * 3], fy = face[f * 3 + 1], fz = face[f * 3 + 2];
+    for (let k = 0; k < 3; k++) {
+      const i = f * 9 + k * 3;
+      let x = 0, y = 0, z = 0;
+      for (const o of meet.get(key(i))) { const a = face[o * 3], b = face[o * 3 + 1], c = face[o * 3 + 2]; if (a * fx + b * fy + c * fz > 0.825) { x += a; y += b; z += c; } }
+      const l = Math.hypot(x, y, z) || 1;
+      out[i] = x / l; out[i + 1] = y / l; out[i + 2] = z / l;
+    }
+  }
+  g.setAttribute("normal", new THREE.BufferAttribute(out, 3));
   return g;
 }
 
+// The flat faces stay perfectly flat; only the edges are rounded. `fine` is for letters that fill the screen.
+function solid(ch, depth, fine) {
+  const bevel = 0.028;
+  const g = round(new THREE.ExtrudeGeometry(shapes(ch), { curveSegments: fine ? 14 : 8, bevelSegments: fine ? 5 : 3, depth, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelOffset: -bevel * 0.7 }));
+  const n = g.attributes.normal, faces = g.groups[0];
+  for (let i = faces.start; i < faces.start + faces.count; i++) n.setXYZ(i, 0, 0, n.getZ(i) > 0 ? 1 : -1);
+  return g.translate(-FONT[ch].w / 2, -0.27, 0);
+}
+const cut = {};      // every letter is made once
+const letter = (ch, depth, fine) => (cut[ch + depth + fine] = cut[ch + depth + fine] || solid(ch, depth, fine));
+
 // Lines of text as a list of letters: { m the mesh, ch, x, y its middle, row, n its number, w }.
 // .width is the longest line. Each mesh knows its place in the list, for clicks.
-export function setLines(lines, mat, { track = -0.03, depth = 0.17, lead = 0.9, indent = 0 } = {}) {
-  const out = [], cut = {};
+export function setLines(lines, mat, { track = -0.03, depth = 0.17, lead = 0.9, indent = 0, fine = true } = {}) {
+  const out = [];
   out.width = 0;
   lines.forEach((text, row) => {
     let x = row ? indent : 0;
     [...text].forEach((ch, i) => {
       const w = FONT[ch].w;
-      if (!cut[ch]) { cut[ch] = solid(ch, depth); cut[ch].translate(-w / 2, -0.27, 0); }
-      const m = new THREE.Mesh(cut[ch], mat);
+      if (ch === " ") { x += w + track; return; }
+      const m = new THREE.Mesh(letter(ch, depth, fine), mat);
       m.castShadow = m.receiveShadow = true;
       m.userData.i = out.length;
       out.push({ m, ch, x: x + w / 2, y: 0.27 - row * lead, row, n: i + row * 4, w });

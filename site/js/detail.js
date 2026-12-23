@@ -22,7 +22,7 @@ export function initDetail() {
 
 function page() {
   const p = projects[front], v = view();
-  el.text.innerHTML = `<h2 tabindex="-1">${p.lines.map(esc).join(" <br>")}</h2><p class="ask">${esc(p.ask)}</p><p class="fig">${esc(p.figure)} <span>${esc(p.caption)}</span></p>`;
+  el.text.innerHTML = `<h2 tabindex="-1">${p.lines.map((l) => `<span>${esc(l)}</span>`).join(" <br>")}</h2><p class="ask">${esc(p.ask)}</p><p class="fig">${esc(p.figure)} <span>${esc(p.caption)}</span></p>`;
   el.play.setAttribute("aria-label", v.label);
   el.play.innerHTML = v.options.map((o, i) => `<button type="button" data-choice="${i}">${o.colour ? `<i style="background:${o.colour}"></i>` : ""}${esc(o.name)}</button>`).join("");
   el.foot.innerHTML = p.links.map((l) => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ${ARROW}</a>`).join("")
@@ -43,12 +43,14 @@ function tell() {
   measure();
   redraw();
 }
-// tell the scene how much of the screen the words leave free
+// tell the scene how much of the screen the words leave free, and where the name stands
 export function measure() {
   const h = window.innerHeight, a = el.out, b = el.foot;
   if (!scene() || !a.offsetHeight || !b.offsetHeight) return;
   const top = $("project").firstElementChild.offsetTop;
-  scene().leave((top + a.offsetTop + a.offsetHeight + 6) / h, (top + b.offsetTop + 4) / h);
+  const box = $("project").firstElementChild, size = parseFloat(getComputedStyle(el.text.firstElementChild).fontSize);
+  const spots = [...el.text.querySelectorAll("h2 span")].map((l) => ({ x: box.offsetLeft + l.offsetLeft, y: top + l.offsetTop + l.offsetHeight / 2 + size * 0.363, size }));
+  scene().leave(front, (top + a.offsetTop + a.offsetHeight + 6) / h, (top + b.offsetTop + 4) / h, spots);
 }
 export function choose(i) {
   clearTimeout(timer);
