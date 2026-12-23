@@ -1,14 +1,17 @@
-// Small maths helpers shared by the motion, the zoom and the tunnel.
-export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Small maths helpers shared by the scenes and the pages.
+export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-export const easeIO = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+export const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 export const mod = (i, n) => ((i % n) + n) % n;
-export const hash = (n) => { const s = Math.sin(n) * 43758.5453123; return s - Math.floor(s); };
+// how much of the way to go in this frame, the same at any frame rate
+export const ease = (dt, speed, still) => (still ? 1 : 1 - Math.exp(-dt * speed));
+// from 0 to 1, a little past it, and back
+export const pop = (t) => { t = clamp(t) - 1; return 1 + 2.4 * t * t * t + 1.4 * t * t; };
+// the shortest way round from one angle to another
+export const around = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+// a number from 0 to 1 that looks random and is the same every time
+export const hash = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-// complex numbers as [re, im], for the similarity transform of the zoom
-export const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
-export const cdiv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
-export function setM(el, lam, tr) {
-  el.style.transform = "matrix(" + lam[0].toFixed(6) + "," + lam[1].toFixed(6) + "," + (-lam[1]).toFixed(6) + "," + lam[0].toFixed(6) + "," + tr[0].toFixed(2) + "," + tr[1].toFixed(2) + ")";
-}
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+export const num = (n) => n.toLocaleString("en-US");
+export const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");

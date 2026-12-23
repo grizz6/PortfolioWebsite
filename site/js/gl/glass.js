@@ -1,0 +1,64 @@
+// Glass domes. The scene is drawn once the way it looks inside the glass, then again with the glass
+// bending that picture, and the light that comes through it lands on the paper.
+import * as THREE from "../vendor/three.module.min.js";
+
+export class Lens {
+  constructor(renderer, { magnify, edge, tint = "#ffd9d4", rim = "#a01826" }) {
+    this.renderer = renderer;
+    this.target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    const u = this.u = {
+      uIn: { value: this.target.texture }, uRes: { value: new THREE.Vector2() }, uSize: { value: 0.3 },
+      uMag: { value: 1 - 1 / magnify }, uEdge: { value: edge }, uTint: { value: new THREE.Color(tint) }, uRim: { value: new THREE.Color(rim) }
+    };
+    this.mat = new THREE.MeshPhysicalMaterial({ color: "#000", roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.5, depthTest: false });
+    this.mat.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, u);
+      s.fragmentShader = "uniform sampler2D uIn;uniform vec2 uRes;uniform float uSize,uMag,uEdge;uniform vec3 uTint,uRim;\n"
+        + s.fragmentShader.replace("#include <emissivemap_fragment>", `
+        { vec2 q=gl_FragCoord.xy/uRes; vec3 V=normalize(vViewPosition); float nv=clamp(dot(normal,V),0.,1.);
+          vec2 d=vec2(normal.x*uRes.y/uRes.x,normal.y)*uSize; float e=pow(1.-nv,3.)*uEdge, k=uMag+e;
+          vec3 c=vec3(texture2D(uIn,q-d*(k-.006-e*.03)).r,texture2D(uIn,q-d*k).g,texture2D(uIn,q-d*(k+.006+e*.03)).b);
+          float f=.04+.96*pow(1.-nv,5.);
+          totalEmissiveRadiance+=c*mix(uRim,uTint,smoothstep(.02,.62,nv))*(1.-f); }`);
+    };
+    this.size = new THREE.Vector2();
+  }
+
+  // how large the dome looks on screen, as a share of its height
+  measure(cam, at, radius) {
+    this.u.uSize.value = radius / cam.position.distanceTo(at) / (2 * Math.tan(cam.fov * Math.PI / 360));
+  }
+
+  // inside(true) dresses the scene for the view through the glass, inside(false) puts it back
+  draw(scene, cam, dome, inside) {
+    const r = this.renderer, w = r.getDrawingBufferSize(this.size);
+    if (this.target.width !== w.x || this.target.height !== w.y) this.target.setSize(w.x, w.y);
+    this.u.uRes.value.copy(w);
+    dome.visible = false;
+    inside(true);
+    r.setRenderTarget(this.target);
+    r.render(scene, cam);
+    r.setRenderTarget(null);
+    inside(false);
+    dome.visible = true;
+    r.shadowMap.autoUpdate = false;      // the shadows are the same in both
+    r.render(scene, cam);
+    r.shadowMap.autoUpdate = true;
+  }
+}
+
+// the light through the glass
+export function glow(radius, colour, hot, power) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 3, radius * 3), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { a: { value: new THREE.Color(colour) }, b: { value: new THREE.Color(hot) }, k: { value: power } },
+    vertexShader: "varying vec2 v;void main(){v=uv*3.-1.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader: `varying vec2 v;uniform vec3 a,b;uniform float k;
+      void main(){float r=length(v),s=smoothstep(1.12,.8,r),h=exp(-dot(v-vec2(.38,-.42),v-vec2(.38,-.42))*7.);
+      gl_FragColor=vec4(mix(a,b,h*.8),s*k*(.75+h*.5));
+      #include <colorspace_fragment>
+      }`
+  }));
+  m.renderOrder = 1;
+  return m;
+}
