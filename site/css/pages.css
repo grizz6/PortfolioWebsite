@@ -4,11 +4,13 @@ h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height: 0.95; text-wrap: balance; }
 
-.js main { transition: opacity 0.4s, translate 0.7s cubic-bezier(0.2, 1, 0.3, 1); }
+/* js/pages.js moves the words with the flight from page to page */
+.js main { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.4s; }
+.js.flying main { transition: none; }
 .js:not(.ready) main { opacity: 0; }
-.js.away main { opacity: 0; translate: 0 14px; transition-duration: 0.25s; }
-.js main > section > * { position: fixed; z-index: 2; pointer-events: none; }
+.js main > section > * { position: absolute; z-index: 2; pointer-events: none; }
 .js main button, .js main a { pointer-events: auto; }
+.js main[inert] :is(button, a) { pointer-events: none; }
 
 .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: 99px; background: var(--ink); color: var(--on); font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
 .light .btn { background: var(--on); color: var(--ink); }
@@ -17,12 +19,20 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 
 /* home: the name itself is in the scene */
 .js h1 { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.role { left: var(--gx); top: calc(var(--top) + 6px); max-width: 9.2em; color: var(--accent); font-size: clamp(26px, 2.35vw, 36px); }
-.more { left: calc(var(--gx) + clamp(250px, 22vw, 340px)); top: calc(var(--top) + 8px); max-width: 15em; font-size: 16px; text-wrap: balance; }
+#home { --big: clamp(27px, 2.6vw, 40px); }
+.role { left: var(--gx); top: calc(var(--top) + 6px); max-width: 13.5em; color: var(--accent); font-size: var(--big); }
+.more { left: var(--gx); top: calc(var(--top) + 20px + 1.9 * var(--big)); font-size: 18px; }
+#see { left: var(--gx); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 
-/* about */
-#about h2 { left: var(--gx); top: calc(var(--top) + 4px); color: var(--accent); font-size: clamp(60px, 7.4vw, 118px); letter-spacing: -0.06em; }
-.lead { left: var(--gx); top: calc(var(--top) + 4px + clamp(66px, 8vw, 128px)); max-width: min(25em, 40vw); font-size: 18px; text-wrap: pretty; }
+/* work: the word and the projects are in the scene; the list is for keys and screen readers */
+.js #work > * { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* about: the heading holds the place of the one in the scene */
+.js #about h2 { opacity: 0; }
+#about { --word: clamp(48px, min(6.6vw, 11.2vh), 124px); }
+#about h2 { left: var(--gx); top: calc(var(--top) + 4px); color: var(--accent); font-size: var(--word); letter-spacing: -0.06em; }
+.lead { left: var(--gx); top: calc(var(--top) + 8px + 1.02 * var(--word)); max-width: min(25em, 33vw, 58vh); font-size: clamp(15px, min(1.3vw, 2.2vh), 20px); line-height: 1.38; text-wrap: pretty; transition: opacity 0.3s; }
+.front .lead { opacity: 0; }
 
 /* contact: the address itself is in the scene */
 #contact h2 { left: var(--gx); top: calc(var(--top) + 8px); max-width: 6em; color: var(--blush); font-size: clamp(42px, 5vw, 78px); line-height: 0.88; }
@@ -39,12 +49,12 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 
 /* the plain page, without the script or without 3D graphics */
 html:not(.js) body { max-width: 46em; margin: 0 auto; padding: 24px var(--gx) 80px; }
-html:not(.js) :is(#stage, #hole, #tip, .cue, .detail, #w-now, #w-open) { display: none; }
+html:not(.js) :is(#stage, #tip, .cue, #project, #see) { display: none; }
 html:not(.js) :is(nav, .links, .bar) { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 html:not(.js) section { padding-top: 56px; }
 html:not(.js) :is(h1, h2) { margin-bottom: 0.3em; font-size: clamp(44px, 9vw, 84px); font-weight: 900; line-height: 0.95; letter-spacing: -0.05em; }
 html:not(.js) article { padding: 14px 0; }
 html:not(.js) .more { display: block; max-width: none; margin-top: 1em; }
-html:not(.js) :is(.shelf, .lead) { width: auto; max-width: none; }
+html:not(.js) .lead { width: auto; max-width: none; }
 html:not(.js) #contact h2 { max-width: none; color: var(--accent); }
 html:not(.js) #contact .sr-only { position: static; width: auto; height: auto; margin: 0 0 14px; clip: auto; }

@@ -12,7 +12,7 @@
 <meta property="og:description" content="Software engineer who ships machine learning and AI.">
 <meta property="og:image" content="https://www.grishmagajurel.com/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#efe8e4">
+<meta name="theme-color" content="#e8dcd3">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter-tight-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/chrome.css">
 <link rel="stylesheet" href="css/pages.css">
-<link rel="stylesheet" href="css/work.css">
+<link rel="stylesheet" href="css/project.css">
 <link rel="stylesheet" href="css/responsive.css">
 <script>
   // The pages are laid over the 3D stage by the script. If it fails (an old file saved in the browser,
@@ -67,17 +67,17 @@
   <section id="home" aria-label="Introduction">
     <h1>Grishma Gajurel</h1>
     <p class="role">Software engineer who ships machine learning and&nbsp;AI.</p>
-    <p class="more">I take a messy problem, train the model, and ship everything around it: the pipeline, the API and the app people open.</p>
+    <p class="more">From the pipeline and the model to the API and the&nbsp;app.</p>
+    <button class="btn" type="button" id="see" data-to="work">See my work</button>
   </section>
 
   <section id="work" aria-label="Work">
-    <!-- filled from data/projects.js by js/table.js -->
-    <div class="shelf">
-      <h2>Work</h2>
-      <ul id="w-list"></ul>
-      <div id="w-now"></div>
-      <button class="btn" type="button" id="w-open">Open project</button>
-    </div>
+    <h2>Work</h2>
+    <!-- filled from data/projects.js by js/detail.js -->
+    <ul id="w-list"></ul>
+  </section>
+
+  <section id="project" aria-label="Project">
     <article class="detail">
       <div id="p-text"></div>
       <div class="seg" id="p-play" role="group"></div>
@@ -116,7 +116,6 @@
 
 <button class="cue" type="button" data-next="1"><span class="cue-word">Scroll</span> <svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1v13M1.5 9.5 6 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
 
-<div id="hole" aria-hidden="true"></div>
 <div id="tip" aria-hidden="true"></div>
 <p class="sr-only" id="live" aria-live="polite"></p>
 

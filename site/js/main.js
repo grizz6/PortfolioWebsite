@@ -1,8 +1,8 @@
 // Boot: deal the projects and the stamps, wait for the type, then open the page the address asks for.
 import { root } from "./state.js";
 import { deal } from "./deck.js";
-import { fetchPhotos, initStage } from "./stage.js";
-import { initTable } from "./table.js";
+import { initStage, warm } from "./stage.js";
+import { initDetail } from "./detail.js";
 import { start } from "./pages.js";
 import { bindInput } from "./input.js";
 import { plain } from "./plain.js";
@@ -14,13 +14,13 @@ async function boot() {
   deal();
   document.querySelector("#about ul").innerHTML = stamps.map((s) => `<li>${s.lines.join(" ")}: ${s.text}</li>`).join("");
   if (!initStage()) { plain(); window.__ready = true; return; }
-  initTable();
+  initDetail();
   /* the scenes print words on paper, so the type has to be there first; it is optional all the same */
   await Promise.race([Promise.all([type(400), type(800), type(900)]).catch(() => {}), new Promise((ok) => setTimeout(ok, 3500))]);
   await start();
   bindInput();
   root.classList.add("ready");
   window.__ready = true;
-  setTimeout(fetchPhotos, 1200);
+  setTimeout(warm, 900);
 }
 boot();

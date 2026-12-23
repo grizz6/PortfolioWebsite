@@ -1,5 +1,5 @@
-/* What stays on screen from page to page: the stage, the menu, the cue, the circle you go through on the
-   way to the next page, and the tip beside the pointer. */
+/* What stays on screen from page to page: the stage, the menu, the cue and the tip
+   beside the pointer. */
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.7s; }
 .ready #stage { opacity: 1; }
 .can-click body { cursor: pointer; }
@@ -15,14 +15,10 @@ nav button:hover, nav [aria-current="page"] { text-decoration: underline; text-d
 
 .js .cue { position: fixed; z-index: 4; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; color: var(--ink); transition: color 0.4s, opacity 0.3s, visibility 0.3s; }
 .js.light .cue, .js[data-page="about"] .cue { color: var(--on); }
+.js[data-page="work"] .cue { border-radius: 99px; }
 .cue svg { width: 11px; height: 15px; animation: nudge 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 @keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(5px); } }
-.js.open .cue, .js:not(.ready) .cue, html:not(.js) .cue { opacity: 0; visibility: hidden; }
-
-/* js/pages.js has the same times */
-#hole { position: fixed; inset: 0; z-index: 3; pointer-events: none; clip-path: circle(0 at 50% 50%); }
-#hole.open { clip-path: circle(150% at var(--x) var(--y)); transition: clip-path 0.74s cubic-bezier(0.6, 0, 0.3, 1); }
-#hole.gone { clip-path: none; opacity: 0; transition: opacity 0.42s; }
+.js[data-page="project"] .cue, .js.away .cue, .js:not(.ready) .cue, html:not(.js) .cue { opacity: 0; visibility: hidden; }
 
 #tip { position: fixed; z-index: 5; left: 0; top: 0; padding: 5px 12px 6px; border-radius: 99px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 20px rgb(23 9 11 / 0.28); font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
 #tip.on { opacity: 1; }
