@@ -116,7 +116,7 @@ export default function work(renderer, projects) {
 
     // `settled`: the marble stands on block i and everything is in place
     enter(i, settled) {
-      from = settled ? i : 0;
+      from = i;
       own = settled ? 0 : -1.5;
       beat = -1;
       call = null;

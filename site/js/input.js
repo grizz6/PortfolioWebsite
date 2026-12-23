@@ -3,9 +3,9 @@
 import { projects } from "../data/projects.js";
 import { pointer, root, touchUI } from "./state.js";
 import { current, probe, redraw } from "./stage.js";
-import { LAST, choose, chooseNext, partName, pickPart } from "./detail.js";
+import { choose, chooseNext, partName, pickPart } from "./detail.js";
 import { copyEmail } from "./copy.js";
-import { drop, follow, go, grab, here, moving, nextPage, openProject, pull, step, turn, where } from "./pages.js";
+import { drop, follow, go, grab, here, moving, nextPage, openProject, pull, step, turn } from "./pages.js";
 
 const tip = document.getElementById("tip");
 const onControl = (e) => e.target.closest && e.target.closest("a, button");
@@ -23,7 +23,7 @@ const DO = {
 };
 // and what the tip beside the pointer says before that
 const SAY = {
-  gate: () => (here() !== "project" ? nextPage() : where().i < LAST ? "Next project" : "Back to work"),
+  gate: () => (here() === "project" ? "Back to work" : nextPage()),
   block: (hit) => "Open " + projects[hit.i].title,
   part: (hit) => partName(hit.value),
   email: () => "Copy email"
@@ -38,7 +38,7 @@ function look() {
   root.classList.toggle("can-drag", !hit && here() === "project" && mouse.free);
   if (current() && current().hover && !focused) current().hover(hit);
   if (hit && hit.kind === "part") pickPart(hit.value);
-  if (said !== last) { tip.textContent = last = said; tip.classList.toggle("on", !!said); }
+  if (said !== last) { last = said; if (said) tip.textContent = said; tip.classList.toggle("on", !!said); }
   if (said) {
     const flip = mouse.x > window.innerWidth - 220;
     tip.style.transform = `translate(${mouse.x + (flip ? -16 : 18)}px,${mouse.y + 20}px)${flip ? " translateX(-100%)" : ""}`;
