@@ -53,8 +53,16 @@ function focus(e) {
 }
 
 /* ---------- pointer: click, turn an object, or swipe to the next page ---------- */
+// a second finger, or another button: leave everything as it was before the first
+function letGo() {
+  const h = held;
+  held = null;
+  root.classList.remove("dragging");
+  if (h && h.leg) drop(false);
+  else if (h && h.way === "spin" && here() === "project" && !moving()) current().release(0);
+}
 function down(e) {
-  if (!e.isPrimary || e.button > 0) { held = null; return; }
+  if (!e.isPrimary || e.button > 0) { letGo(); return; }
   if (e.pointerType === "mouse" && onControl(e)) return;
   held = { x: e.clientX, y: e.clientY, last: e.clientX, at: performance.now(), from: performance.now(), v: 0, way: "", d: 0, leg: false, touch: e.pointerType !== "mouse", control: onControl(e), id: e.pointerId };
 }
