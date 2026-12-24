@@ -14,16 +14,18 @@ import { clamp, ease, pop, smooth } from "../util.js";
 
 // The paint of each disc is the wall of the next page. `disc` is where it is, and its radius, in the units
 // the cats are drawn in; `ink` the four colours of the threads; `far` how the wall looks when it is lit, and
-// `type` the words on it. Every one of them reads well there: at least 4.5 to 1.
+// `type` the words on it: the heading and the address, the sides of the heading, and everything else. All of
+// them read well there: large words at least 3 to 1, small ones 4.5.
 const WORLDS = [
-  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: "#a5122b", light: false, disc: [410, 252, 130] },
-  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: "#ffdc9a", light: true, disc: [318, 300, 196] },
-  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: "#6b0a1e", light: false, disc: [330, 250, 150] },
-  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: "#ffb648", light: true, disc: [300, 366, 268] }
+  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#2438c4", "#f7a328", "#4a0a1c"], light: false, disc: [410, 252, 130] },
+  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: ["#ffb0ca", "#2438c4", "#ffe6ec"], light: true, disc: [318, 300, 196] },
+  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: ["#2438c4", "#b51d33", "#4a0a1c"], light: false, disc: [330, 250, 150] },
+  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#a9c6ff", "#f7a328", "#ffd3de"], light: true, disc: [300, 366, 268] }
 ];
 const START = [290, 350];                // the first whirl opens from here
 const REST = 2;                          // seconds a finished cat stands
 const AGAIN = 0.7;                       // the share of a whirl after which a click may start the next one
+const LEAD = 0.87, INDENT = 0.62, TRACK = -0.043;         // how the heading is set
 const NEVER = -99, FOV = 24, WALL = -0.5, HIGH = 7;      // the page is HIGH units high, whatever its size
 const FAR = HIGH / 2 / Math.tan(FOV * Math.PI / 360);
 const LIGHT = [-5, 7, 11];
@@ -66,10 +68,13 @@ export default function contact(renderer) {
   disc.castShadow = disc.receiveShadow = true;
 
   const whirl = new Whirl(renderer), from = new THREE.Color(), to = new THREE.Color();
-  const type = whirl.lacquer(lacquer({ color: "#ffffff" }), from, to), glass = whirl.lacquer(lacquer({ color: "#ffffff" }), from, to);
+  const side0 = new THREE.Color(), side1 = new THREE.Color(), dye = (a, b) => whirl.lacquer(lacquer({ color: "#ffffff" }), a, b);
+  const face = dye(from, to), side = dye(side0, side1), glass = dye(side0, side1), type = [face, side];      // the letters have sides of another colour
   glass.userData.kind = "ink";
-  const words = new THREE.Group(), l = setLines(["Stuck on", "somethıng?"], type, { lead: 0.87, depth: 0.17, indent: 0.5, track: -0.043 }), dot = marble(0.112, glass), i = l.find((o) => o.ch === "ı");
-  l.forEach((o) => { o.m.position.set(o.x, o.y, 0); words.add(o.m); });
+  const words = new THREE.Group(), l = setLines(["Come", "say hı"], type, { lead: LEAD, depth: 0.17, indent: INDENT, track: TRACK }), dot = marble(0.112, glass), i = l.find((o) => o.ch === "ı");
+  l.forEach((o) => words.add(o.m));
+  // on a tall screen the two lines stand next to each other
+  const ends = (row) => Math.max(...l.filter((o) => o.row === row).map((o) => o.x + o.w / 2)), join = ends(0) + TRACK * 2 + 0.176 - INDENT;
   words.add(dot);
   scene.add(wall, disc, cat.mesh, words, key, key.target);
 
@@ -78,7 +83,7 @@ export default function contact(renderer) {
   const inked = (on) => { l.forEach((o) => { o.m.material = on ? type : none; }); dot.material = on ? glass : none; };
   const show = (on) => { wall.visible = cat.mesh.visible = disc.visible = on; };
   letters.forEach((m, j) => { m.renderOrder = j ? 2 : 1; m.frustumCulled = false; });
-  letters[0].onBeforeRender = () => { if (letters[0].material !== none) renderer.clearDepth(); };
+  letters[0].onBeforeRender = (r, sc, c, g, m) => { if (m === face) r.clearDepth(); };
 
   const px2 = new THREE.Vector2(), clear = new THREE.Color();
   let W = 1, H = 1, unit = 1, k = 1, size = 1, middle = [0, 0], drop = SIDE, box = [0, 0, 0, 0], tall = false;
@@ -87,7 +92,7 @@ export default function contact(renderer) {
   let who = 0, shown = 0, first = true, spun = NEVER, came = 0, asked = 0, busy = NEVER, drawn = NEVER, blank = true, now = 0;
   let pose = null, lean = 0, look = 0, nod = 0, near = 0, lure = 0, tinted = false, trial = false;
   const flat = { x: 0, y: 0, z: 1e4 };
-  const world = () => WORLDS[four(who)];
+  const world = () => WORLDS[four(who)], before = () => (first ? world() : WORLDS[four(who - 1)]);
   // paints everything in the colours of the cat that is drawn
   const dress = () => {
     const w = WORLDS[four(shown)], [x, y] = art(w.disc[0], w.disc[1]), g = (FAR - WALL) / FAR, r = w.disc[2] / 100 * k * g;
@@ -96,8 +101,11 @@ export default function contact(renderer) {
     paint.color.set(WORLDS[four(shown + 1)].wall);
     disc.position.set((middle[0] + x * k) * g, (middle[1] + y * k) * g, WALL);
     disc.scale.set(r, r, 1);
-    from.set((first ? world() : WORLDS[four(who - 1)]).type);
-    to.set(world().type);
+    const old = before().type, now = world().type;
+    from.set(old[0]);
+    to.set(now[0]);
+    side0.set(old[1]);
+    side1.set(now[1]);
   };
   // where the whirl is; it comes out of the disc of the last cat
   const turn = (still) => {
@@ -175,6 +183,7 @@ export default function contact(renderer) {
       cat.eye.set(-middle[0] * f / size, -middle[1] * f / size, (FAR - z) / size);
       drop = tall ? BELOW : SIDE;
       const wide = d.size * unit, o = at(d.x + d.w - l.width * d.size, d.y);
+      l.forEach((v) => v.m.position.set(v.x + (tall && v.row ? join : 0), v.y + (tall && v.row ? LEAD : 0), 0));
       words.scale.setScalar(wide);
       words.position.set(tall ? at(d.x, 0)[0] : o[0], o[1] - 0.8 * wide, WALL + 0.21 * wide);
       const wx = Math.max(3.6 * W / H, 2.6) + 0.8, sc = key.shadow.camera;
@@ -260,7 +269,7 @@ export default function contact(renderer) {
 
       /* on the way out the menu goes on changing for as long as it lies over this page */
       if (!away) tinted = whirl.now.go;
-      if (whirl.now.go && (!away || (tinted && close.contact))) tint(whirl, (first ? world() : WORLDS[four(who - 1)]).type, world().type); else untint();
+      if (whirl.now.go && (!away || (tinted && close.contact))) tint(whirl, before().type, world().type); else untint();
 
       eyes.forEach((o) => {
         const wink = t % 4.7, blink = wink < 0.24 && !still ? 1 - (1 - Math.abs(wink / 0.12 - 1)) * seg(o.open, 0.6, 0.95) : 1;
@@ -280,7 +289,7 @@ export default function contact(renderer) {
         o.m.position.z = (1 - smooth(a)) * 0.8;
       });
       const j = still ? { up: 0, flat: 0 } : bounce(Math.max(0, t - 1.1), 1.35);
-      dot.position.set(i.x, i.y + 0.39 + j.up * 0.36, 0.085);
+      dot.position.set(i.m.position.x, i.m.position.y + 0.39 + j.up * (tall ? 0.2 : 0.62), 0.085);
       dot.scale.set(1 + j.flat * 0.6, 1 - j.flat, 1).multiplyScalar(Math.max(0.001, still ? 1 : pop(seg(t, 0.8, 1.2))));
     },
 

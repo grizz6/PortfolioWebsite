@@ -5,7 +5,8 @@
 
 :root {
   /* The whole palette. Oxblood leads, with paper and near black; gold is the brightest, so it gets the
-     least room and marks the one thing to look at; blush is a pale tint of the red. */
+     least room and marks the one thing to look at; blush is a pale tint of the red. The words on Contact add
+     a blue, a sky and a pink of their own, see js/scenes/contact.js. */
   --accent: #74101f;
   --gold: #f7a328;
   --blush: #f2b8a8;
