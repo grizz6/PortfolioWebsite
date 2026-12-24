@@ -14,7 +14,7 @@ My portfolio website: my work, experience and a way to get in touch.
 - `site/js/scenes`: one 3D scene for each page, and one for the page of a project
 - `site/js/flight.js`: the fall through the marble or a letter, down to the next page
 - `site/js/objects`: the five objects on Work, each built from its project's numbers
-- `site/js/gl`: letters, glass, light, webs and the marble that bounces
+- `site/js/gl`: letters, glass, light, the marble that bounces, and the wet ink the cats on Contact are drawn with
 
 There is no build step. Serve `site/` with any static server to run it.
 

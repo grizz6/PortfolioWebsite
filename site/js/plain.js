@@ -13,6 +13,6 @@ export function plain() {
   document.querySelector("#about ul").classList.remove("sr-only");
   document.querySelectorAll("section[hidden]").forEach((s) => { s.hidden = false; });
   document.querySelectorAll("[data-to]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.to).scrollIntoView()));
-  document.getElementById("copy").addEventListener("click", copyEmail);
+  document.getElementById("copy").addEventListener("click", (e) => { e.preventDefault(); copyEmail(); });
   root.classList.remove("js");
 }

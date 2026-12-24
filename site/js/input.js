@@ -1,5 +1,5 @@
 // The controls: buttons, the marble and everything else that can be clicked in the scenes, dragging,
-// swiping, the wheel and the keys.
+// stirring, swiping, the wheel and the keys.
 import { projects } from "../data/projects.js";
 import { pointer, root, touchUI } from "./state.js";
 import { current, probe, redraw } from "./stage.js";
@@ -18,15 +18,13 @@ const DO = {
   block: (hit) => openProject(hit.i),
   next: () => chooseNext(),
   part: (hit) => pickPart(hit.value),
-  email: (hit) => { poke(hit); copyEmail(); },
-  letter: poke, dome: poke, stamp: poke, web: poke
+  letter: poke, dome: poke, stamp: poke, ink: poke
 };
 // and what the tip beside the pointer says before that
 const SAY = {
   gate: () => (here() === "project" ? "Back to work" : nextPage()),
   block: (hit) => "Open " + projects[hit.i].title,
-  part: (hit) => partName(hit.value),
-  email: () => "Copy email"
+  part: (hit) => partName(hit.value)
 };
 
 let mouse = null, last = "", held = null;
@@ -53,8 +51,17 @@ function focus(e) {
 }
 
 /* ---------- pointer: click, turn an object, or swipe to the next page ---------- */
+// a second finger, or another button: leave everything as it was before the first
+function letGo() {
+  const h = held;
+  held = null;
+  pointer.held = 0;
+  root.classList.remove("dragging");
+  if (h && h.leg) drop(false);
+  else if (h && h.way === "spin" && here() === "project" && !moving()) current().release(0);
+}
 function down(e) {
-  if (!e.isPrimary || e.button > 0) { held = null; return; }
+  if (!e.isPrimary || e.button > 0) { letGo(); return; }
   if (e.pointerType === "mouse" && onControl(e)) return;
   held = { x: e.clientX, y: e.clientY, last: e.clientX, at: performance.now(), from: performance.now(), v: 0, way: "", d: 0, leg: false, touch: e.pointerType !== "mouse", control: onControl(e), id: e.pointerId };
 }
@@ -65,7 +72,11 @@ function move(e) {
   if (e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY, free: !onControl(e) };
   if (!held || e.pointerId !== held.id) return;
   const h = held, dx = e.clientX - h.x, dy = e.clientY - h.y, W = window.innerWidth;
-  if (!h.way && Math.hypot(dx, dy) > (h.touch ? 10 : 9)) h.way = here() === "project" && (Math.abs(dx) > Math.abs(dy) || !h.touch) ? "spin" : h.touch ? "swipe" : "";
+  if (!h.way && Math.hypot(dx, dy) > (h.touch ? 10 : 9)) {
+    const side = Math.abs(dx) > Math.abs(dy) || !h.touch;
+    h.way = side && here() === "project" ? "spin" : side && here() === "contact" && !h.control ? "stir" : h.touch ? "swipe" : "";
+  }
+  pointer.held = h.way === "stir" && !moving() ? 1 : 0;
   if (h.way === "spin" && !moving()) {
     const now = performance.now();
     h.v = h.v * 0.6 + (e.clientX - h.last) / W / Math.max(1, now - h.at) * 1000 * 0.4;
@@ -84,6 +95,7 @@ function move(e) {
 function up(e) {
   const h = held;
   held = null;
+  pointer.held = 0;
   root.classList.remove("dragging");
   if (!h || e.pointerId !== h.id) return;
   if (h.way === "spin") { if (here() === "project" && !moving()) current().release(performance.now() - h.at > 90 ? 0 : h.v); return; }
@@ -93,7 +105,7 @@ function up(e) {
     else if (h.go > 40) step(h.d);
     return;
   }
-  if (e.type === "pointercancel" || h.control || moving()) return;
+  if (h.way === "stir" || e.type === "pointercancel" || h.control || moving()) return;
   const hit = probe(e.clientX, e.clientY);
   if (hit) DO[hit.kind](hit); else if (current().miss) current().miss();
   redraw();
@@ -141,6 +153,7 @@ function press(e) {
 
 /* ---------- buttons ---------- */
 function click(e) {
+  if (e.target.closest("#copy")) { e.preventDefault(); if (!moving()) copyEmail(); return; }
   const b = e.target.closest("button");
   if (!b || moving()) return;
   const byKey = e.detail === 0, d = b.dataset;
@@ -150,7 +163,6 @@ function click(e) {
   else if (d.turn) turn(+d.turn, byKey);
   else if (d.next) step(1, byKey);
   else if (b.id === "p-back") step(-1, byKey);
-  else if (b.id === "copy") copyEmail();
 }
 
 export function bindInput() {

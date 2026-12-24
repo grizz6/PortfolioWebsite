@@ -1,178 +1,345 @@
-// Contact: the email address in thick cream letters over a web of silk. The marble has turned to smoked
-// glass here, and leaps from one dot to another, never knowing which is next: the j of gajurel, the i of
-// grizma, the i of gmail. The web shivers where it lands.
+// Contact: a cat drawn with threads of wet ink. Move through it and the ink runs, then finds its way back.
+// Two seconds after it is finished, or when you click, the whole page is stirred into the next cat. Its
+// shadow is always the cat to come. The dot of the i bounces above the heading, and leads home.
 import * as THREE from "../vendor/three.module.min.js";
-import { Lens } from "../gl/glass.js";
-import { webPicture } from "../gl/gate.js";
-import { studio, sun, reach } from "../gl/light.js";
-import { setLines, dotPlace, plates } from "../gl/letters.js";
-import { marble, hop } from "../gl/marble.js";
-import { silk, sag } from "../gl/web.js";
-import { clamp, hash, pop } from "../util.js";
+import { daylight, sun, lacquer, paper } from "../gl/light.js";
+import { setLines } from "../gl/letters.js";
+import { marble, bounce } from "../gl/marble.js";
+import { TINT, art, loom, onFace } from "../gl/cat.js";
+import { threads } from "../gl/threads.js";
+import { SPIN, Whirl } from "../gl/whirl.js";
+import { pool } from "../gl/stir.js";
+import { aim, close, layout, lighten, tint, untint } from "../tint.js";
+import { root, touchUI } from "../state.js";
+import { clamp, ease, pop, smooth } from "../util.js";
 
-const RED = "#74101f", BALL = 0.178, NEVER = -99;
-const SPOKES = 22, RINGS = 11;
-const WAVE = 3.4;                        // how fast a shiver runs, in units a second
+// The paint of each disc is the wall of the next page. `disc` is where it is, and its radius, in the units
+// the cats are drawn in; `ink` the four colours of the threads; `far` how the wall looks when it is lit.
+const WORLDS = [
+  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: "#1a090c", light: false, disc: [410, 252, 130] },
+  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: "#fff3ee", light: true, disc: [318, 300, 196] },
+  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: "#1a090c", light: false, disc: [330, 250, 150] },
+  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: "#fff3ee", light: true, disc: [300, 366, 268] }
+];
+const START = [290, 350];                // the first whirl opens from here
+const REST = 2;                          // seconds a finished cat stands
+const PATIENCE = 6;                      // the longest it waits for somebody who goes on stirring
+const AGAIN = 0.7;                       // the share of a whirl after which a click may start the next one
+const NEVER = -99, FOV = 24, WALL = -0.5, HIGH = 7;      // the page is HIGH units high, whatever its size
+const FAR = HIGH / 2 / Math.tan(FOV * Math.PI / 360);
+const LIGHT = [-5, 7, 11];
+// where the next cat stands next to this one, so that its shadow can be seen
+const SIDE = [[1.6, -0.5], [1.6, -0.5], [1.5, -0.4], [2.55, -0.5]], BELOW = [[0.55, -0.75], [0.55, -0.75], [0.6, -0.7], [0.95, -1.55]];
+const seg = (t, a, b) => clamp((t - a) / (b - a)), four = (n) => ((n % 4) + 4) % 4;
 
-// how far the web moves at x, y, `since` seconds after something touched it at hx, hy
-const shiver = (d, since) => (since < 0 || since > 4 ? 0 : Math.exp(-((d - since * WAVE) ** 2) * 2.2) * Math.exp(-since * 0.9));
+const extrude = (points, mat, depth, bevel) => new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: Math.max(0.001, depth - 2 * bevel), bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 6, curveSegments: 1 }).translate(0, 0, bevel), mat);
+const EYE = [[-0.21, 0], [-0.1, 0.12], [0.03, 0.15], [0.15, 0.09], [0.21, 0], [0.1, -0.1], [-0.03, -0.12], [-0.14, -0.08]];
+const almond = (way) => new THREE.CatmullRomCurve3(EYE.map(([x, y]) => new THREE.Vector3(x * way, y, 0)), true, "catmullrom", 0.5).getPoints(112).slice(0, -1).map((p) => new THREE.Vector2(p.x, p.y));
+const slit = () => {
+  const side = Array.from({ length: 21 }, (_, i) => new THREE.Vector2(0.01 + 0.035 * Math.sin(Math.PI * i / 20) ** 0.8, -0.1 + 0.011 * i));
+  return [...side, ...side.map((p) => new THREE.Vector2(-p.x, p.y)).reverse()];
+};
 
 export default function contact(renderer) {
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 80);
-  scene.background = new THREE.Color(RED);
-  scene.environment = studio(renderer, "#6d5c58", [["#fffaf6", 8, 6, 4, -7, 8, 8], ["#fff2ea", 3, 2, 9, 10, 2, 5], ["#ffffff", 4, 3, 1.6, 2, 9, 9]]);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), new THREE.MeshStandardMaterial({ color: RED, roughness: 0.82 })), key = sun(3, [-5, 7, 11], 6.6);
-  wall.position.z = -0.42;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80), front = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
+  scene.environment = daylight(renderer);
+  front.position.z = FAR;
+  const plaster = paper("#ffffff"), wall = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), plaster), key = sun(2.7, LIGHT, 8);
+  wall.position.z = WALL;
   wall.receiveShadow = true;
-  const mat = new THREE.MeshPhysicalMaterial({ color: "#fff3ee", roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.1 });
+  key.shadow.intensity = 0.5;
 
-  // the address on two lines of one width, and on three for tall screens
-  const group = (lines, even) => {
-    const l = setLines(lines, mat, { lead: 0.98, depth: 0.2 }), g = new THREE.Group(), pads = plates(l, { group: g });
-    const second = Math.max(...l.filter((o) => o.row === 1).map((o) => o.x + o.w / 2));
-    l.forEach((o, i) => {
-      o.k = even && o.row ? l.width / second : 1;
-      if (even && o.row) { o.x *= o.k; o.y = 0.27 * o.k - 1.36; }
-      o.m.scale.setScalar(o.k);
-      pads[i].position.set(o.x, o.y, 0.2);
-      pads[i].scale.setScalar(o.k);
-      g.add(o.m);
-    });
-    /* one plate over the whole address as well, so that no gap between two letters is dead */
-    const x0 = -0.05, x1 = l.width + 0.05, y1 = 0.85, y0 = Math.min(...l.map((o) => o.y)) - 0.6;
-    const all = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, 0.02), new THREE.MeshBasicMaterial({ visible: false }));
-    g.add(all);
-    const dots = l.filter((o) => o.ch === "ı" || o.ch === "ȷ").map((o) => dotPlace(o, 0.26).setY(o.y + 0.4 * o.k + BALL * 0.35));
-    return { l, g, width: l.width, pads, all, dots, y: (y0 + y1) / 2 };
+  const n = touchUI ? 72 : 96, weave = loom(n), cat = threads(TINT, n, touchUI ? 6 : 8), next = new Float32Array(cat.at.length);
+  const gold = new THREE.MeshPhysicalMaterial({ color: "#f7a328", roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }), black = lacquer();
+  const eyes = [[257, 220, -1], [340, 220, 1]].map(([x, y, way]) => {
+    const g = new THREE.Group(), lid = new THREE.Group(), pupil = extrude(slit(), black, 0.03, 0.01);
+    pupil.position.z = 0.05;
+    lid.rotation.z = way * 0.12;
+    lid.add(extrude(way > 0 ? almond(1) : almond(-1).reverse(), gold, 0.05, 0.02), pupil);
+    g.add(lid);
+    cat.mesh.add(g);
+    return { g, lid, pupil, x, y, open: 0, want: 0 };
+  });
+  const rim = Array.from({ length: 9 }, (_, i) => new THREE.Vector2(0.94 + Math.cos(i / 16 * Math.PI) * 0.06, 0.16 + Math.sin(i / 16 * Math.PI) * 0.08));
+  const paint = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const disc = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(1, 0), ...rim, new THREE.Vector2(0, 0.24)], 160).rotateX(Math.PI / 2), paint);
+  disc.geometry.computeVertexNormals();
+  disc.castShadow = disc.receiveShadow = true;
+
+  const whirl = new Whirl(renderer), from = new THREE.Color(), to = new THREE.Color();
+  const type = whirl.lacquer(lacquer({ color: "#ffffff" }), from, to), glass = whirl.lacquer(lacquer({ color: "#ffffff" }), from, to);
+  glass.userData.kind = "ink";
+  const words = new THREE.Group(), l = setLines(["Stuck on", "somethıng?"], type, { lead: 0.87, depth: 0.17, indent: 0.5, track: -0.043 }), dot = marble(0.112, glass), i = l.find((o) => o.ch === "ı");
+  l.forEach((o) => { o.m.position.set(o.x, o.y, 0); words.add(o.m); });
+  words.add(dot);
+  scene.add(wall, disc, cat.mesh, words, key, key.target);
+
+  // In a picture the letters only throw their shadow and wear nothing. On the page they lie on top of the rest.
+  const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), letters = [...l.map((o) => o.m), dot];
+  const wear = (on) => { l.forEach((o) => { o.m.material = on ? type : none; }); dot.material = on ? glass : none; };
+  const show = (on) => { wall.visible = cat.mesh.visible = disc.visible = on; };
+  letters.forEach((m, j) => { m.renderOrder = j ? 2 : 1; m.frustumCulled = false; });
+  letters[0].onBeforeRender = () => { if (letters[0].material !== none) renderer.clearDepth(); };
+
+  const px2 = new THREE.Vector2(), clear = new THREE.Color();
+  let W = 1, H = 1, unit = 1, k = 1, size = 1, middle = [0, 0], drop = SIDE, box = [0, 0, 0, 0], tall = false, sea = null, cell = 1, was = null;
+  // `who` is the cat to be, `shown` the one that is drawn: a cat that is carried off goes on moving until the
+  // new one can be seen, and only then becomes a picture
+  let who = 0, shown = 0, first = true, spun = NEVER, came = 0, asked = 0, stirred = NEVER, busy = NEVER, drawn = NEVER, blank = true, now = 0;
+  let pose = null, lean = 0, look = 0, nod = 0, near = 0, lure = 0, tinted = false, trial = false;
+  const flat = { x: 0, y: 0, z: 1e4 };
+  const world = () => WORLDS[four(who)];
+  // paints everything in the colours of the cat that is drawn
+  const dress = () => {
+    const w = WORLDS[four(shown)], [x, y] = art(w.disc[0], w.disc[1]), g = (FAR - WALL) / FAR, r = w.disc[2] / 100 * k * g;
+    plaster.color.set(w.wall);
+    cat.dye(w.ink);
+    paint.color.set(WORLDS[four(shown + 1)].wall);
+    disc.position.set((middle[0] + x * k) * g, (middle[1] + y * k) * g, WALL);
+    disc.scale.set(r, r, 1);
+    from.set((first ? world() : WORLDS[four(who - 1)]).type);
+    to.set(world().type);
   };
-  const wide = group(["gaȷurel.grızma", "@gmaıl.com"], true), narrow = group(["gaȷurel.", "grızma@", "gmaıl.com"], false);
-
-  /* the web: spokes from a point behind the address, and threads that sag between them, with dew where they meet */
-  const middle = new THREE.Vector3(0, 0, 0), node = (i, r) => {
-    const a = (i + 0.35 * (hash(i, 1) - 0.5)) / SPOKES * Math.PI * 2, far = 0.34 + r * 0.42 + r * r * 0.062 + 0.09 * (hash(i, r) - 0.5);
-    return new THREE.Vector3(Math.cos(a) * far * 1.12, Math.sin(a) * far, 0);
+  // where the whirl is; it comes out of the disc of the last cat
+  const turn = (still) => {
+    const [x, y] = art(...(first ? START : WORLDS[four(who - 1)].disc));
+    whirl.at(still ? SPIN : now - spun, now, W / 2 + (middle[0] + x * k) / unit, H / 2 + (middle[1] + y * k) / unit);
   };
-  const lines = [];
-  for (let i = 0; i < SPOKES; i++) {
-    const end = node(i, RINGS + 9), spoke = [middle];
-    for (let k = 1; k <= 18; k++) spoke.push(end.clone().multiplyScalar(k / 18));
-    lines.push(spoke);
-    for (let r = 0; r < RINGS + 6; r++) lines.push(sag(node(i, r), node((i + 1) % SPOKES, r), middle, 0.1, 7));
-  }
-  const u = { uT: { value: 0 }, uHits: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 0, NEVER)) }, uHand: { value: new THREE.Vector3(99, 99, 0) }, uBorn: { value: 1 } };
-  const threads = new THREE.Mesh(silk(lines, 0.0055, 3), new THREE.ShaderMaterial({
-    uniforms: u, transparent: true,
-    vertexShader: `uniform float uT;uniform vec3 uHits[3];uniform vec3 uHand;varying float vHot,vR,vN;
-      void main(){ vec3 p=position; vR=length(p.xy); vHot=0.; float push=0.;
-        for(int i=0;i<3;i++){ float s=uT-uHits[i].z; if(s>=0.&&s<4.){ float d=distance(p.xy,uHits[i].xy); float w=exp(-pow(d-s*${WAVE.toFixed(1)},2.)*2.2)*exp(-s*.9); push+=w*.3*sin((d-s*${WAVE.toFixed(1)})*5.+1.5); vHot+=w; } }
-        float h=exp(-dot(p.xy-uHand.xy,p.xy-uHand.xy)*1.7)*uHand.z; push+=h*.22; vHot+=h*.75;
-        push+=sin(uT*.7+p.x*1.3)*cos(uT*.5+p.y*1.7)*.03;
-        p.z+=push; vN=normal.y*.5+.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-    fragmentShader: `uniform float uBorn;varying float vHot,vR,vN;
-      void main(){ float born=smoothstep(0.,1.,uBorn*9.-vR); vec3 c=mix(vec3(.80,.30,.26)*(.55+vN*.45),vec3(1.5,.86,.26),clamp(vHot,0.,1.));
-        gl_FragColor=vec4(c,born*(.62+.38*clamp(vHot,0.,1.)));
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`
-  }));
-  const beads = [];
-  for (let r = 0; r < RINGS + 6; r++) for (let i = 0; i < SPOKES; i++) if (hash(i, r + 20) > 0.42) beads.push({ p: node(i, r), size: 0.011 + 0.026 * hash(i, r + 40) ** 2.4 });
-  const dew = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshPhysicalMaterial({ color: "#ffd9cc", roughness: 0.04, metalness: 0.35, clearcoat: 1, envMapIntensity: 1.5 }), beads.length);
-  dew.frustumCulled = threads.frustumCulled = false;
-  const web = new THREE.Group();
-  web.add(threads, dew);
-  web.position.z = -0.16;
 
-  const lens = new Lens(renderer, { magnify: 1.5, edge: 0.75, tint: "#cdb9b4", rim: "#3a1013", web: webPicture() });
-  const dot = marble(BALL, lens.mat);
-  dot.renderOrder = 5;
-  scene.add(wall, key, key.target, web, wide.g, narrow.g, dot);
-
-  let far = 0, down = 0, tall = false, at = wide, now = 0, pressed = null, beat = -1, seed = 0, line = [0], turn = 0;
-  const o = new THREE.Object3D(), spot = new THREE.Vector3();
-  // which dot comes after n bounces: any but the one it is on
-  const which = (n) => {
-    while (line.length <= n) line.push((line[line.length - 1] + 1 + Math.floor(hash(line.length, seed) * 2)) % 3);
-    return line[n];
+  // the shadow is the next cat: its threads lie just off the wall, moved back along the light so that the
+  // shadow lands where it should
+  const cast = () => {
+    const h = 0.34, z = (WALL + h - cat.mesh.position.z) / size, grow = (FAR - WALL) / FAR * 1.04, [dx, dy] = drop[four(shown)], g = k * grow / size;
+    const x0 = ((middle[0] + dx * k) * grow + LIGHT[0] / LIGHT[2] * h - cat.mesh.position.x) / size, y0 = ((middle[1] + dy * k) * grow + LIGHT[1] / LIGHT[2] * h - cat.mesh.position.y) / size;
+    for (let j = 0; j < next.length; j += 4) {
+      cat.shade[j] = x0 + next[j] * g;
+      cat.shade[j + 1] = y0 + next[j + 1] * g;
+      cat.shade[j + 2] = z + next[j + 2] * 0.02;
+      cat.shade[j + 3] = next[j + 3] * 1.15 * g;
+    }
   };
-  const place = (n) => at.dots[which(n)];
-  const touch = (x, y, t) => { u.uHits.value[turn++ % 3].set(x - web.position.x, y - web.position.y, t); };
 
-  return {
+  // the view may have moved, on the way out through the dot: this takes a point of the screen back to where it was
+  const A = new THREE.Matrix3(), B = new THREE.Matrix3(), P = new THREE.Matrix4();
+  const onWall = (c, m) => {
+    const e = P.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).elements;
+    return m.set(e[0], e[4], e[8] * WALL + e[12], e[1], e[5], e[9] * WALL + e[13], e[3], e[7], e[11] * WALL + e[15]);
+  };
+  const seeAgain = () => {
+    const v = whirl.u.uView.value;
+    v.set(W / 2, 0, W / 2, 0, H / 2, H / 2, 0, 0, 1).multiply(onWall(front, A)).multiply(onWall(cam, B).invert()).multiply(A.set(2 / W, 0, -1, 0, 2 / H, -1, 0, 0, 1));
+  };
+
+  const fitPictures = () => whirl.size(trial ? px2.set(64, 48) : renderer.getDrawingBufferSize(px2), touchUI ? 2.6e6 : 4e6);
+  // Draws everything but the letters into a picture. In the thick of a whirl a coarser one will do, and only as
+  // much of it as can be seen.
+  const brew = (share, part) => {
+    fitPictures();
+    whirl.room(part && whirl.now.along < 0.6 ? share * 0.75 : share, part && !sea.live);
+    renderer.getClearColor(clear);
+    renderer.setClearColor(WORLDS[four(shown)].wall);
+    wear(false);
+    renderer.setRenderTarget(whirl.fresh);
+    renderer.render(scene, front);
+    wear(true);
+    renderer.setClearColor(clear, renderer.getClearAlpha());
+    drawn = now;
+  };
+  // what is on the page now becomes the picture that is carried off
+  const keep = () => {
+    if (now - drawn > 0.1) brew(1, false);
+    whirl.stirred(sea);
+    whirl.keep();
+    renderer.setRenderTarget(null);
+  };
+
+  const s = {
     scene, cam, gate: dot,
+    get light() { return world().light; },
+    get ground() { return world().far; },
+    get heavy() { return whirl.now.go; },
 
     fit(t) {
+      const d = layout(), turned = Math.abs(Math.log(window.innerWidth / window.innerHeight / (W / H))) > 0.25;
+      if (turned && whirl.now.go) { spun = NEVER; came = now; shown = who; }     // the old picture does not fit a screen that was turned
       tall = t;
-      at = tall ? narrow : wide;
-      far = tall ? reach(cam, narrow.width * 1.12, 8.6) : reach(cam, wide.width * 1.09, 4.75);
-      down = tall ? 0 : clamp((600 - window.innerHeight) / 200) * 0.36;   // on a short screen the links need the room below
-      wide.g.visible = !tall;
-      narrow.g.visible = tall;
-      web.position.set(at.width * (tall ? 0.6 : 0.66), at.y + (tall ? 0.2 : 0.1), web.position.z);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      unit = HIGH / H;
+      const at = (x, y) => [(x - W / 2) * unit, (H / 2 - y) * unit];
+      box = d.cat;
+      k = Math.min(box[2] / 620, box[3] / 700) * (tall ? 90 : 84) * unit;
+      const c = at(box[0] + box[2] / 2, box[1] + box[3] / 2), z = WALL + 2.3 * k, f = (FAR - z) / FAR;
+      middle = [c[0] - (tall ? 0.1 : 0.3) * k, c[1] + 0.35 * k];
+      cat.mesh.position.set(middle[0] * f, middle[1] * f, z);
+      size = k * f;
+      cat.mesh.scale.setScalar(size);
+      cat.eye.set(-middle[0] * f / size, -middle[1] * f / size, (FAR - z) / size);
+      drop = tall ? BELOW : SIDE;
+      const wide = d.size * unit, o = at(d.x + d.w - l.width * d.size, d.y);
+      words.scale.setScalar(wide);
+      words.position.set(tall ? at(d.x, 0)[0] : o[0], o[1] - 0.8 * wide, WALL + 0.21 * wide);
+      const wx = Math.max(3.6 * W / H, 2.6) + 0.8, sc = key.shadow.camera;
+      Object.assign(sc, { left: -wx, right: wx, top: 4.4, bottom: -4.4 });
+      sc.updateProjectionMatrix();
+      /* the same grain both ways, and no finer than the shadow needs */
+      const grain = (v) => Math.min(touchUI ? 2048 : 3072, Math.ceil(v * 2 / 0.0043 / 256) * 256), map = key.shadow.mapSize;
+      if (map.x !== grain(wx) || map.y !== grain(4.4)) {
+        map.set(grain(wx), grain(4.4));
+        if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+      }
+      front.aspect = W / H;
+      front.updateProjectionMatrix();
+      front.updateMatrixWorld();
+      const high = whirl.fit(W, H, W / 2 + middle[0] / unit, H / 2 + middle[1] / unit, tall ? Math.min(H * 0.4, W * 0.98) : Math.min(H * 0.86, W * 0.52), Math.max(9, H * (tall ? 0.017 : 0.025)), W > H ? 112 : 64);
+      if (high) sea = pool(whirl.own.uGrid.value.x, high);
+      cell = W / whirl.own.uGrid.value.x;
+      cam.position.copy(front.position);
+      drawn = NEVER;
+      dress();
     },
 
-    enter() {
-      pressed = null;
-      beat = -1;
-      seed = Math.floor(Math.random() * 1000);
-      line = [Math.floor(Math.random() * 3)];
-      u.uHits.value.forEach((v) => v.set(0, 0, NEVER));
+    enter(_, settled) {
+      who = shown = asked = 0;
+      stirred = busy = drawn = NEVER;
+      first = blank = !settled;
+      spun = settled ? NEVER : 0.15;
+      came = settled ? 13 : spun + SPIN;
+      was = null;
+      aim.on = aim.hold = tinted = trial = false;
+      whirl.start(SPIN);
+      sea.still();
+      untint();
+      dress();
     },
 
     update(t, dt, p, still) {
+      const away = root.classList.contains("flying") || root.dataset.page !== "contact", since = t - spun;
       now = t;
-      const s = still ? 0 : 1, w = at.width;
-      const q = hop(dot, place, t - 0.9, { rise: 0.42, far: 0.13, out: 0.55, beat: 1.3, still });
-      if (!still && t > 0.9 && q.n !== beat) { beat = q.n; spot.copy(place(q.n)); touch(spot.x, spot.y, t); }
-      if (!still) { const come = pop((t - 0.2) / 0.7); dot.scale.multiplyScalar(Math.max(0.01, come)); }
+      cam.position.copy(front.position);
+      cam.quaternion.identity();
+      cam.updateMatrixWorld();
 
-      for (const l of at.l) {
-        const born = still ? 1 : pop((t - 0.1 - (l.x / w) * 0.6 - l.row * 0.12) / 0.9), near = Math.exp(-((p.wx - l.x) ** 2 + (p.wy - l.y) ** 2) * 2.4) * p.on;
-        let jump = 0;
-        if (pressed && !still) {                   // a click runs outwards from the letter you hit
-          const k = (t - pressed.t) * 6 - Math.hypot(l.x - pressed.x, l.y - pressed.y) * 1.2;
-          if (k > 0 && k < 2) jump = Math.sin(Math.PI * k / 2) * 0.4;
-        }
-        const land = shiver(Math.hypot(l.x - spot.x, l.y + 0.4 - spot.y), t - 0.9 - beat * 1.3) * s;
-        l.m.position.set(l.x, l.y, 0.02 + near * 0.18 + jump - land * 0.06 + 0.014 * Math.sin(t * 1.4 - l.x * 1.1) * s - (1 - born) * 0.4);
-        l.m.rotation.set(-near * (p.wy - l.y) * 0.25, near * (p.wx - l.x) * 0.3, 0);
+      /* time for the next cat? It waits while you hold the ink or are on a link, and until the ink has settled */
+      if (p.held || (aim.hold && !away)) busy = t;
+      if (!still && !away && !asked && t - came >= REST && t - busy >= 1 && (t - stirred >= 1 || t - Math.max(came, busy) >= PATIENCE)) asked = 1;
+      if (asked && (still || since > SPIN * AGAIN)) {
+        const rest = since >= SPIN && !sea.live;
+        asked--;
+        if (!still && !rest) { turn(); keep(); }
+        whirl.start(since);
+        first = false;
+        if (still || !rest) shown = who + 1;
+        who++;
+        spun = still ? NEVER : t;
+        came = still ? t : t + SPIN;
+        dress();
+        lighten(world().light);
+      }
+      turn(still);
+      if (shown !== who && (whirl.now.rad > -6 || sea.live)) {
+        whirl.own.uGo.value = 0;
+        keep();
+        whirl.own.uGo.value = 1;
+        shown = who;
+        dress();
       }
 
-      u.uT.value = still ? 0 : t;
-      u.uBorn.value = still ? 1 : Math.min(1, t / 1.8);
-      u.uHand.value.set(p.wx - web.position.x, p.wy - web.position.y, p.on);
-      beads.forEach((b, i) => {
-        let z = Math.sin(t * 0.7 + b.p.x * 1.3) * Math.cos(t * 0.5 + b.p.y * 1.7) * 0.03 * s;
-        for (const v of u.uHits.value) { const d = Math.hypot(b.p.x - v.x, b.p.y - v.y), since = t - v.z; z += shiver(d, since) * 0.3 * Math.sin((d - since * WAVE) * 5 + 1.5); }
-        z += Math.exp(-((b.p.x - u.uHand.value.x) ** 2 + (b.p.y - u.uHand.value.y) ** 2) * 1.7) * p.on * 0.22;
-        o.position.set(b.p.x, b.p.y - b.size * 0.5, z);
-        o.scale.setScalar(b.size * (still ? 1 : Math.max(0.001, Math.min(1, t * 5 - b.p.length() * 0.9))));
-        o.updateMatrix();
-        dew.setMatrixAt(i, o.matrix);
+      /* the cat looks at the link you point at, or at the pointer, or just around */
+      const e = ease(dt, 4.5, still), px = (p.tx + 1) / 2 * W, py = (1 - p.ty) / 2 * H, over = !away && p.over && px > box[0] && px < box[0] + box[2] && py > box[1] && py < box[1] + box[3];
+      look += ((still ? 0 : aim.on ? 1 : p.over ? p.tx : Math.sin(t * 0.5) * 0.3) - look) * e;
+      nod += ((still ? 0 : -(aim.on ? aim.y : p.over ? p.ty : 0)) - nod) * e;
+      near += ((over ? 1 : 0) - near) * ease(dt, 7, still);
+      lure += ((aim.on ? 1 : 0) - lure) * ease(dt, 8, still);
+      const i4 = four(shown), here = t - came, up = Math.max(near, lure);
+      if (shown === who) {
+        const hello = i4 || still ? 0 : smooth(seg(here, -0.5, -0.1)) * (1 - smooth(seg(here, 3, 3.3)));
+        eyes.forEach((o, m) => { o.want = !still && here < -0.6 ? 0 : i4 === 1 ? 1 : still ? 0 : i4 === 3 ? (m ? lure : up) : Math.max(up, hello); });
+      }
+      eyes.forEach((o) => { o.open += (o.want - o.open) * ease(dt, 14, still); });
+      lean = still ? 0 : look * 0.07 + Math.sin(t * 0.55) * 0.016;
+      const time = still ? 20 : t;
+      pose = weave(cat.at, i4, time, cat.eye, lean, { x: look, y: nod, shut: i4 === 3 ? 1 : 1 - smooth(seg(Math.max(eyes[0].open, eyes[1].open), 0.05, 0.35)) });
+      weave(next, four(i4 + 1), time, flat, 0, {});
+      cast();
+      cat.moved();
+
+      /* the pointer stirs */
+      const rub = !still && !away && (p.over || p.held);
+      if (rub && was) {
+        const x = px - was[0], y = was[1] - py, far = Math.hypot(x, y) / cell;
+        if (far > 0.02) {
+          const d = Math.max(dt, 1 / 120), hard = (p.held ? 1 : 0.55) / cell / d, vx = clamp(x * hard, -150, 150), vy = clamp(y * hard, -150, 150), r = p.held ? (tall ? 5 : 6.2) : tall ? 3.4 : 4.2, m = Math.min(8, Math.ceil(far / 2) + 1);
+          if (far * cell / d > Math.min(W, H) * 0.4) stirred = t;
+          for (let j = 1; j <= m; j++) sea.push((was[0] + x * j / m) / cell - 0.5, (H - was[1] + y * j / m) / cell - 0.5, vx, vy, r);
+        }
+      }
+      was = rub ? [px, py] : null;
+      sea.step(Math.min(dt, 1 / 30));
+
+      /* on the way out the menu goes on changing for as long as it lies over this page */
+      if (!away) tinted = whirl.now.go;
+      if (whirl.now.go && (!away || (tinted && close.contact))) tint(whirl, (first ? world() : WORLDS[four(who - 1)]).light, world().light); else untint();
+
+      eyes.forEach((o) => {
+        const wink = t % 4.7, blink = wink < 0.24 && !still ? 1 - (1 - Math.abs(wink / 0.12 - 1)) * seg(o.open, 0.6, 0.95) : 1;
+        o.g.visible = o.open > 0.04;
+        if (!o.g.visible) return;
+        const h = pose.h, [ax, ay] = art(...onFace(h, o.x, o.y)), z = 0.55, q = (cat.eye.z - z) / cat.eye.z;
+        const ex = cat.eye.x + (ax - cat.eye.x) * q, ey = cat.eye.y + (ay - cat.eye.y) * q, cl = Math.cos(lean), sl = Math.sin(lean);
+        o.g.position.set(ex * cl + z * sl, ey, z * cl - ex * sl);
+        o.g.scale.setScalar(q * h.s);
+        o.g.rotation.z = -h.r;
+        o.lid.scale.set(0.95, 0.95 * Math.max(0.04, o.open * blink), 1);
+        o.pupil.position.set(clamp(look, -1, 1) * 0.075, -clamp(nod, -1, 1) * 0.02, 0.05);
       });
-      dew.instanceMatrix.needsUpdate = true;
-
-      const ax = w / 2, ay = (tall ? -0.55 : -0.02) - down;
-      cam.position.set(ax + p.x * 2 + Math.sin(t * 0.25) * 0.7 * s, ay + p.y - 0.3, far);
-      cam.lookAt(ax, ay, 0);
-      lens.measure(cam, dot.position, BALL);
+      l.forEach((o, m) => {
+        const a = still ? 1 : seg(t, 0.1 + m * 0.045, 0.7 + m * 0.045);
+        o.m.scale.setScalar(Math.max(0.001, pop(a)));
+        o.m.position.z = (1 - smooth(a)) * 0.8;
+      });
+      const j = still ? { up: 0, flat: 0 } : bounce(Math.max(0, t - 1.1), 1.35);
+      dot.position.set(i.x, i.y + 0.39 + j.up * 0.36, 0.085);
+      dot.scale.set(1 + j.flat * 0.6, 1 - j.flat, 1).multiplyScalar(Math.max(0.001, still ? 1 : pop(seg(t, 0.8, 1.2))));
     },
 
-    draw(target) { lens.draw(scene, cam, dot, () => {}, target); },
-
-    over(ray) {
-      if (ray.intersectObject(dot.target)[0]) return { kind: "gate" };
-      const l = ray.intersectObjects(at.pads, false)[0];
-      if (l) return { kind: "email", i: l.object.userData.i };
-      const a = ray.intersectObject(at.all, false)[0];
-      if (a) return { kind: "email", x: a.point.x, y: a.point.y };
-      const b = ray.intersectObject(wall)[0];
-      return b ? { kind: "web", x: b.point.x, y: b.point.y, quiet: true } : null;
+    // At rest this is one plain drawing. While something moves, everything but the letters is drawn into a
+    // picture first, and poured onto the page from there.
+    draw(target) {
+      const { go, rad } = whirl.now;
+      if (blank && go) {
+        /* the very first whirl starts from the empty wall; the plain drawing before it gets everything ready */
+        blank = false;
+        renderer.setRenderTarget(target);
+        renderer.render(scene, cam);
+        fitPictures();
+        whirl.old.setSize(whirl.fresh.width, whirl.fresh.height);
+        wear(false);
+        cat.mesh.visible = disc.visible = false;
+        renderer.setRenderTarget(whirl.old);
+        renderer.render(scene, front);
+        wear(true);
+        show(true);
+      }
+      if (!go && !sea.live) { renderer.setRenderTarget(target); renderer.render(scene, cam); return; }
+      if (shown !== who) brew(1, false);
+      else if (rad > -6 || !go) brew(target ? target.viewport.z / target.width : 1, go);
+      whirl.stirred(sea);
+      seeAgain();
+      whirl.pour(target, shown === who ? whirl.old : whirl.fresh);
+      const plain = renderer.autoClear, shadows = renderer.shadowMap.autoUpdate;
+      renderer.autoClear = renderer.shadowMap.autoUpdate = false;
+      show(false);
+      renderer.render(scene, cam);
+      show(true);
+      renderer.autoClear = plain;
+      renderer.shadowMap.autoUpdate = shadows;
     },
-    press(hit) {
-      const l = hit.i === undefined ? hit : at.l[hit.i];
-      if (hit.kind === "email") pressed = { x: l.x, y: l.y, t: now };
-      touch(l.x, l.y, now);
-    }
+
+    over(ray) { return ray.intersectObject(dot.target)[0] ? { kind: "gate" } : { kind: "ink", quiet: true }; },
+    press() { if (!first || now > SPIN * 0.8) asked = Math.min(3, asked + 1); },
+    // one small drawing in the middle of a whirl, so that the first real one does not wait for the graphics card
+    rehearse() { s.enter(0, false); trial = true; s.update(SPIN / 2, 0, { x: 0, y: 0, tx: 0, ty: 0, over: 0, held: 0 }, false); }
   };
+  return s;
 }

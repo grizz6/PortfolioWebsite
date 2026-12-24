@@ -38,17 +38,22 @@
 
   .js[data-page="home"] .cue { left: auto; right: calc(var(--gx) - 14px); bottom: calc(17px + env(safe-area-inset-bottom, 0px)); translate: none; }
 
-  #contact h2 { font-size: clamp(46px, 12.4vw, 84px); }
-  .bar { gap: 2px 22px; }
-  .bar .year { margin-left: 0; }
-  .js[data-page="contact"] .cue { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  /* the cat between the heading and the links; --m is as high as the address at the bottom */
+  #contact { --u: min(1.72vw, 1.05vh); --f: clamp(28px, min(8.6vw, 5.2vh), 60px); --t: calc(58px + env(safe-area-inset-top, 0px)); --m: calc(var(--f) * 1.92 + 27px + max(18px, env(safe-area-inset-bottom, 0px))); }
+  #contact h2 { left: var(--gx); right: auto; top: var(--t); }
+  .cat { left: 4%; width: 92%; top: calc(var(--t) + var(--u) * 14.6); bottom: auto; height: calc(100% - var(--t) - var(--u) * 14.6 - var(--m) - 104px); }
+  .way { font-size: clamp(17px, 2.6vw, 24px); }
+  .li { left: var(--gx); right: auto; top: auto; bottom: calc(var(--m) + 53px); }
+  .gh { right: var(--gx); top: auto; bottom: calc(var(--m) + 61px); }
+  .ig { left: 26%; right: auto; top: auto; bottom: calc(var(--m) + 7px); }
+  .mail { bottom: max(18px, env(safe-area-inset-bottom, 0px)); font-size: var(--f); }
+  .js[data-page="contact"] .cue { left: calc(var(--gx) - 14px); translate: none; }
 }
 
 @media (max-width: 380px) and (max-aspect-ratio: 17/20) {
   nav button { padding: 0 6px; font-size: 14px; white-space: nowrap; }
   nav .brand { margin-left: -6px; }
   nav .links { margin-right: -6px; }
-  .bar .year { flex-basis: 100%; }
 }
 
 /* small phones */
@@ -91,7 +96,6 @@
   #p-foot .btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
   .turns { margin-top: 0; }
   .lead { max-width: 36vw; line-height: 1.3; }
-  #contact h2 { font-size: 40px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 17/20) {
   :root { --top: 60px; --bot: 14px; }
@@ -116,11 +120,13 @@
   #about h2 { top: calc(var(--top) - 6px); }
   .lead { top: calc(var(--top) + 26px); max-width: 33vw; font-size: 11.5px; line-height: 1.25; }
   .js .cue { left: auto; right: calc(var(--gx) - 14px); translate: none; }
-  #contact h2 { max-width: none; font-size: 28px; white-space: nowrap; }
-  .bar { right: calc(var(--gx) + 90px); flex-wrap: nowrap; gap: 4px 20px; white-space: nowrap; }
-  #said { position: absolute; opacity: 0; }
-  .bar .year { display: none; }
-  .js[data-page="contact"] .cue { bottom: calc(17px + env(safe-area-inset-bottom, 0px)); }
+  #contact h2 { top: 56px; }
+  .way { font-size: 16px; }
+  .li { right: 30%; top: 46%; }
+  .gh { top: 46%; }
+  .ig { right: 33%; top: 58.5%; }
+  .mail { bottom: 12px; }
+  .js[data-page="contact"] .cue { left: 50%; right: auto; translate: -50% 0; }
 }
 
 @media (max-height: 480px) and (min-aspect-ratio: 17/20) and (max-aspect-ratio: 19/10) {
