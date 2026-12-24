@@ -22,7 +22,6 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 #home { --big: clamp(27px, 2.6vw, 40px); }
 .role { left: var(--gx); top: calc(var(--top) + 6px); max-width: 13.5em; color: var(--accent); font-size: var(--big); }
 .more { left: var(--gx); top: calc(var(--top) + 20px + 1.9 * var(--big)); font-size: 18px; }
-#see { left: var(--gx); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 
 /* work: the word and the projects are in the scene; the list is for keys and screen readers */
 .js #work > * { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -58,7 +57,7 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 
 /* the plain page, without the script or without 3D graphics */
 html:not(.js) body { max-width: 46em; margin: 0 auto; padding: 24px var(--gx) 80px; }
-html:not(.js) :is(#stage, #tip, .cue, #project, #see) { display: none; }
+html:not(.js) :is(#stage, #tip, .cue, #project) { display: none; }
 html:not(.js) :is(nav, .links) { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 html:not(.js) section { padding-top: 56px; }
 html:not(.js) :is(h1, h2) { margin-bottom: 0.3em; font-size: clamp(44px, 9vw, 84px); font-weight: 900; line-height: 0.95; letter-spacing: -0.05em; }

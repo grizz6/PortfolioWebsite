@@ -14,7 +14,7 @@
 
   #home { --big: clamp(28px, 7.7vw, 46px); }
   .role { top: calc(var(--top) + 8px); max-width: 9.4em; }
-  .more { right: var(--gx); top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-width: 19em; }
+  .more { right: calc(var(--gx) + 92px); top: auto; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: 19em; text-wrap: balance; }
 
   .detail { right: var(--gx); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; }
   .detail h2 { font-size: clamp(44px, 12.4vw, 84px); }
@@ -127,10 +127,6 @@
   .ig { right: 33%; top: 58.5%; }
   .mail { bottom: 12px; }
   .js[data-page="contact"] .cue { left: 50%; right: auto; translate: -50% 0; }
-}
-
-@media (max-height: 480px) and (min-aspect-ratio: 17/20) and (max-aspect-ratio: 19/10) {
-  #see { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
