@@ -1,6 +1,6 @@
 // The stage: one canvas behind the words, the scene that plays on it, and what lies under the pointer.
 // A scene is { scene, cam, gate, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }
-// and may have draw(target), press(hit), miss() and hover(hit). `gate` is the mesh that leads on to the
+// and may have draw(target), press(hit), miss(), hover(hit) and rehearse(). `gate` is the mesh that leads on to the
 // next page (js/gl/gate.js). A scene is built the first time it is needed, or in a quiet moment before.
 import * as THREE from "./vendor/three.module.min.js";
 import { calm, pointer, root } from "./state.js";
@@ -17,13 +17,16 @@ import contact from "./scenes/contact.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
 const PIXELS = 4e6;            // the most a frame may have
-const SLOW = 26;               // a frame longer than this, in ms, is too slow: draw fewer pixels
-const LEAST = 0.62;            // but never fewer than this share of them, side by side
+const SLOW = 21;               // a frame longer than this, in ms, is too slow: draw fewer pixels
+const LEAST = 0.62, STEP = 0.85; // but never fewer than this share of them, side by side
 export const SETTLED = 12;     // seconds into a scene when everything has arrived
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, photos, made = {}, way = null, now = null, clock = 0, last = 0, dirty = true, share = 1, sum = 0, seen = 0, pilot = null;
+let renderer, photos, made = {}, way = null, now = null, clock = 0, last = 0, dirty = true, share = 1, pilot = null, usual = 1 / 60, coarser = false;
+// how long frames take: one count for a scene at rest, one for flights and scenes with a lot going on (`heavy`)
+const counts = [0, 1].map(() => ({ sum: 0, seen: 0, full: 0 }));     // full: the mean with all the pixels
+let kept = false;
 
 const BUILD = {
   home: () => home(renderer),
@@ -56,6 +59,7 @@ export function play(name, t = 0) {
   now = made[name];
   clock = t;
   dirty = true;
+  counts[0].sum = counts[0].seen = 0;
 }
 export const time = () => clock;
 
@@ -112,14 +116,34 @@ export async function warm() {
     await compile(s);
     await free();
     if (now !== s) paint(renderer, s, small);
+    if (now !== s && s.rehearse) { s.rehearse(); paint(renderer, s, small); s.enter(0, true); }
   }
   small.dispose();
 }
 
+// A screen that cannot keep up gets fewer pixels, a step at a time. If the fewest are no faster than all of
+// them were, the pixels were not the reason (a laptop or a phone that saves its battery draws 30 frames a
+// second, whatever you give it), and it gets them all back for good.
+function pace(c) {
+  if (c.seen < 60) return;
+  const mean = c.sum / c.seen, was = share;
+  c.sum = c.seen = 0;
+  if (share === 1) c.full = mean;
+  if (mean <= SLOW || kept) return;
+  if (share > LEAST) share = Math.max(LEAST, share * STEP);
+  else if (c.full && mean > c.full * 0.9) { share = 1; kept = true; }
+  if (share === was) return;
+  coarser = true;                        // at the start of the next frame: it empties the canvas
+  counts.forEach((k) => { k.sum = k.seen = 0; });
+}
+
 function frame(ms) {
   requestAnimationFrame(frame);
-  const gap = ms - last, dt = clamp(gap / 1000, 0, 0.04), still = calm.matches;   // after a stall, carry on from where it was
+  if (coarser) { coarser = false; size(); }
+  // a late frame moves things on by little more than a usual one, so that nothing jumps
+  const gap = ms - last, real = clamp(gap / 1000, 0, 0.04), dt = Math.min(real, usual * 1.6), still = calm.matches;   // after a stall, carry on from where it was
   last = ms;
+  usual += (real - usual) * 0.12;
   if (document.hidden || !now || (still && !dirty && !pilot)) return;
   dirty = false;
 
@@ -127,7 +151,7 @@ function frame(ms) {
   if (still) p.x = p.y = p.on = 0;
   else { p.x += (p.tx - p.x) * e; p.y += (p.ty - p.y) * e; p.on += (p.over - p.on) * e; }
 
-  if (pilot) { pilot(dt, p); if (gap < 250) { sum += gap; seen++; } return; }
+  if (pilot) { pilot(dt, p); if (gap < 250) { counts[1].sum += gap; counts[1].seen++; } return; }
 
   ray.setFromCamera(at2.set(p.x, p.y), now.cam);
   if (ray.ray.intersectPlane(wall, point)) { p.wx = point.x; p.wy = point.y; }
@@ -135,14 +159,11 @@ function frame(ms) {
   now.update(still ? 6 : clock, dt, p, still);
   paint(renderer, now);
 
-  /* a screen that cannot keep up gets fewer pixels, a step at a time */
-  if (gap < 250 && clock > 3) {
-    sum += gap;
-    if (++seen >= 60) {
-      if (sum / seen > SLOW && share > LEAST) { share = Math.max(LEAST, share * 0.85); size(); }
-      sum = seen = 0;
-    }
-  }
+  if (gap > 250 || clock < 3) return;
+  const c = counts[now.heavy ? 1 : 0];
+  c.sum += gap;
+  c.seen++;
+  counts.forEach(pace);
 }
 
 // false when the browser has no 3D graphics

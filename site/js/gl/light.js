@@ -2,6 +2,13 @@
 // and how far back to stand.
 import * as THREE from "../vendor/three.module.min.js";
 
+// Soft shadows look sixteen times at every pixel. In full light and in full shade five looks are enough: the
+// other eleven only matter along the edge.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace("uv -= f * texelSize;", `uv -= f * texelSize;
+  float five = texture2DCompare( shadowMap, uv + 0.5 * texelSize, shadowCoord.z );
+  for ( int i = 0; i < 4; i ++ ) five += texture2DCompare( shadowMap, uv + ( vec2( i % 2, i / 2 ) * 3.0 - 1.0 ) * texelSize, shadowCoord.z );
+  if ( five < 0.5 || five > 4.5 ) shadow = five * 0.2; else`);
+
 // panels: [colour, power, width, height, x, y, z]
 export function studio(renderer, base, panels) {
   const s = new THREE.Scene();
