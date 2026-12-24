@@ -123,7 +123,8 @@ export default function work(renderer, projects) {
       blocks.forEach((b) => { b.up = 0; b.hit = -99; });
       if (over >= 0) over = -1;
     },
-    hover(hit) { over = hit && hit.kind === "block" ? hit.i : -1; },
+    // a block stays up while the marble passes in front of the pointer
+    hover(hit) { over = hit ? hit.i : -1; },
     // the marble jumps to block i; resolves once it is there
     call(i) {
       return new Promise((ok) => {
@@ -211,9 +212,9 @@ export default function work(renderer, projects) {
     },
 
     over(ray) {
-      if (ray.intersectObject(dot.target)[0]) return { kind: "gate" };
-      const hit = ray.intersectObjects(blocks.map((b) => b.box), false)[0];
-      return hit ? { kind: "block", i: hit.object.userData.i } : null;
+      const hit = ray.intersectObjects(blocks.map((b) => b.box), false)[0], i = hit ? hit.object.userData.i : -1;
+      if (ray.intersectObject(hit ? dot : dot.target, false)[0]) return { kind: "gate", i };
+      return hit ? { kind: "block", i } : null;
     },
     press() {}
   };
