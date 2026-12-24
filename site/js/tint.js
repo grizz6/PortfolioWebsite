@@ -8,8 +8,8 @@ const page = document.getElementById("contact"), main = document.querySelector("
 
 // `whole` ones are small, or lie inside the whirl where the edge is not round, and change all at once
 const words = [
-  ...[...document.querySelectorAll("#contact .way span, #copy")].map((e) => ({ e, whole: false })),
-  ...[...document.querySelectorAll("nav button, #contact .way svg, .cue")].map((e) => ({ e, whole: true }))
+  ...[...document.querySelectorAll("#contact .way span, #copy")].map((e) => ({ e, whole: false, big: e.id === "copy" })),
+  ...[...document.querySelectorAll("nav button, #contact .way svg, #copy small, .cue")].map((e) => ({ e, whole: true }))
 ];
 let old = true, plain = true;
 
@@ -46,18 +46,19 @@ export function untint() {
   plain = true;
   words.forEach((o) => show(o, ""));
 }
-// `now` says how far the ribbons are, see js/gl/whirl.js; the words go from the colour a to the colour b
-export function tint(whirl, a, b) {
+// `now` says how far the ribbons are, see js/gl/whirl.js; the words go from the colours `from` to the colours `to`
+export function tint(whirl, from, to) {
   if (old) { old = false; words.forEach((o) => { const r = o.e.getBoundingClientRect(); o.x = r.left; o.y = r.top; o.w = r.width; o.h = r.height; }); }
   plain = false;
   const { x, y, rad, band } = whirl.now, far = rad + band, down = whirl.h - y;
   for (const o of words) {
+    const a = from[o.big ? 0 : 2], b = to[o.big ? 0 : 2];
     if (o.whole) { const e = whirl.reach(o.x + o.w / 2, whirl.h - o.y - o.h / 2); show(o, e < 0 ? b : e < band ? CREAM : a); continue; }
     const cx = x - o.x, cy = down - o.y, near = Math.hypot(cx - clamp(cx, 0, o.w), cy - clamp(cy, 0, o.h)), most = Math.hypot(Math.max(cx, o.w - cx), Math.max(cy, o.h - cy));
     if (near < far && most > rad) show(o, "cut", `radial-gradient(circle at ${cx.toFixed(1)}px ${cy.toFixed(1)}px,${b} ${(rad - 0.6).toFixed(1)}px,${CREAM} ${(rad + 0.6).toFixed(1)}px ${(far - 0.6).toFixed(1)}px,${a} ${(far + 0.6).toFixed(1)}px)`);
     else show(o, most <= rad ? b : a);
   }
 }
-// the colour of the words from now on; `light` ones stand on a dark ground
-export const wear = (type) => root.style.setProperty("--type", type);
+// the colours of the words from now on: the address wears that of the heading. `light` ones stand on a dark ground.
+export const wear = ([big, , type]) => { root.style.setProperty("--big", big); root.style.setProperty("--type", type); };
 export const lighten = (light) => { root.classList.toggle("light", light); };

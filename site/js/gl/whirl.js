@@ -159,12 +159,13 @@ export class Whirl {
     this.pour(old, fresh);
   }
 
-  // a lacquer for letters that change from one colour to the other where the ribbons pass
+  // A lacquer for letters that change from one colour to the other where the ribbons pass. The light takes a
+  // little from a colour, so it is given a little more.
   lacquer(mat, from, to) {
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.u, { uFrom: { value: from }, uTo: { value: to }, uCream: { value: new THREE.Color(CREAM) } });
       s.fragmentShader = "uniform vec3 uFrom,uTo,uCream;\n" + GLSL + s.fragmentShader.replace("#include <color_fragment>",
-        "float edge=distance(whirl(loosen(base(gl_FragCoord.xy),uWarp),uTurn),uSun)-uRad;diffuseColor.rgb=mix(mix(uTo,uCream,smoothstep(-1.,1.,edge)),uFrom,smoothstep(-1.,1.,edge-uEdge));");
+        "float edge=distance(whirl(loosen(base(gl_FragCoord.xy),uWarp),uTurn),uSun)-uRad;diffuseColor.rgb=mix(mix(uTo,uCream,smoothstep(-1.,1.,edge)),uFrom,smoothstep(-1.,1.,edge-uEdge))*1.14;");
     };
     return mat;
   }

@@ -36,7 +36,7 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 /* contact: the heading holds the place of the one in the scene, and .cat is the box the cat sits in */
 .js #contact h2 { opacity: 0; }
 #contact { --u: min(1vw, 1.7143vh); }
-#contact h2 { right: max(var(--gx), calc(var(--u) * 1.6)); top: calc(14% + 1vh); font-size: calc(var(--u) * 7.67); line-height: 0.87; white-space: nowrap; }
+#contact h2 { right: max(var(--gx), calc(var(--u) * 6)); top: calc(12% + 1vh); font-size: calc(var(--u) * 11); line-height: 0.87; white-space: nowrap; }
 .cat { left: 0; bottom: 0; width: 52%; height: min(100%, 58vw); }
 .way { display: inline-flex; align-items: center; gap: 0.36em; min-height: 44px; font-weight: 800; font-size: clamp(17px, calc(var(--u) * 1.75), 26px); letter-spacing: -0.01em; text-decoration: none; }
 .way:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.24em; }
@@ -56,6 +56,8 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 .js.light main { color: var(--on); }
 /* and on Contact a colour for each of its grounds, see js/scenes/contact.js */
 .js.typed :is(main, nav, .cue) { color: var(--type); }
+.js.typed .mail { color: var(--big); }
+.js.typed .mail small { color: var(--type); }
 
 /* the plain page, without the script or without 3D graphics */
 html:not(.js) body { max-width: 46em; margin: 0 auto; padding: 24px var(--gx) 80px; }

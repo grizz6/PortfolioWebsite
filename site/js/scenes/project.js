@@ -47,7 +47,7 @@ export default function project(renderer, projects) {
       return row;
     });
     const o = all.find((l) => "oQ9".includes(l.ch)), h = hole(o.ch);
-    const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), new THREE.MeshBasicMaterial({ color: p.block[2], toneMapped: false })), { rx: h.rx, ry: h.ry });
+    const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), new THREE.MeshBasicMaterial({ toneMapped: false })), { rx: h.rx, ry: h.ry, clear: true });
     way.position.set(h.x, h.y, 0.085);
     o.m.add(way);
     g.visible = false;
