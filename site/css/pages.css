@@ -54,6 +54,8 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 /* light words on a dark ground */
 .js main { color: var(--ink); }
 .js.light main { color: var(--on); }
+/* and on Contact a colour for each of its grounds, see js/scenes/contact.js */
+.js.typed :is(main, nav, .cue) { color: var(--type); }
 
 /* the plain page, without the script or without 3D graphics */
 html:not(.js) body { max-width: 46em; margin: 0 auto; padding: 24px var(--gx) 80px; }

@@ -5,6 +5,5 @@ export const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 export const touchUI = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 // The pointer. tx, ty is where it is, from -1 to 1 with up as positive; x, y follow it softly. `on` runs
-// from 0 to 1 while a mouse is over the page, held is 1 while a finger or a mouse button stirs the ink on
-// Contact, and wx, wy is the point it touches on the plane z = 0.
-export const pointer = { x: 0, y: 0, tx: 0, ty: 0, on: 0, over: 0, held: 0, wx: 99, wy: 99 };
+// from 0 to 1 while a mouse is over the page, and wx, wy is the point it touches on the plane z = 0.
+export const pointer = { x: 0, y: 0, tx: 0, ty: 0, on: 0, over: 0, wx: 99, wy: 99 };

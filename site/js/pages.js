@@ -25,7 +25,6 @@ let at = null, waiting = false, queued = 0;
 export const here = () => (at ? at.page : "");
 export const where = () => at;
 export const moving = () => waiting || !!flying();
-export const nextPage = () => NAMES[PAGES[(PAGES.indexOf(at.page) + 1) % PAGES.length]];
 
 /* ---------- the address bar ---------- */
 const addressOf = (p) => (p.page === "home" ? "" : p.key);
@@ -39,7 +38,7 @@ function note(p) {
 }
 
 /* ---------- the words ---------- */
-// light words on a dark ground; Contact changes its ground while you are there
+// light words on a dark ground; Contact changes its ground while you are there, and has its own colours for them
 const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? have("contact").light : p.page === "work");
 
 // put up the words of a place
@@ -62,6 +61,7 @@ function sway(u, gate, size, turn) {
   const { a, b, to } = flying();
   close.contact = (u < 0.24 && a.page === "contact") || (u > 0.86 && b.page === "contact");
   root.classList.toggle("light", light(u < 0.24 ? a : u > 0.86 ? b : to === 1 ? b : a));
+  root.classList.toggle("typed", close.contact);
   root.classList.toggle("away", u > 0.04 && u < 0.96);
 }
 function rest() {
@@ -75,6 +75,7 @@ function settle(p, { noted = true, byKey = false } = {}) {
   at = p;
   rest();
   root.classList.toggle("light", light(p));
+  root.classList.toggle("typed", p.page === "contact");
   const name = p.page === "project" ? projects[p.i].title : NAMES[p.page];
   document.title = p.page === "home" ? quiet : `${name} | ${quiet}`;
   live.textContent = name;

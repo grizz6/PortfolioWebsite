@@ -1,6 +1,6 @@
-// Contact: a cat drawn with threads of wet ink. Move through it and the ink runs, then finds its way back.
-// Two seconds after it is finished, or when you click, the whole page is stirred into the next cat. Its
-// shadow is always the cat to come. The dot of the i bounces above the heading, and leads home.
+// Contact: a cat drawn with threads of wet ink. It looks at the pointer. Two seconds after it is finished,
+// or when you click, ribbons of ink wind over the page and leave the next cat behind. Its shadow is always
+// the cat to come. The dot of the i bounces above the heading, and leads home.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, lacquer, paper } from "../gl/light.js";
 import { setLines } from "../gl/letters.js";
@@ -8,22 +8,21 @@ import { marble, bounce } from "../gl/marble.js";
 import { TINT, art, loom, onFace } from "../gl/cat.js";
 import { threads } from "../gl/threads.js";
 import { SPIN, Whirl } from "../gl/whirl.js";
-import { pool } from "../gl/stir.js";
-import { aim, close, layout, lighten, tint, untint } from "../tint.js";
+import { aim, close, layout, lighten, tint, untint, wear } from "../tint.js";
 import { root, touchUI } from "../state.js";
 import { clamp, ease, pop, smooth } from "../util.js";
 
 // The paint of each disc is the wall of the next page. `disc` is where it is, and its radius, in the units
-// the cats are drawn in; `ink` the four colours of the threads; `far` how the wall looks when it is lit.
+// the cats are drawn in; `ink` the four colours of the threads; `far` how the wall looks when it is lit, and
+// `type` the words on it. Every one of them reads well there: at least 4.5 to 1.
 const WORLDS = [
-  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: "#1a090c", light: false, disc: [410, 252, 130] },
-  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: "#fff3ee", light: true, disc: [318, 300, 196] },
-  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: "#1a090c", light: false, disc: [330, 250, 150] },
-  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: "#fff3ee", light: true, disc: [300, 366, 268] }
+  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: "#a5122b", light: false, disc: [410, 252, 130] },
+  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: "#ffdc9a", light: true, disc: [318, 300, 196] },
+  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: "#6b0a1e", light: false, disc: [330, 250, 150] },
+  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: "#ffb648", light: true, disc: [300, 366, 268] }
 ];
 const START = [290, 350];                // the first whirl opens from here
 const REST = 2;                          // seconds a finished cat stands
-const PATIENCE = 6;                      // the longest it waits for somebody who goes on stirring
 const AGAIN = 0.7;                       // the share of a whirl after which a click may start the next one
 const NEVER = -99, FOV = 24, WALL = -0.5, HIGH = 7;      // the page is HIGH units high, whatever its size
 const FAR = HIGH / 2 / Math.tan(FOV * Math.PI / 360);
@@ -76,16 +75,16 @@ export default function contact(renderer) {
 
   // In a picture the letters only throw their shadow and wear nothing. On the page they lie on top of the rest.
   const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), letters = [...l.map((o) => o.m), dot];
-  const wear = (on) => { l.forEach((o) => { o.m.material = on ? type : none; }); dot.material = on ? glass : none; };
+  const inked = (on) => { l.forEach((o) => { o.m.material = on ? type : none; }); dot.material = on ? glass : none; };
   const show = (on) => { wall.visible = cat.mesh.visible = disc.visible = on; };
   letters.forEach((m, j) => { m.renderOrder = j ? 2 : 1; m.frustumCulled = false; });
   letters[0].onBeforeRender = () => { if (letters[0].material !== none) renderer.clearDepth(); };
 
   const px2 = new THREE.Vector2(), clear = new THREE.Color();
-  let W = 1, H = 1, unit = 1, k = 1, size = 1, middle = [0, 0], drop = SIDE, box = [0, 0, 0, 0], tall = false, sea = null, cell = 1, was = null;
+  let W = 1, H = 1, unit = 1, k = 1, size = 1, middle = [0, 0], drop = SIDE, box = [0, 0, 0, 0], tall = false;
   // `who` is the cat to be, `shown` the one that is drawn: a cat that is carried off goes on moving until the
   // new one can be seen, and only then becomes a picture
-  let who = 0, shown = 0, first = true, spun = NEVER, came = 0, asked = 0, stirred = NEVER, busy = NEVER, drawn = NEVER, blank = true, now = 0;
+  let who = 0, shown = 0, first = true, spun = NEVER, came = 0, asked = 0, busy = NEVER, drawn = NEVER, blank = true, now = 0;
   let pose = null, lean = 0, look = 0, nod = 0, near = 0, lure = 0, tinted = false, trial = false;
   const flat = { x: 0, y: 0, z: 1e4 };
   const world = () => WORLDS[four(who)];
@@ -135,20 +134,19 @@ export default function contact(renderer) {
   // much of it as can be seen.
   const brew = (share, part) => {
     fitPictures();
-    whirl.room(part && whirl.now.along < 0.6 ? share * 0.75 : share, part && !sea.live);
+    whirl.room(part && whirl.now.along < 0.6 ? share * 0.75 : share, part);
     renderer.getClearColor(clear);
     renderer.setClearColor(WORLDS[four(shown)].wall);
-    wear(false);
+    inked(false);
     renderer.setRenderTarget(whirl.fresh);
     renderer.render(scene, front);
-    wear(true);
+    inked(true);
     renderer.setClearColor(clear, renderer.getClearAlpha());
     drawn = now;
   };
   // what is on the page now becomes the picture that is carried off
   const keep = () => {
     if (now - drawn > 0.1) brew(1, false);
-    whirl.stirred(sea);
     whirl.keep();
     renderer.setRenderTarget(null);
   };
@@ -191,9 +189,7 @@ export default function contact(renderer) {
       front.aspect = W / H;
       front.updateProjectionMatrix();
       front.updateMatrixWorld();
-      const high = whirl.fit(W, H, W / 2 + middle[0] / unit, H / 2 + middle[1] / unit, tall ? Math.min(H * 0.4, W * 0.98) : Math.min(H * 0.86, W * 0.52), Math.max(9, H * (tall ? 0.017 : 0.025)), W > H ? 112 : 64);
-      if (high) sea = pool(whirl.own.uGrid.value.x, high);
-      cell = W / whirl.own.uGrid.value.x;
+      whirl.fit(W, H, W / 2 + middle[0] / unit, H / 2 + middle[1] / unit, tall ? Math.min(H * 0.4, W * 0.98) : Math.min(H * 0.86, W * 0.52), Math.max(9, H * (tall ? 0.017 : 0.025)));
       cam.position.copy(front.position);
       drawn = NEVER;
       dress();
@@ -201,15 +197,13 @@ export default function contact(renderer) {
 
     enter(_, settled) {
       who = shown = asked = 0;
-      stirred = busy = drawn = NEVER;
+      busy = drawn = NEVER;
       first = blank = !settled;
       spun = settled ? NEVER : 0.15;
       came = settled ? 13 : spun + SPIN;
-      was = null;
       aim.on = aim.hold = tinted = trial = false;
-      whirl.start(SPIN);
-      sea.still();
       untint();
+      wear(world().type);
       dress();
     },
 
@@ -220,14 +214,13 @@ export default function contact(renderer) {
       cam.quaternion.identity();
       cam.updateMatrixWorld();
 
-      /* time for the next cat? It waits while you hold the ink or are on a link, and until the ink has settled */
-      if (p.held || (aim.hold && !away)) busy = t;
-      if (!still && !away && !asked && t - came >= REST && t - busy >= 1 && (t - stirred >= 1 || t - Math.max(came, busy) >= PATIENCE)) asked = 1;
+      /* time for the next cat? It waits while you are on a link */
+      if (aim.hold && !away) busy = t;
+      if (!still && !away && !asked && t - came >= REST && t - busy >= 1) asked = 1;
       if (asked && (still || since > SPIN * AGAIN)) {
-        const rest = since >= SPIN && !sea.live;
+        const rest = since >= SPIN;
         asked--;
         if (!still && !rest) { turn(); keep(); }
-        whirl.start(since);
         first = false;
         if (still || !rest) shown = who + 1;
         who++;
@@ -235,9 +228,10 @@ export default function contact(renderer) {
         came = still ? t : t + SPIN;
         dress();
         lighten(world().light);
+        wear(world().type);
       }
       turn(still);
-      if (shown !== who && (whirl.now.rad > -6 || sea.live)) {
+      if (shown !== who && whirl.now.rad > -6) {
         whirl.own.uGo.value = 0;
         keep();
         whirl.own.uGo.value = 1;
@@ -264,22 +258,9 @@ export default function contact(renderer) {
       cast();
       cat.moved();
 
-      /* the pointer stirs */
-      const rub = !still && !away && (p.over || p.held);
-      if (rub && was) {
-        const x = px - was[0], y = was[1] - py, far = Math.hypot(x, y) / cell;
-        if (far > 0.02) {
-          const d = Math.max(dt, 1 / 120), hard = (p.held ? 1 : 0.55) / cell / d, vx = clamp(x * hard, -150, 150), vy = clamp(y * hard, -150, 150), r = p.held ? (tall ? 5 : 6.2) : tall ? 3.4 : 4.2, m = Math.min(8, Math.ceil(far / 2) + 1);
-          if (far * cell / d > Math.min(W, H) * 0.4) stirred = t;
-          for (let j = 1; j <= m; j++) sea.push((was[0] + x * j / m) / cell - 0.5, (H - was[1] + y * j / m) / cell - 0.5, vx, vy, r);
-        }
-      }
-      was = rub ? [px, py] : null;
-      sea.step(Math.min(dt, 1 / 30));
-
       /* on the way out the menu goes on changing for as long as it lies over this page */
       if (!away) tinted = whirl.now.go;
-      if (whirl.now.go && (!away || (tinted && close.contact))) tint(whirl, (first ? world() : WORLDS[four(who - 1)]).light, world().light); else untint();
+      if (whirl.now.go && (!away || (tinted && close.contact))) tint(whirl, (first ? world() : WORLDS[four(who - 1)]).type, world().type); else untint();
 
       eyes.forEach((o) => {
         const wink = t % 4.7, blink = wink < 0.24 && !still ? 1 - (1 - Math.abs(wink / 0.12 - 1)) * seg(o.open, 0.6, 0.95) : 1;
@@ -303,7 +284,7 @@ export default function contact(renderer) {
       dot.scale.set(1 + j.flat * 0.6, 1 - j.flat, 1).multiplyScalar(Math.max(0.001, still ? 1 : pop(seg(t, 0.8, 1.2))));
     },
 
-    // At rest this is one plain drawing. While something moves, everything but the letters is drawn into a
+    // At rest this is one plain drawing. While a whirl goes round, everything but the letters is drawn into a
     // picture first, and poured onto the page from there.
     draw(target) {
       const { go, rad } = whirl.now;
@@ -314,17 +295,16 @@ export default function contact(renderer) {
         renderer.render(scene, cam);
         fitPictures();
         whirl.old.setSize(whirl.fresh.width, whirl.fresh.height);
-        wear(false);
+        inked(false);
         cat.mesh.visible = disc.visible = false;
         renderer.setRenderTarget(whirl.old);
         renderer.render(scene, front);
-        wear(true);
+        inked(true);
         show(true);
       }
-      if (!go && !sea.live) { renderer.setRenderTarget(target); renderer.render(scene, cam); return; }
+      if (!go) { renderer.setRenderTarget(target); renderer.render(scene, cam); return; }
       if (shown !== who) brew(1, false);
-      else if (rad > -6 || !go) brew(target ? target.viewport.z / target.width : 1, go);
-      whirl.stirred(sea);
+      else if (rad > -6) brew(target ? target.viewport.z / target.width : 1, true);
       seeAgain();
       whirl.pour(target, shown === who ? whirl.old : whirl.fresh);
       const plain = renderer.autoClear, shadows = renderer.shadowMap.autoUpdate;
@@ -339,7 +319,7 @@ export default function contact(renderer) {
     over(ray) { return ray.intersectObject(dot.target)[0] ? { kind: "gate" } : { kind: "ink", quiet: true }; },
     press() { if (!first || now > SPIN * 0.8) asked = Math.min(3, asked + 1); },
     // one small drawing in the middle of a whirl, so that the first real one does not wait for the graphics card
-    rehearse() { s.enter(0, false); trial = true; s.update(SPIN / 2, 0, { x: 0, y: 0, tx: 0, ty: 0, over: 0, held: 0 }, false); }
+    rehearse() { s.enter(0, false); trial = true; s.update(SPIN / 2, 0, { x: 0, y: 0, tx: 0, ty: 0, over: 0 }, false); }
   };
   return s;
 }
