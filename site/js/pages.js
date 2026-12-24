@@ -6,12 +6,13 @@ import { calm, root } from "./state.js";
 import { SETTLED, build, current, have, play, redraw } from "./stage.js";
 import { drop, fly, flying, listen, pull, turnRound } from "./flight.js";
 import { LAST, face, measure } from "./detail.js";
+import { close, untint } from "./tint.js";
 import { smooth } from "./util.js";
 
 const PAGES = ["home", "work", "about", "contact"];
 const NAMES = { home: "Grishma Gajurel", work: "Work", about: "About", contact: "Contact" };
-const GROUND = { home: "#e8dcd3", work: "#74101f", about: "#f1ebe8", contact: "#74101f" };   // what a page looks like from far away
-const ACCENT = { home: "#e9a08f", work: "#a3172c", about: "#f0b9aa", contact: "#a3172c" };     // and what goes with it on the way there
+const GROUND = { home: "#e8dcd3", work: "#74101f", about: "#f1ebe8", contact: "#eee1d9" };   // what a page looks like from far away
+const ACCENT = { home: "#e9a08f", work: "#a3172c", about: "#f0b9aa", contact: "#e9a08f" };     // and what goes with it on the way there
 const OLD = { experience: "about", projects: "work" };     // links to earlier versions of the site
 
 const $ = (q) => document.querySelector(q);
@@ -38,14 +39,15 @@ function note(p) {
 }
 
 /* ---------- the words ---------- */
-// light words on a dark ground
-const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "work" || p.page === "contact");
+// light words on a dark ground; Contact changes its ground while you are there
+const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? have("contact").light : p.page === "work");
 
 // put up the words of a place
 function dress(p) {
   const open = p.page === "project", page = open ? "work" : p.page;
   if (open) face(p.i);
   root.dataset.page = p.page;
+  if (p.page !== "contact") untint();
   document.querySelectorAll("nav [data-to]").forEach((b) => b.setAttribute("aria-current", b.dataset.to === page && page !== "home" ? "page" : "false"));
   document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== p.page; });
   if (open) measure();
@@ -58,12 +60,14 @@ function sway(u, gate, size, turn) {
   main.style.transformOrigin = out && gate ? `${gate.x}% ${gate.y}%` : "50% 50%";
   main.style.transform = out ? `scale(${(1 + 1.5 * smooth(u / 0.2)).toFixed(4)})` : `scale(${size.toFixed(4)}) rotate(${turn.toFixed(4)}rad)`;
   const { a, b, to } = flying();
+  close.contact = (u < 0.24 && a.page === "contact") || (u > 0.86 && b.page === "contact");
   root.classList.toggle("light", light(u < 0.24 ? a : u > 0.86 ? b : to === 1 ? b : a));
   root.classList.toggle("away", u > 0.04 && u < 0.96);
 }
 function rest() {
   main.style.opacity = main.style.transform = main.style.transformOrigin = "";
   root.classList.remove("away", "flying");
+  close.contact = true;
   main.inert = false;
 }
 function settle(p, { noted = true, byKey = false } = {}) {
@@ -102,6 +106,7 @@ async function travel(a, b, o = {}) {
     settle(to, o);
     return;
   }
+  if (have(at.scene).ground) at.ground = have(at.scene).ground;
   main.inert = true;
   root.classList.add("flying");
   fly(a, b, { ...o, words: wordsFor(to) });
@@ -175,5 +180,5 @@ export async function start() {
     if (moving() || to.key === at.key) return;
     travel(at, to.page === "work" ? pageAt("work", at.i) : to, { noted: false });
   });
-  root.addEventListener("stage", async () => { await build(at.scene); have(at.scene).enter(at.i, true); play(at.scene, SETTLED); dress(at); });
+  root.addEventListener("stage", async () => { await build(at.scene); have(at.scene).enter(at.i, true); play(at.scene, SETTLED); dress(at); root.classList.toggle("light", light(at)); });
 }
