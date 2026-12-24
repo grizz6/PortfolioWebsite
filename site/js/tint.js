@@ -3,9 +3,8 @@
 import { root } from "./state.js";
 import { clamp } from "./util.js";
 
-const INK = "#17090b", LIGHT = "#f8f1ee", CREAM = "#fff3ee";
+const CREAM = "#fff3ee";
 const page = document.getElementById("contact"), main = document.querySelector("main");
-const colour = (light) => (light ? LIGHT : INK);
 
 // `whole` ones are small, or lie inside the whirl where the edge is not round, and change all at once
 const words = [
@@ -47,11 +46,11 @@ export function untint() {
   plain = true;
   words.forEach((o) => show(o, ""));
 }
-// `now` says how far the ribbons are, see js/gl/whirl.js; from and to say whether the words are light
-export function tint(whirl, from, to) {
+// `now` says how far the ribbons are, see js/gl/whirl.js; the words go from the colour a to the colour b
+export function tint(whirl, a, b) {
   if (old) { old = false; words.forEach((o) => { const r = o.e.getBoundingClientRect(); o.x = r.left; o.y = r.top; o.w = r.width; o.h = r.height; }); }
   plain = false;
-  const { x, y, rad, band } = whirl.now, far = rad + band, a = colour(from), b = colour(to), down = whirl.h - y;
+  const { x, y, rad, band } = whirl.now, far = rad + band, down = whirl.h - y;
   for (const o of words) {
     if (o.whole) { const e = whirl.reach(o.x + o.w / 2, whirl.h - o.y - o.h / 2); show(o, e < 0 ? b : e < band ? CREAM : a); continue; }
     const cx = x - o.x, cy = down - o.y, near = Math.hypot(cx - clamp(cx, 0, o.w), cy - clamp(cy, 0, o.h)), most = Math.hypot(Math.max(cx, o.w - cx), Math.max(cy, o.h - cy));
@@ -59,4 +58,6 @@ export function tint(whirl, from, to) {
     else show(o, most <= rad ? b : a);
   }
 }
-export const lighten = (on) => { root.classList.toggle("light", on); };
+// the colour of the words from now on; `light` ones stand on a dark ground
+export const wear = (type) => root.style.setProperty("--type", type);
+export const lighten = (light) => { root.classList.toggle("light", light); };

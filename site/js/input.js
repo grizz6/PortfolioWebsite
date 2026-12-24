@@ -1,11 +1,10 @@
 // The controls: buttons, the marble and everything else that can be clicked in the scenes, dragging,
-// stirring, swiping, the wheel and the keys.
-import { projects } from "../data/projects.js";
+// swiping, the wheel and the keys.
 import { pointer, root, touchUI } from "./state.js";
 import { current, probe, redraw } from "./stage.js";
 import { choose, chooseNext, partName, pickPart } from "./detail.js";
 import { copyEmail } from "./copy.js";
-import { drop, follow, go, grab, here, moving, nextPage, openProject, pull, step, turn } from "./pages.js";
+import { drop, follow, go, grab, here, moving, openProject, pull, step, turn } from "./pages.js";
 
 const tip = document.getElementById("tip");
 const onControl = (e) => e.target.closest && e.target.closest("a, button");
@@ -20,18 +19,12 @@ const DO = {
   part: (hit) => pickPart(hit.value),
   letter: poke, dome: poke, stamp: poke, ink: poke
 };
-// and what the tip beside the pointer says before that
-const SAY = {
-  gate: () => (here() === "project" ? "Back to work" : nextPage()),
-  block: (hit) => "Open " + projects[hit.i].title,
-  part: (hit) => partName(hit.value)
-};
 
 let mouse = null, last = "", held = null;
 function look() {
   requestAnimationFrame(look);
   if (!mouse) return;
-  const hit = mouse.free && !moving() && !held ? probe(mouse.x, mouse.y) : null, said = hit && SAY[hit.kind] ? SAY[hit.kind](hit) : "";
+  const hit = mouse.free && !moving() && !held ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
   root.classList.toggle("can-click", !!hit && !hit.quiet);
   root.classList.toggle("can-drag", !hit && here() === "project" && mouse.free);
   if (current() && current().hover && !focused) current().hover(hit);
@@ -55,7 +48,6 @@ function focus(e) {
 function letGo() {
   const h = held;
   held = null;
-  pointer.held = 0;
   root.classList.remove("dragging");
   if (h && h.leg) drop(false);
   else if (h && h.way === "spin" && here() === "project" && !moving()) current().release(0);
@@ -74,9 +66,8 @@ function move(e) {
   const h = held, dx = e.clientX - h.x, dy = e.clientY - h.y, W = window.innerWidth;
   if (!h.way && Math.hypot(dx, dy) > (h.touch ? 10 : 9)) {
     const side = Math.abs(dx) > Math.abs(dy) || !h.touch;
-    h.way = side && here() === "project" ? "spin" : side && here() === "contact" && !h.control ? "stir" : h.touch ? "swipe" : "";
+    h.way = side && here() === "project" ? "spin" : h.touch ? "swipe" : "";
   }
-  pointer.held = h.way === "stir" && !moving() ? 1 : 0;
   if (h.way === "spin" && !moving()) {
     const now = performance.now();
     h.v = h.v * 0.6 + (e.clientX - h.last) / W / Math.max(1, now - h.at) * 1000 * 0.4;
@@ -95,7 +86,6 @@ function move(e) {
 function up(e) {
   const h = held;
   held = null;
-  pointer.held = 0;
   root.classList.remove("dragging");
   if (!h || e.pointerId !== h.id) return;
   if (h.way === "spin") { if (here() === "project" && !moving()) current().release(performance.now() - h.at > 90 ? 0 : h.v); return; }
@@ -105,7 +95,7 @@ function up(e) {
     else if (h.go > 40) step(h.d);
     return;
   }
-  if (h.way === "stir" || e.type === "pointercancel" || h.control || moving()) return;
+  if (e.type === "pointercancel" || h.control || moving()) return;
   const hit = probe(e.clientX, e.clientY);
   if (hit) DO[hit.kind](hit); else if (current().miss) current().miss();
   redraw();

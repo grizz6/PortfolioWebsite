@@ -127,7 +127,7 @@ export default function about(renderer, pics, stamps) {
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
   const o = word.find((l) => l.ch === "o"), h = hole("o"), pads = plates(word, { group: title });
-  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat({ color: "#17090b" })), { rx: h.rx, ry: h.ry });
+  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat()), { rx: h.rx, ry: h.ry, clear: true });
   way.position.set(o.x + h.x, o.y + h.y, 0.08);
   title.add(way);
   scene.add(title);
@@ -230,8 +230,6 @@ export default function about(renderer, pics, stamps) {
         l.m.position.set(l.x, l.y, 0.02 - (1 - born) * 0.4 + Math.sin(Math.PI * turn) * 0.4);
         l.m.rotation.x = -smooth(turn) * Math.PI * 2;
       });
-      const grown = still ? 1 : pop((t - 0.5) / 0.8);
-      way.scale.setScalar(clamp(grown, 0.01, 1.06));
 
       /* The camera slides sideways but the wall stays exactly where it is, level and in line with the words;
          only what stands off it moves. */
