@@ -14,13 +14,14 @@ import { clamp, ease, pop, smooth } from "../util.js";
 
 // The paint of each disc is the wall of the next page. `disc` is where it is, and its radius, in the units
 // the cats are drawn in; `ink` the four colours of the threads; `far` how the wall looks when it is lit, and
-// `type` the words on it: the heading and the address, the sides of the heading, and everything else. All of
-// them read well there: large words at least 3 to 1, small ones 4.5.
+// `type` the words on it: the heading and the address, the sides of the heading, and everything else. They
+// are neighbours of the oxblood on the colour wheel, all of them warm, and stand out by being much lighter or
+// darker than the page: large words at least 3 to 1, small ones 4.5.
 const WORLDS = [
-  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#2438c4", "#f7a328", "#4a0a1c"], light: false, disc: [410, 252, 130] },
-  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: ["#ffb0ca", "#2438c4", "#ffe6ec"], light: true, disc: [318, 300, 196] },
-  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: ["#2438c4", "#b51d33", "#4a0a1c"], light: false, disc: [330, 250, 150] },
-  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#a9c6ff", "#f7a328", "#ffd3de"], light: true, disc: [300, 366, 268] }
+  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#bf4310", "#5a0f24", "#4a0f1a"], light: false, disc: [410, 252, 130] },
+  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: ["#ffc7a6", "#f0722e", "#ffe9dd"], light: true, disc: [318, 300, 196] },
+  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: ["#640d2c", "#e8622a", "#4a0a1c"], light: false, disc: [330, 250, 150] },
+  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#ff9a6b", "#ffe0cf", "#ffd9c6"], light: true, disc: [300, 366, 268] }
 ];
 const START = [290, 350];                // the first whirl opens from here
 const REST = 2;                          // seconds a finished cat stands
