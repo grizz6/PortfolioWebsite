@@ -80,7 +80,8 @@ export function probe(x, y) {
 
 // Build every scene in quiet moments, a piece at a time, and have the graphics card get its
 // programs ready, so that no move has to wait for anything.
-const quiet = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
+const idle = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
+const quiet = async () => { do { await idle(); if (root.classList.contains("flying")) await new Promise((ok) => setTimeout(ok, 300)); } while (root.classList.contains("flying")); };      // never while a page changes
 export async function warm() {
   const small = picture();
   small.setSize(48, 32);

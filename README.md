@@ -12,6 +12,7 @@ My portfolio website: my work, experience and a way to get in touch.
 
 - `site/data`: the words, projects and numbers
 - `site/js/scenes`: one 3D scene for each page, and one for the page of a project
+- `site/js/curtain.js`: the curtain between two pages
 - `site/js/objects`: the five objects on Projects, each built from its project's numbers
 - `site/js/gl`: letters, glass, light, the marble that bounces, and the wet ink the cats on Contact are drawn with
 

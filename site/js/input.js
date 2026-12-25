@@ -4,7 +4,8 @@ import { pointer, root, touchUI } from "./state.js";
 import { current, probe, redraw } from "./stage.js";
 import { choose, chooseNext, partName, pickPart } from "./detail.js";
 import { copyEmail } from "./copy.js";
-import { go, here, openProject, step, turn } from "./pages.js";
+import { hurry } from "./curtain.js";
+import { go, here, moving, openProject, step, turn } from "./pages.js";
 
 const tip = document.getElementById("tip");
 const onControl = (e) => e.target.closest && e.target.closest("a, button");
@@ -24,7 +25,7 @@ let mouse = null, last = "", held = null;
 function look() {
   requestAnimationFrame(look);
   if (!mouse) return;
-  const hit = mouse.free && !held ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
+  const hit = mouse.free && !held && !moving() ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
   root.classList.toggle("can-click", !!hit && !hit.quiet);
   root.classList.toggle("can-drag", !hit && here() === "project" && mouse.free);
   if (current() && current().hover && !focused) current().hover(hit);
@@ -54,7 +55,7 @@ function letGo() {
 function down(e) {
   if (!e.isPrimary || e.button > 0) { letGo(); return; }
   if (e.pointerType === "mouse" && onControl(e)) return;
-  held = { x: e.clientX, y: e.clientY, last: e.clientX, at: performance.now(), from: performance.now(), v: 0, way: "", d: 0, touch: e.pointerType !== "mouse", control: onControl(e), id: e.pointerId };
+  held = { x: e.clientX, y: e.clientY, last: e.clientX, at: performance.now(), from: performance.now(), v: 0, way: "", d: 0, done: false, touch: e.pointerType !== "mouse", control: onControl(e), id: e.pointerId };
 }
 function move(e) {
   pointer.tx = e.clientX / window.innerWidth * 2 - 1;
@@ -67,7 +68,7 @@ function move(e) {
     const side = Math.abs(dx) > Math.abs(dy) || !h.touch;
     h.way = side && here() === "project" ? "spin" : h.touch ? "swipe" : "";
   }
-  if (h.way === "spin") {
+  if (h.way === "spin" && !moving()) {
     const now = performance.now();
     h.v = h.v * 0.6 + (e.clientX - h.last) / W / Math.max(1, now - h.at) * 1000 * 0.4;
     h.last = e.clientX;
@@ -79,6 +80,7 @@ function move(e) {
     const d = Math.abs(dy) >= Math.abs(dx) ? -dy : -dx;
     if (!h.d) h.d = Math.sign(d);
     h.go = d * h.d;
+    if (!h.done && h.go > 40) { h.done = true; step(h.d); }     // at once, not when the finger lifts
   }
 }
 function up(e) {
@@ -88,10 +90,11 @@ function up(e) {
   if (!h || e.pointerId !== h.id) return;
   if (h.way === "spin") { if (here() === "project") current().release(performance.now() - h.at > 90 ? 0 : h.v); return; }
   if (h.way === "swipe") {
-    if (h.go > (performance.now() - h.from < 320 ? 24 : 40)) step(h.d);
+    if (!h.done && h.go > 24 && performance.now() - h.from < 320) step(h.d);
     return;
   }
   if (e.type === "pointercancel" || h.control) return;
+  if (moving()) { hurry(); return; }
   const hit = probe(e.clientX, e.clientY);
   if (hit) DO[hit.kind](hit); else if (current().miss) current().miss();
   redraw();
@@ -116,7 +119,7 @@ function roll(e) {
   wheel.low = wheel.armed ? size : Math.min(wheel.low, size);
   if (!wheel.armed) return;
   wheel.sum += d;
-  if (Math.abs(wheel.sum) < 36) return;
+  if (Math.abs(wheel.sum) < (moving() ? 90 : 36)) return;     // on the way, only a clear push counts
   wheel.armed = false;
   wheel.went = e.timeStamp;
   wheel.low = size;
