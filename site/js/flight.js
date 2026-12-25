@@ -8,7 +8,7 @@ import { stroke } from "./gl/brush.js";
 import { SETTLED, drawTo, have, hold, newPicture, passage, pixels, play, steer, time } from "./stage.js";
 
 const DUR = 1.25;                  // seconds one full way takes
-const PASSED = [0.4, 0.84];        // when the ink has reached the words of the next page, and the menu
+const PASSED = [0.32, 0.36, 0.84];       // when the words of the next page come, and when the menu is in the tunnel and out of it
 const EARLY = 0.1;                 // until here nothing can be seen to move
 const KIND = { home: 0, projects: 1, about: 2, contact: 3 };     // the pattern in the ring
 
@@ -31,7 +31,7 @@ function ready() {
 export function rehearse(small) {
   ready();
   const way = passage();
-  way.set(stroke(0.5, { x: 0, y: 0, r: 0.1 }, 0.5, 0.5), 0, false, inner, outer, small);
+  way.set(stroke(0.4, { x: 0, y: 0, r: 0.1 }, 0.5, 0.5), 0, new THREE.Color(), false, inner, outer, small);
   drawTo(way, small);
 }
 
@@ -42,18 +42,17 @@ function spot({ gate: mesh, cam }) {
   mesh.updateWorldMatrix(true, false);
   const r = mesh.gate.r * mesh.getWorldScale(W).x / mesh.getWorldPosition(P).distanceTo(cam.position) / Math.tan(cam.fov * Math.PI / 360) * h;
   P.project(cam);
-  return { x: clamp(P.x, -1, 1) * w, y: clamp(P.y, -1, 1) * h, r, w, h };
+  return { x: clamp(P.x, -1, 1) * w, y: clamp(P.y, -1, 1) * h, r, w, h, color: mesh.gate.color.clone() };
 }
 
-// the next page, only as much of it as the ring shows
+// the next page, only as much of it as shows at the end of the tunnel
 function next(dt, p, s) {
   const B = have(leg.to.scene), { width: w, height: h } = outer, m = Math.min(w, h);
-  const edge = (at, long) => clamp(Math.round(at * m + long / 2), 0, long);       // from places on the screen to pixels
-  const left = edge(s.x - s.r, w), right = edge(s.x + s.r, w), low = edge(s.y - s.r, h), high = edge(s.y + s.r, h);
+  const wide = Math.min(w, Math.ceil(2 * s.end / s.size * m) + 4), high = Math.min(h, Math.ceil(2 * s.end / s.size * m) + 4);
   leg.t += dt;
   B.update(leg.t, dt, p, false);
   outer.scissorTest = true;
-  outer.scissor.set(left, low, right - left, high - low);
+  outer.scissor.set(Math.floor((w - wide) / 2), Math.floor((h - high) / 2), wide, high);
   drawTo(B, outer);
 }
 // The heavy work, one piece a frame, while nothing can be seen to move: a picture of the page you leave, the
@@ -78,7 +77,7 @@ function frame(dt, p) {
   const s = stroke(leg.u, gate, gate.w, gate.h), way = passage(), passed = PASSED.filter((k) => leg.u > k).length;
   if (early) PIECES[leg.piece++](dt, p, s);
   else if (s.open > 0) next(dt, p, s);
-  way.set(s, to.page === "project" ? to.i % 4 : KIND[to.page], leg.night, inner, outer, pixels(size));
+  way.set(s, to.page === "project" ? to.i % 4 : KIND[to.page], gate.color, leg.night, inner, outer, pixels(size));
   drawTo(way, null);
   if (leg.piece < 2) return;
   if (passed !== leg.passed) on.pass(leg.passed = passed, from, to);
