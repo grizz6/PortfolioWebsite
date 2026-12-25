@@ -103,7 +103,7 @@ export async function warm() {
   };
   await free();
   await compile(way);
-  for (const name of ["projects", "about", "project", "contact", "home"]) {
+  for (const name of ["about", "projects", "project", "contact", "home"]) {
     await free();
     const fresh = !made[name];
     try { await build(name); } catch (err) { continue; }

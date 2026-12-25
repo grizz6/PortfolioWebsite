@@ -8,7 +8,7 @@ import { copyOf, follow as goWith } from "./words.js";
 import { LAST, face, measure } from "./detail.js";
 import { close, untint } from "./tint.js";
 
-const PAGES = ["home", "projects", "about", "contact"];
+const PAGES = ["home", "about", "projects", "contact"];
 const NAMES = { home: "Grishma Gajurel", projects: "Projects", about: "About", contact: "Contact" };
 const OLD = { experience: "about", work: "projects" };     // links to earlier versions of the site
 
