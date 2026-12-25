@@ -1,5 +1,5 @@
 // The page of a project: its object on a stand, close enough to pick at. Drag to turn it. Its name
-// stands beside it in letters you can go back through: the hole in one of them leads to Work.
+// stands beside it in letters you can go back through: the hole in one of them leads to Projects.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
 import { gate } from "../gl/gate.js";

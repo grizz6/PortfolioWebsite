@@ -19,7 +19,7 @@ nav button:hover, nav [aria-current="page"] { text-decoration: underline; text-d
 /* on About it lies on the dark red of the skyline, and on tall screens on its pale print */
 .js[data-page="about"] .cue { color: var(--on); text-shadow: 0 0 2px #4a0a16, 0 0 5px #4a0a16, 0 0 10px #4a0a16; }
 @media (max-aspect-ratio: 17/20) { .js[data-page="about"] .cue { color: var(--ink); text-shadow: none; } }
-.js[data-page="work"] .cue { border-radius: 99px; }
+.js[data-page="projects"] .cue { border-radius: 99px; }
 .js[data-page="contact"] .cue { transition: opacity 0.3s, visibility 0.3s; }   /* its colour follows the ribbons */
 .cue svg { width: 11px; height: 15px; animation: nudge 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 @keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(5px); } }

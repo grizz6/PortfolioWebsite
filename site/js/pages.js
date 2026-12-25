@@ -1,5 +1,5 @@
 // Where you are and where you can go. A place is { key, page, scene, i }: one of the four pages,
-// or the page of project i, which is a side trip from Work. js/flight.js carries you between them.
+// or the page of project i, which is a side trip from Projects. js/flight.js carries you between them.
 import { projects } from "../data/projects.js";
 import { calm, root } from "./state.js";
 import { SETTLED, build, current, have, play, redraw } from "./stage.js";
@@ -8,9 +8,9 @@ import { copyOf, follow as goWith } from "./words.js";
 import { LAST, face, measure } from "./detail.js";
 import { close, untint } from "./tint.js";
 
-const PAGES = ["home", "work", "about", "contact"];
-const NAMES = { home: "Grishma Gajurel", work: "Work", about: "About", contact: "Contact" };
-const OLD = { experience: "about", projects: "work" };     // links to earlier versions of the site
+const PAGES = ["home", "projects", "about", "contact"];
+const NAMES = { home: "Grishma Gajurel", projects: "Projects", about: "About", contact: "Contact" };
+const OLD = { experience: "about", work: "projects" };     // links to earlier versions of the site
 
 const $ = (q) => document.querySelector(q);
 const main = $("main"), live = $("#live"), quiet = document.title;
@@ -36,11 +36,11 @@ function note(p) {
 
 /* ---------- the words ---------- */
 // light words on a dark ground; Contact changes its ground while you are there, and has its own colours for them
-const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? have("contact").light : p.page === "work");
+const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? have("contact").light : p.page === "projects");
 
 // put up the words of a place
 function dress(p) {
-  const open = p.page === "project", page = open ? "work" : p.page;
+  const open = p.page === "project", page = open ? "projects" : p.page;
   if (open) face(p.i);
   root.dataset.page = p.page;
   if (p.page !== "contact") untint();
@@ -127,13 +127,13 @@ async function travel(to, o = {}) {
 
 // the page that "next" (1) or "back" (-1) means from here
 function next(d) {
-  if (at.page === "project") return pageAt("work", at.i);
+  if (at.page === "project") return pageAt("projects", at.i);
   const n = PAGES.length;
   return pageAt(PAGES[(PAGES.indexOf(at.page) + d + n) % n]);
 }
 
 // one push of the wheel, a swipe or an arrow key: the next page, or the one before. From a project's page
-// either way leads back to Work. On the way, another push goes straight there and on, and one the other way
+// either way leads back to Projects. On the way, another push goes straight there and on, and one the other way
 // turns you round.
 export function step(d, byKey) {
   const leg = flying();
@@ -154,24 +154,24 @@ export function skip() {
 // straight to a page, from the menu
 export function go(page, byKey) {
   if (moving() || at.page === page) return;
-  if (at.page === "project" && page === "work") { step(1, byKey); return; }
+  if (at.page === "project" && page === "projects") { step(1, byKey); return; }
   travel(pageAt(page), { byKey });
 }
 
-// open a project. On Work the marble comes to it first, and you go in through that.
+// open a project. On Projects the marble comes to it first, and you go in through that.
 export async function openProject(i, byKey) {
   if (moving() || i < 0 || i > LAST) return;
-  if (at.page === "work" && !calm.matches) {
+  if (at.page === "projects" && !calm.matches) {
     waiting = true;
     await current().call(i);
     waiting = false;
-    if (at.page !== "work") return;
+    if (at.page !== "projects") return;
   }
   travel(projectAt(i), { byKey });
 }
 // the project before or after this one; the row stops at both ends
 export const turn = (d, byKey) => { if (at.page === "project") openProject(at.i + d, byKey); };
-// the gate leads on, wherever it is; on the page of a project it leads back to Work
+// the gate leads on, wherever it is; on the page of a project it leads back to Projects
 export const follow = () => step(1);
 
 /* ---------- a finger: the flight follows it, then finishes or falls back ---------- */
@@ -194,7 +194,7 @@ export async function start() {
   window.addEventListener("popstate", () => {
     const to = read();
     if (moving() || to.key === at.key) return;
-    travel(to.page === "work" ? pageAt("work", at.i) : to, { noted: false });
+    travel(to.page === "projects" ? pageAt("projects", at.i) : to, { noted: false });
   });
   root.addEventListener("stage", async () => { await build(at.scene); have(at.scene).enter(at.i, true); play(at.scene, SETTLED); dress(at); root.classList.toggle("light", light(at)); });
 }

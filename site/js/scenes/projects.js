@@ -1,4 +1,4 @@
-// Work: five blocks, one for each project, going down like a flight of steps in front of the word itself.
+// Projects: five blocks, one for each project, going down like a flight of steps in front of the word itself.
 // The marble hops down them and up again. Click a block and the marble jumps to it and takes you in.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach } from "../gl/light.js";
@@ -53,7 +53,7 @@ function print(c, p, w, h, { row, small }) {
   }
 }
 
-export default function work(renderer, projects) {
+export default function row(renderer, projects) {
   const N = projects.length, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 90);
   scene.background = new THREE.Color(RED);
   scene.environment = studio(renderer, "#64504c", [["#fffaf6", 8, 6, 4, -6, 9, 7], ["#ffe6da", 3.4, 3, 8, 10, 2, 5], ["#ffffff", 3, 6, 1.4, 0, 9, -6]]);
@@ -66,7 +66,7 @@ export default function work(renderer, projects) {
   scene.add(wall, floor, key, key.target, dot);
 
   const gloss = new THREE.MeshPhysicalMaterial({ color: "#b51d33", roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.1 });
-  const title = new THREE.Group(), word = setLines(["Work"], gloss, { depth: 0.12, track: -0.05 });
+  const title = new THREE.Group(), word = setLines(["Projects"], gloss, { depth: 0.12, track: -0.05 });
   word.forEach((l) => title.add(l.m));
   scene.add(title);
 

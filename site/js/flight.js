@@ -10,7 +10,7 @@ import { SETTLED, drawTo, have, newPicture, passage, pixels, play, steer, time }
 const DUR = 1.25;                  // seconds one full way takes
 const PASSED = [0.45, 0.88];       // when the ink has reached the words of the next page, and the menu
 const SHOWN = 0.3;                 // before this nothing of the next page can be seen
-const KIND = { home: 0, work: 1, about: 2, contact: 3 };     // the pattern in the ring
+const KIND = { home: 0, projects: 1, about: 2, contact: 3 };     // the pattern in the ring
 
 const night = (p) => p.page === "project" && new THREE.Color(projects[p.i].ground).getHSL({}).l < 0.1;
 

@@ -40,7 +40,7 @@ let focused = false;
 function focus(e) {
   const b = e.type === "focusin" && e.target.closest && e.target.closest("#w-list button");
   focused = !!b;
-  if (here() === "work" && !moving() && current().hover) { current().hover(b ? { kind: "block", i: +b.dataset.i } : null); redraw(); }
+  if (here() === "projects" && !moving() && current().hover) { current().hover(b ? { kind: "block", i: +b.dataset.i } : null); redraw(); }
 }
 
 /* ---------- pointer: click, turn an object, or swipe to the next page ---------- */

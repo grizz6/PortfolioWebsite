@@ -10,7 +10,7 @@ import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
 import { brush } from "./gl/brush.js";
 import home from "./scenes/home.js";
-import work from "./scenes/work.js";
+import row from "./scenes/projects.js";
 import project from "./scenes/project.js";
 import about, { prepare } from "./scenes/about.js";
 import contact from "./scenes/contact.js";
@@ -30,7 +30,7 @@ let kept = false;
 
 const BUILD = {
   home: () => home(renderer),
-  work: () => work(renderer, projects),
+  projects: () => row(renderer, projects),
   project: () => project(renderer, projects),
   about: async () => {
     photos = photos || prepare().catch((err) => { photos = null; throw err; });   // a load that fails is tried again the next time
@@ -103,7 +103,7 @@ export async function warm() {
   };
   await free();
   await compile(way);
-  for (const name of ["work", "about", "project", "contact", "home"]) {
+  for (const name of ["projects", "about", "project", "contact", "home"]) {
     await free();
     const fresh = !made[name];
     try { await build(name); } catch (err) { continue; }
