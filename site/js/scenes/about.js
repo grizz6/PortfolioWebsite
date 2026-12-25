@@ -1,9 +1,9 @@
 // About: four stamps cut into an engraved skyline. Each one's colour picture lies exactly over the
 // engraving behind it, so the buildings run on through its frame. Click one and it comes to the front.
-// The way on is through the hole of the o in the heading.
+// The way on is through the marble that bounces in the o of the heading.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, reach, lacquer } from "../gl/light.js";
-import { gate } from "../gl/gate.js";
+import { inmate } from "../gl/marble.js";
 import { setLines, hole, plates } from "../gl/letters.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
 import { root } from "../state.js";
@@ -125,13 +125,11 @@ export default function about(renderer, pics, stamps) {
   const key = sun(2.7, [-5, 7, 10], 6.4);
   scene.add(sky, set, shade, key, key.target);
 
-  /* the heading, and the hole in its o */
+  /* the heading, and the marble in its o */
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
-  const o = word.find((l) => l.ch === "o"), h = hole("o"), pads = plates(word, { group: title });
-  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat({ visible: false })), Math.max(h.rx, h.ry));
-  way.position.set(o.x + h.x, o.y + h.y, 0.08);
-  title.add(way);
+  const o = word.find((l) => l.ch === "o"), dot = inmate(hole("o"), 0.1), pads = plates(word, { group: title });
+  o.m.add(dot);
   scene.add(title);
 
   const white = new THREE.MeshPhysicalMaterial({ color: "#fdf8f4", roughness: 0.6 }), colour = texture(pics.colour), dim = new THREE.ShadowMaterial({ color: "#1a0408", opacity: 0.4 });
@@ -162,7 +160,7 @@ export default function about(renderer, pics, stamps) {
   // bring a stamp to the front; the words make room for it
   const bring = (i) => { front = i; root.classList.toggle("front", i >= 0); };
   return {
-    scene, cam, gate: way,
+    scene, cam, gate: dot,
 
     fit(t) {
       tall = t;
@@ -230,6 +228,7 @@ export default function about(renderer, pics, stamps) {
         l.m.position.set(l.x, l.y, 0.02 - (1 - born) * 0.4 + Math.sin(Math.PI * turn) * 0.4);
         l.m.rotation.x = -smooth(turn) * Math.PI * 2;
       });
+      dot.live(t, still);
 
       /* The camera slides sideways but the wall stays exactly where it is, level and in line with the words;
          only what stands off it moves. */
