@@ -69,17 +69,21 @@ function frame(W, H, nx, ny) {
 
 // the sky of a stamp with its words, printed before the buildings
 function words(stamp, look, w, h, tall) {
-  const c = document.createElement("canvas"), x = c.getContext("2d"), k = 760 / w, big = (tall ? 2.35 : 2.2) * k, text = (tall ? 1.42 : 1.12) * k;
+  const c = document.createElement("canvas"), x = c.getContext("2d"), k = 760 / w, room = 760 - k * 1.8, text = (tall ? 1.42 : 1.12) * k;
   c.width = 760; c.height = Math.round(h * k);
   x.fillStyle = look.sky;
   x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = look.ink;
-  x.font = `900 ${big}px "Inter Tight"`;
-  if ("letterSpacing" in x) x.letterSpacing = big * -0.05 + "px";
+  /* a long title gets smaller letters, so that it never runs off the stamp */
+  let big = (tall ? 2.35 : 2.2) * k;
+  const set = () => { x.font = `900 ${big}px "Inter Tight"`; if ("letterSpacing" in x) x.letterSpacing = big * -0.05 + "px"; };
+  set();
+  big *= Math.min(1, room / Math.max(...stamp.lines.map((l) => x.measureText(l).width)));
+  set();
   stamp.lines.forEach((l, i) => x.fillText(l, k, k * 0.9 + big * (0.78 + i * 0.92)));
   x.font = `400 ${text}px "Inter Tight"`;
   if ("letterSpacing" in x) x.letterSpacing = "0px";
-  const full = x.measureText(stamp.text).width, room = 760 - k * 1.8;
+  const full = x.measureText(stamp.text).width;
   if (full > room && full < room * 1.2) x.font = `400 ${text * room / full}px "Inter Tight"`;     // rather a little smaller than one word on a second line
   const rows = [""];
   for (const word of stamp.text.split(" ")) {
