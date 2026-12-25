@@ -14,13 +14,14 @@ import { clamp, ease, pop, smooth } from "../util.js";
 
 // The paint of each disc is the wall of the next page. `disc` is where it is, and its radius, in the units
 // the cats are drawn in; `ink` the four colours of the threads; `far` how the wall looks when it is lit, and
-// `type` the words on it: the heading and the address, the sides of the heading, and everything else. All of
-// them read well there: large words at least 3 to 1, small ones 4.5.
+// `type` the words on it: "Come", the ball and the address, the sides of the letters, everything else, and
+// "say hi". One of the two colours is quiet and one loud, both warm; large words stand out from the page by
+// at least 3 to 1, small ones by 4.5.
 const WORLDS = [
-  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#2438c4", "#f7a328", "#4a0a1c"], light: false, disc: [410, 252, 130] },
-  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: ["#ffb0ca", "#2438c4", "#ffe6ec"], light: true, disc: [318, 300, 196] },
-  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: ["#2438c4", "#b51d33", "#4a0a1c"], light: false, disc: [330, 250, 150] },
-  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#a9c6ff", "#f7a328", "#ffd3de"], light: true, disc: [300, 366, 268] }
+  { wall: "#efe8e4", far: "#eee1d9", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#3a0512", "#1f0209", "#3a0512", "#cf2f5b"], light: false, disc: [410, 252, 130] },
+  { wall: "#b51d33", far: "#bd1129", ink: ["#1a090c", "#d8334c", "#f7a328", "#f2b8a8"], type: ["#ffe3da", "#d98d80", "#ffe9e2", "#1a0308"], light: true, disc: [318, 300, 196] },
+  { wall: "#f2b8a8", far: "#efae9c", ink: ["#1a090c", "#c4203a", "#f7a328", "#fff3ee"], type: ["#4a0a1c", "#26040d", "#4a0a1c", "#b51d33"], light: false, disc: [330, 250, 150] },
+  { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#f2b8a8", "#b5655c", "#ffd9ce", "#ff7f9b"], light: true, disc: [300, 366, 268] }
 ];
 const START = [290, 350];                // the first whirl opens from here
 const REST = 2;                          // seconds a finished cat stands
@@ -68,8 +69,8 @@ export default function contact(renderer) {
   disc.castShadow = disc.receiveShadow = true;
 
   const whirl = new Whirl(renderer), from = new THREE.Color(), to = new THREE.Color();
-  const side0 = new THREE.Color(), side1 = new THREE.Color(), dye = (a, b) => whirl.lacquer(lacquer({ color: "#ffffff" }), a, b);
-  const face = dye(from, to), side = dye(side0, side1), glass = dye(side0, side1), type = [face, side];      // the letters have sides of another colour
+  const [side0, side1, say0, say1] = Array.from({ length: 4 }, () => new THREE.Color()), dye = (a, b) => whirl.lacquer(lacquer({ color: "#ffffff" }), a, b);
+  const face = dye(from, to), side = dye(side0, side1), glass = dye(from, to), type = [face, side], loud = [dye(say0, say1), side];
   glass.userData.kind = "ink";
   const words = new THREE.Group(), l = setLines(["Come", "say hı"], type, { lead: LEAD, depth: 0.17, indent: INDENT, track: TRACK }), dot = marble(0.112, glass), i = l.find((o) => o.ch === "ı");
   l.forEach((o) => words.add(o.m));
@@ -80,7 +81,7 @@ export default function contact(renderer) {
 
   // In a picture the letters only throw their shadow and wear nothing. On the page they lie on top of the rest.
   const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), letters = [...l.map((o) => o.m), dot];
-  const inked = (on) => { l.forEach((o) => { o.m.material = on ? type : none; }); dot.material = on ? glass : none; };
+  const inked = (on) => { l.forEach((o) => { o.m.material = on ? (o.row ? loud : type) : none; }); dot.material = on ? glass : none; };
   const show = (on) => { wall.visible = cat.mesh.visible = disc.visible = on; };
   letters.forEach((m, j) => { m.renderOrder = j ? 2 : 1; m.frustumCulled = false; });
   letters[0].onBeforeRender = (r, sc, c, g, m) => { if (m === face) r.clearDepth(); };
@@ -106,6 +107,8 @@ export default function contact(renderer) {
     to.set(now[0]);
     side0.set(old[1]);
     side1.set(now[1]);
+    say0.set(old[3]);
+    say1.set(now[3]);
   };
   // where the whirl is; it comes out of the disc of the last cat
   const turn = (still) => {
