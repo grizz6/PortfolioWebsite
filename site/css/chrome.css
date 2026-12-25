@@ -6,15 +6,17 @@
 .can-drag body { cursor: grab; }
 .dragging body { cursor: grabbing; }
 
-.js nav { position: fixed; z-index: 4; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--gx); right: var(--gx); display: flex; justify-content: space-between; align-items: center; color: var(--ink); transition: color 0.4s; pointer-events: none; }
+.js nav { position: fixed; z-index: 4; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--gx); right: var(--gx); display: flex; justify-content: space-between; align-items: center; color: var(--ink); transition: color 0.4s, opacity 0.25s; pointer-events: none; }
+.js.away nav { opacity: 0; }   /* the ribbons have the screen to themselves */
 .js.light nav { color: var(--on); }
 nav button { min-height: 44px; padding: 0 12px; font-size: 16px; pointer-events: auto; }
 nav .brand { margin-left: -12px; font-weight: 900; letter-spacing: -0.02em; }
 nav .links { display: flex; margin-right: -12px; }
 nav button:hover, nav [aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 
-.js .cue { position: fixed; z-index: 4; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; color: var(--ink); transition: color 0.4s, opacity 0.3s, visibility 0.3s; }
-.js.light .cue, .js[data-page="about"] .cue { color: var(--on); }
+.js .cue { position: fixed; z-index: 4; left: calc(var(--gx) - 14px); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; color: var(--ink); transition: color 0.4s, opacity 0.3s, visibility 0.3s; }
+.js.light .cue { color: var(--on); }
+.js[data-page="about"] .cue { min-height: 38px; border-radius: 99px; background: var(--paper); }   /* it lies on the skyline */
 .js[data-page="work"] .cue { border-radius: 99px; }
 .js[data-page="contact"] .cue { transition: opacity 0.3s, visibility 0.3s; }   /* its colour follows the ribbons */
 .cue svg { width: 11px; height: 15px; animation: nudge 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }

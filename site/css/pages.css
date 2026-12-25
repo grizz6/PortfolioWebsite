@@ -41,11 +41,11 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 .way { display: inline-flex; align-items: center; gap: 0.36em; min-height: 44px; font-weight: 800; font-size: clamp(17px, calc(var(--u) * 1.75), 26px); letter-spacing: -0.01em; text-decoration: none; }
 .way:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.24em; }
 .way svg { width: 0.62em; height: 0.62em; }
-.li { right: 26%; top: 59%; }
-.gh { right: 6%; top: 52%; }
-.ig { right: 14%; top: 70%; }
-.mail { right: var(--gx); bottom: max(20px, env(safe-area-inset-bottom, 0px)); padding-bottom: 0.16em; font-weight: 800; font-size: clamp(28px, calc(var(--u) * 3.5), 60px); line-height: 0.96; letter-spacing: -0.025em; text-align: right; text-decoration: none; }
-.mail small { display: block; font-size: 14px; font-weight: 400; line-height: 1.9; letter-spacing: 0; }
+.li { right: 27%; top: 57%; }
+.gh { right: 6%; top: 51%; }
+.ig { right: 16%; top: 65%; }
+.mail { right: var(--gx); bottom: max(20px, env(safe-area-inset-bottom, 0px)); padding-bottom: 0.16em; font-weight: 800; font-size: clamp(34px, calc(var(--u) * 4.9), 84px); line-height: 0.96; letter-spacing: -0.025em; text-align: right; text-decoration: none; }
+.mail small { display: block; font-size: clamp(14px, calc(var(--u) * 1.5), 20px); font-weight: 400; line-height: 1.9; letter-spacing: 0; }
 /* a ring that can be seen on every ground, also while the words are cut */
 #contact a:focus-visible { outline-color: var(--on); box-shadow: 0 0 0 4px var(--ink); }
 /* js/tint.js cuts these words in two colours where a ribbon passes */
