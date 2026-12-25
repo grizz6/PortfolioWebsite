@@ -1,7 +1,8 @@
 /* The curtain between the pages, see js/curtain.js. The bowed edges are drawn once and only stretched after that. */
 #curtain { --cloth: #74101f; --fold: #861527; position: fixed; inset: 0; z-index: 3; overflow: hidden; visibility: hidden; contain: strict; }
 .flying #curtain { visibility: visible; }
-#curtain.dark { --cloth: #17090b; --fold: #2a1013; }
+#curtain.black { --cloth: #17090b; --fold: #2a1013; }
+#curtain.red { --cloth: #a5182d; --fold: #b51d33; }
 #curtain :is(div, svg) { position: absolute; left: 0; width: 100%; }
 #curtain :is(.dusk, .cloth, .sheet, .body) { top: 0; height: 100%; }
 .dusk { background: #17090b; opacity: 0; }

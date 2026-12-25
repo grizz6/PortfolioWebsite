@@ -5,7 +5,7 @@ import { current, probe, redraw } from "./stage.js";
 import { choose, chooseNext, partName, pickPart } from "./detail.js";
 import { copyEmail } from "./copy.js";
 import { hurry } from "./curtain.js";
-import { go, here, moving, openProject, step, turn } from "./pages.js";
+import { go, here, leave, moving, openProject, step, turn } from "./pages.js";
 
 const tip = document.getElementById("tip");
 const onControl = (e) => e.target.closest && e.target.closest("a, button");
@@ -68,7 +68,7 @@ function move(e) {
     const side = Math.abs(dx) > Math.abs(dy) || !h.touch;
     h.way = side && here() === "project" ? "spin" : h.touch ? "swipe" : "";
   }
-  if (h.way === "spin" && !moving()) {
+  if (h.way === "spin" && here() === "project" && !moving()) {
     const now = performance.now();
     h.v = h.v * 0.6 + (e.clientX - h.last) / W / Math.max(1, now - h.at) * 1000 * 0.4;
     h.last = e.clientX;
@@ -119,7 +119,7 @@ function roll(e) {
   wheel.low = wheel.armed ? size : Math.min(wheel.low, size);
   if (!wheel.armed) return;
   wheel.sum += d;
-  if (Math.abs(wheel.sum) < (moving() ? 90 : 36)) return;     // on the way, only a clear push counts
+  if (Math.abs(wheel.sum) < (moving() ? 48 : 36)) return;     // on the way, only a clear push counts
   wheel.armed = false;
   wheel.went = e.timeStamp;
   wheel.low = size;
@@ -137,8 +137,8 @@ function press(e) {
   else if (e.key === " " && !onControl(e)) { if (!e.repeat) step(e.shiftKey ? -1 : 1, true); }
   else if (e.key === "Home") go("home", true);
   else if (e.key === "End") go("contact", true);
-  else if (e.key === "Escape" && here() === "project") step(-1, true);
-  else if (e.key === "Escape" && here() === "about") current().miss();
+  else if (e.key === "Escape" && here() === "about" && !moving()) current().miss();
+  else if (e.key === "Escape") leave(true);
   else return;
   e.preventDefault();
 }
@@ -154,7 +154,7 @@ function click(e) {
   else if (d.choice) choose(+d.choice);
   else if (d.turn) turn(+d.turn, byKey);
   else if (d.next) step(1, byKey);
-  else if (b.id === "p-back") step(-1, byKey);
+  else if (b.id === "p-back") leave(byKey);
 }
 
 export function bindInput() {

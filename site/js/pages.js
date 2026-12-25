@@ -27,9 +27,9 @@ function read() {
   const h = location.hash.slice(1), to = OLD[h] || h, i = projects.findIndex((p) => p.id === to);
   return i >= 0 ? projectAt(i) : pageAt(PAGES.includes(to) ? to : "home");
 }
-function note(p) {
+function note(p, how = "pushState") {
   const address = addressOf(p);
-  if (location.hash.slice(1) !== address) history.pushState(null, "", address ? "#" + address : location.pathname + location.search);
+  if (location.hash.slice(1) !== address) history[how](null, "", address ? "#" + address : location.pathname + location.search);
 }
 
 /* ---------- the words ---------- */
@@ -47,7 +47,7 @@ function dress(p) {
   if (open) measure();
 }
 
-function settle(p, { noted = true, byKey = false } = {}) {
+function settle(p, { byKey = false } = {}) {
   const was = at;
   at = p;
   root.classList.toggle("light", light(p));
@@ -55,7 +55,6 @@ function settle(p, { noted = true, byKey = false } = {}) {
   const name = p.page === "project" ? projects[p.i].title : NAMES[p.page];
   document.title = p.page === "home" ? quiet : `${name} | ${quiet}`;
   live.textContent = name;
-  if (noted) note(p);
   if (byKey) {
     const q = p.page === "project" ? "#p-text h2" : was && was.page === "project" ? `#w-list button[data-i="${was.i}"]` : "";
     const n = q && $(q);
@@ -69,32 +68,45 @@ let later = null;                      // what you asked for on the way: it foll
 export const moving = () => waiting || drawn();
 const wait = (fn) => { later = fn; hurry(); };
 
-// put up a page, with everything on it in its place
+// put up a page, with everything on it in its place. If its pictures do not load, or not in time, you stay where you are.
+const TIME = 6000;
 async function put(to, o) {
-  await build(to.scene);
+  let t;
+  try { await Promise.race([build(to.scene), new Promise((_, no) => { t = setTimeout(no, TIME); })]); } catch (err) { return; } finally { clearTimeout(t); }
   have(to.scene).enter(to.i, true);
   play(to.scene, SETTLED);
   dress(to);
   settle(to, o);
 }
-const dark = (p) => p.page === "projects" || p.page === "project" || (p.page === "contact" && !!have("contact") && have("contact").light);
+
+// The cloth has the first of these colours that can be told from both pages, or else the one that is furthest from them.
+const CLOTHS = { oxblood: [116, 16, 31], black: [23, 9, 11], red: [165, 24, 45] }, APART = 80;
+const GROUND = { home: "#efe8e4", about: "#f1ebe8", projects: "#74101f", contact: "#efe8e4" };       // Contact always begins on paper
+const ground = (p) => (p.page === "project" ? projects[p.i].ground : p === at && p.page === "contact" ? have("contact").ground : GROUND[p.page]);
+const apart = (cloth, hex) => Math.hypot(...cloth.map((v, i) => v - parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16)));
+function clothFor(from, to) {
+  const all = Object.keys(CLOTHS), far = all.map((n) => Math.min(...[from, to].map((p) => apart(CLOTHS[n], ground(p)))));
+  return all[far.some((v) => v >= APART) ? far.findIndex((v) => v >= APART) : far.indexOf(Math.max(...far))];
+}
+
 async function travel(to, o = {}) {
   if (moving()) return;
   waiting = true;
-  try {
-    if (calm.matches) await put(to, o);
-    else {
-      const main = $("main");
-      main.inert = true;
-      await drawCurtain({
-        dir: o.dir || 1,
-        text: to.page === "project" ? projects[to.i].title : NAMES[to.page].split(" ")[0],
-        dark: dark(at) || dark(to),                    // black where one of the pages is as red as the cloth
-        swap: () => { main.inert = false; return put(to, o); }
-      });
-    }
-  } catch (err) { /* a picture did not load: stay here */ } finally { waiting = false; }
+  if (o.noted !== false) note(to);                       // at once, so that going back in the browser leads back to here
+  if (calm.matches) await put(to, o);
+  else {
+    const main = $("main");
+    main.inert = true;
+    await drawCurtain({
+      dir: o.dir || 1,
+      text: to.page === "project" ? projects[to.i].lines.join(" ") : NAMES[to.page].split(" ")[0],
+      cloth: clothFor(at, to),
+      swap: () => { main.inert = false; return put(to, o); }
+    });
+  }
+  waiting = false;
   if (later) { const go = later; later = null; go(); }
+  if (!moving()) note(at, "replaceState");               // whatever happened, the address says where you are
 }
 
 // the page that "next" (1) or "back" (-1) means from here
@@ -110,12 +122,17 @@ export function step(d, byKey) {
   if (moving()) wait(() => step(d, byKey));
   else travel(next(d), { byKey, dir: d });
 }
+// from the page of a project back to Projects, and nothing anywhere else
+export function leave(byKey) {
+  if (moving()) wait(() => leave(byKey));
+  else if (at.page === "project") step(-1, byKey);
+}
 
 // straight to a page, from the menu
 const rank = (p) => PAGES.indexOf(p.page === "project" ? "projects" : p.page);
 export function go(page, byKey) {
   if (moving()) wait(() => go(page, byKey));
-  else if (at.page === "project" && page === "projects") step(-1, byKey);
+  else if (at.page === "project" && page === "projects") leave(byKey);
   else if (at.page !== page) travel(pageAt(page), { byKey, dir: PAGES.indexOf(page) < rank(at) ? -1 : 1 });
 }
 
@@ -125,7 +142,10 @@ export function openProject(i, byKey) {
   else travel(projectAt(i), { byKey, dir: at.page === "project" && i < at.i ? -1 : 1 });
 }
 // the project before or after this one; the row stops at both ends
-export const turn = (d, byKey) => { if (at.page === "project") openProject(at.i + d, byKey); };
+export function turn(d, byKey) {
+  if (moving()) wait(() => turn(d, byKey));
+  else if (at.page === "project") openProject(at.i + d, byKey);
+}
 
 // the browser went back or forward: go where the address says
 function follow() {
@@ -140,7 +160,7 @@ export async function start() {
   have(p.scene).enter(p.i, false);
   play(p.scene, 0);
   dress(p);
-  settle(p, { noted: false });
+  settle(p);
   window.addEventListener("popstate", follow);
   root.addEventListener("stage", async () => { await build(at.scene); have(at.scene).enter(at.i, true); play(at.scene, SETTLED); dress(at); root.classList.toggle("light", light(at)); });
 }

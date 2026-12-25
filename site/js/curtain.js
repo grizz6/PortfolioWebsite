@@ -49,11 +49,12 @@ async function follow(edge, dir, on) {
   }
 }
 
-// `dir` is 1 for a push forward and -1 for one back; `swap` puts up the next page while the cloth hides it
-export async function drawCurtain({ dir, text, dark, swap }) {
+// `dir` is 1 for a push forward and -1 for one back, `cloth` is a class of css/curtain.css, and `swap` puts up the
+// next page while the cloth hides it
+export async function drawCurtain({ dir, text, cloth: colour, swap }) {
   pace = 1;
   root.classList.add("flying");
-  el.className = `${dark ? "dark" : ""} ${dir < 0 ? "back" : ""}`;
+  el.className = `${colour} ${dir < 0 ? "back" : ""}`;
   name.textContent = text;
   name.style.setProperty("--n", Math.max(7, text.length));
 
