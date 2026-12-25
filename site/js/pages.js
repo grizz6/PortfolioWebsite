@@ -59,12 +59,17 @@ function toneBars(p) {
   root.dataset.page = p.page;
   bars.forEach((b) => { b.style.color = ""; });
 }
+function holdBars(p) {
+  root.dataset.page = p.page;
+  bars.forEach((b, i) => { b.style.color = colours[i]; });
+}
 /* on the way: a copy of the words you leave, and under it the ones you come to */
-let copy = null;
+let copy = null, colours = [];
 function leave(from, to) {
   /* everything is read before anything is changed, so that the browser works out the page only once */
-  const c = copyOf(main), colours = [...bars].map((b) => getComputedStyle(b).color);
-  bars.forEach((b, i) => { b.style.color = colours[i]; });
+  const c = copyOf(main);
+  colours = [...bars].map((b) => getComputedStyle(b).color);
+  holdBars(from);
   dress(to);
   root.dataset.page = from.page;
   close.contact = false;
@@ -101,7 +106,7 @@ listen({
   leave,
   pass(n, from, to) {
     tone(n > 0 ? to : from);
-    if (n > 1) toneBars(to);
+    if (n > 1) toneBars(to); else holdBars(from);       // the other way round too, if you turn back that late
   },
   words: (u, s) => goWith(u, s, copy, main),
   land(p, leg) { if (!leg.end) { rest(); dress(p); } settle(p, leg); }
