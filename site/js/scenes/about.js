@@ -12,7 +12,7 @@ import { root } from "../state.js";
 const U = 0.1, HIGH = 41, FROM = -50, LINE = 172, COLOUR = 103;
 const BITE = 0.83;                       // from one perforation to the next
 const SPOTS = [
-  { x: 2.5, y: 4.5, w: 19, h: 30, tx: -20.2, ty: 32, sky: "#e9a08f", ink: "#2a0610" },      // the bridge
+  { x: 2.5, y: 4.5, w: 19, h: 33, tx: -20.2, ty: 32, sky: "#e9a08f", ink: "#2a0610" },      // the bridge
   { x: 37, y: 9, w: 19.5, h: 37, tx: 0.4, ty: 32, sky: "#74101f", ink: "#ffe9e0" },         // the dome
   { x: 58.5, y: 19, w: 16, h: 33, tx: 1.6, ty: 0, tw: 18, ny: 9, sky: "#f6c79f", ink: "#2a0610" }, // the arch
   { x: 76.5, y: 4.5, w: 21, h: 34, tx: -20.6, ty: 0, sky: "#c03b38", ink: "#fff1ea" }       // the library
