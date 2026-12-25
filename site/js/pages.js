@@ -62,8 +62,9 @@ function toneBars(p) {
 /* on the way: a copy of the words you leave, and under it the ones you come to */
 let copy = null;
 function leave(from, to) {
-  const c = copyOf(main);
-  bars.forEach((b) => { b.style.color = getComputedStyle(b).color; });
+  /* everything is read before anything is changed, so that the browser works out the page only once */
+  const c = copyOf(main), colours = [...bars].map((b) => getComputedStyle(b).color);
+  bars.forEach((b, i) => { b.style.color = colours[i]; });
   dress(to);
   root.dataset.page = from.page;
   close.contact = false;

@@ -1,8 +1,8 @@
-// A copy of the words of the page you leave. It moves with the picture of that page (js/gl/brush.js) and
-// goes where the ring goes over it, while the words of the next page show inside the ring.
-import { clamp, smooth } from "./util.js";
+// The words on the way from page to page: a copy of the ones you leave comes nearer with the picture of their
+// page (js/gl/brush.js) and fades before it can slide under the menu; those of the next page show inside the ring.
+import { smooth } from "./util.js";
 
-const part = (a, b, u) => smooth(clamp((u - a) / (b - a)));
+const part = (a, b, u) => smooth((u - a) / (b - a));
 
 export function copyOf(main) {
   const seen = "section:not([hidden]) *", e = main.cloneNode(true), to = e.querySelectorAll(seen);
@@ -14,13 +14,13 @@ export function copyOf(main) {
   return e;
 }
 
-// s is where the ring and the page are, see stroke() in js/gl/brush.js
+// s is where the ring and the page are, see stroke() in js/gl/brush.js. The copy only moves and fades, which costs
+// a phone next to nothing; cutting a round hole in it for the ring would have it painted again in every frame.
 export function follow(u, s, copy, next) {
   const w = window.innerWidth, h = window.innerHeight, m = Math.min(w, h), px = (v) => (v * m).toFixed(1) + "px";
-  const X = w / 2 / m, Y = h / 2 / m;
-  copy.style.transform = `translate(${px(X + s.pageX - (X + s.gateX) * s.near)},${px(Y - s.pageY - (Y - s.gateY) * s.near)}) scale(${s.near.toFixed(4)})`;
-  const x = X + s.gateX + (s.x - s.pageX) / s.near, y = Y - s.gateY - (s.y - s.pageY) / s.near, r = s.r / s.near;
-  copy.style.webkitMaskImage = copy.style.maskImage = `radial-gradient(circle at ${px(x)} ${px(y)},rgb(0 0 0 / ${(1 - part(0.04, 0.24, u)).toFixed(3)}) ${px(r * 1.04)},#000 ${px(r * 1.05)})`;
-  next.style.opacity = part(0.42, 0.6, u).toFixed(3);
-  next.style.clipPath = `circle(${px(s.r * 0.93)} at ${px(X + s.x)} ${px(Y - s.y)})`;
+  copy.style.opacity = (1 - part(0.05, 0.3, u)).toFixed(3);
+  copy.style.transformOrigin = `${px(w / 2 / m + s.stillX)} ${px(h / 2 / m - s.stillY)}`;
+  copy.style.transform = `scale(${s.near.toFixed(4)})`;
+  next.style.opacity = part(0.4, 0.58, u).toFixed(3);
+  next.style.clipPath = u > 0.4 ? `circle(${px(s.r * 0.93)} at ${px(w / 2 / m + s.x)} ${px(h / 2 / m - s.y)})` : "";
 }
