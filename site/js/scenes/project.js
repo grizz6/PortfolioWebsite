@@ -1,5 +1,5 @@
 // The page of a project: its object on a stand, close enough to pick at. Drag to turn it. Its name
-// stands beside it in letters you can go back through: the hole in one of them leads to Work.
+// stands beside it in letters you can go back through: the hole in one of them leads to Projects.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
 import { gate } from "../gl/gate.js";
@@ -47,7 +47,7 @@ export default function project(renderer, projects) {
       return row;
     });
     const o = all.find((l) => "oQ9".includes(l.ch)), h = hole(o.ch);
-    const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), new THREE.MeshBasicMaterial({ toneMapped: false })), { rx: h.rx, ry: h.ry, clear: true });
+    const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), new THREE.MeshBasicMaterial({ visible: false })), Math.max(h.rx, h.ry));
     way.position.set(h.x, h.y, 0.085);
     o.m.add(way);
     g.visible = false;

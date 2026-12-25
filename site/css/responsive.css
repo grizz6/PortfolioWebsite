@@ -3,7 +3,7 @@
 
 /* on wide screens the menu lies on the dome of the name */
 @media (min-aspect-ratio: 17/20) {
-  .js[data-page="home"]:not(.away) .links { color: var(--on); }
+  .js[data-page="home"] .links { color: var(--on); }
 }
 
 @media (max-aspect-ratio: 17/20) {

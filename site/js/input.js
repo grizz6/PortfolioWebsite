@@ -4,7 +4,7 @@ import { pointer, root, touchUI } from "./state.js";
 import { current, probe, redraw } from "./stage.js";
 import { choose, chooseNext, partName, pickPart } from "./detail.js";
 import { copyEmail } from "./copy.js";
-import { drop, follow, go, grab, here, moving, openProject, pull, step, turn } from "./pages.js";
+import { drop, follow, go, grab, here, moving, openProject, pull, skip, step, turn } from "./pages.js";
 
 const tip = document.getElementById("tip");
 const onControl = (e) => e.target.closest && e.target.closest("a, button");
@@ -40,7 +40,7 @@ let focused = false;
 function focus(e) {
   const b = e.type === "focusin" && e.target.closest && e.target.closest("#w-list button");
   focused = !!b;
-  if (here() === "work" && !moving() && current().hover) { current().hover(b ? { kind: "block", i: +b.dataset.i } : null); redraw(); }
+  if (here() === "projects" && !moving() && current().hover) { current().hover(b ? { kind: "block", i: +b.dataset.i } : null); redraw(); }
 }
 
 /* ---------- pointer: click, turn an object, or swipe to the next page ---------- */
@@ -55,6 +55,7 @@ function letGo() {
 function down(e) {
   if (!e.isPrimary || e.button > 0) { letGo(); return; }
   if (e.pointerType === "mouse" && onControl(e)) return;
+  if (skip()) return;
   held = { x: e.clientX, y: e.clientY, last: e.clientX, at: performance.now(), from: performance.now(), v: 0, way: "", d: 0, leg: false, touch: e.pointerType !== "mouse", control: onControl(e), id: e.pointerId };
 }
 function move(e) {
@@ -145,7 +146,9 @@ function press(e) {
 function click(e) {
   if (e.target.closest("#copy")) { e.preventDefault(); if (!moving()) copyEmail(); return; }
   const b = e.target.closest("button");
-  if (!b || moving()) return;
+  if (!b) return;
+  skip();
+  if (moving()) return;
   const byKey = e.detail === 0, d = b.dataset;
   if (d.to) go(d.to, byKey);
   else if (d.i) openProject(+d.i, byKey);

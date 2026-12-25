@@ -12,7 +12,7 @@ import { root } from "../state.js";
 const U = 0.1, HIGH = 41, FROM = -50, LINE = 172, COLOUR = 103;
 const BITE = 0.83;                       // from one perforation to the next
 const SPOTS = [
-  { x: 2.5, y: 4.5, w: 19, h: 30, tx: -20.2, ty: 32, sky: "#e9a08f", ink: "#2a0610" },      // the bridge
+  { x: 2.5, y: 4.5, w: 19, h: 33, tx: -20.2, ty: 32, sky: "#e9a08f", ink: "#2a0610" },      // the bridge
   { x: 37, y: 9, w: 19.5, h: 37, tx: 0.4, ty: 32, sky: "#74101f", ink: "#ffe9e0" },         // the dome
   { x: 58.5, y: 19, w: 16, h: 33, tx: 1.6, ty: 0, tw: 18, ny: 9, sky: "#f6c79f", ink: "#2a0610" }, // the arch
   { x: 76.5, y: 4.5, w: 21, h: 34, tx: -20.6, ty: 0, sky: "#c03b38", ink: "#fff1ea" }       // the library
@@ -69,17 +69,21 @@ function frame(W, H, nx, ny) {
 
 // the sky of a stamp with its words, printed before the buildings
 function words(stamp, look, w, h, tall) {
-  const c = document.createElement("canvas"), x = c.getContext("2d"), k = 760 / w, big = (tall ? 2.35 : 2.2) * k, text = (tall ? 1.42 : 1.12) * k;
+  const c = document.createElement("canvas"), x = c.getContext("2d"), k = 760 / w, room = 760 - k * 1.8, text = (tall ? 1.42 : 1.12) * k;
   c.width = 760; c.height = Math.round(h * k);
   x.fillStyle = look.sky;
   x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = look.ink;
-  x.font = `900 ${big}px "Inter Tight"`;
-  if ("letterSpacing" in x) x.letterSpacing = big * -0.05 + "px";
+  /* a long title gets smaller letters, so that it never runs off the stamp */
+  let big = (tall ? 2.35 : 2.2) * k;
+  const set = () => { x.font = `900 ${big}px "Inter Tight"`; if ("letterSpacing" in x) x.letterSpacing = big * -0.05 + "px"; };
+  set();
+  big *= Math.min(1, room / Math.max(...stamp.lines.map((l) => x.measureText(l).width)));
+  set();
   stamp.lines.forEach((l, i) => x.fillText(l, k, k * 0.9 + big * (0.78 + i * 0.92)));
   x.font = `400 ${text}px "Inter Tight"`;
   if ("letterSpacing" in x) x.letterSpacing = "0px";
-  const full = x.measureText(stamp.text).width, room = 760 - k * 1.8;
+  const full = x.measureText(stamp.text).width;
   if (full > room && full < room * 1.2) x.font = `400 ${text * room / full}px "Inter Tight"`;     // rather a little smaller than one word on a second line
   const rows = [""];
   for (const word of stamp.text.split(" ")) {
@@ -125,7 +129,7 @@ export default function about(renderer, pics, stamps) {
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
   const o = word.find((l) => l.ch === "o"), h = hole("o"), pads = plates(word, { group: title });
-  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat()), { rx: h.rx, ry: h.ry, clear: true });
+  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat({ visible: false })), Math.max(h.rx, h.ry));
   way.position.set(o.x + h.x, o.y + h.y, 0.08);
   title.add(way);
   scene.add(title);

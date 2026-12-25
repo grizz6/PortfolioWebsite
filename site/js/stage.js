@@ -8,9 +8,9 @@ import { clamp } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
-import { storm } from "./gl/storm.js";
+import { brush } from "./gl/brush.js";
 import home from "./scenes/home.js";
-import work from "./scenes/work.js";
+import row from "./scenes/projects.js";
 import project from "./scenes/project.js";
 import about, { prepare } from "./scenes/about.js";
 import contact from "./scenes/contact.js";
@@ -30,7 +30,7 @@ let kept = false;
 
 const BUILD = {
   home: () => home(renderer),
-  work: () => work(renderer, projects),
+  projects: () => row(renderer, projects),
   project: () => project(renderer, projects),
   about: async () => {
     photos = photos || prepare().catch((err) => { photos = null; throw err; });   // a load that fails is tried again the next time
@@ -46,11 +46,10 @@ export async function build(name) {
   }
   return made[name];
 }
-export const passage = () => (way = way || storm());
+export const passage = () => (way = way || brush());
 export const drawTo = (s, target) => paint(renderer, s, target);
-// draw on top of what is on the screen already
-export function drawOver(s) { renderer.autoClear = false; paint(renderer, s); renderer.autoClear = true; }
 export const newPicture = picture;
+export const hold = (t) => renderer.initRenderTarget(t);     // get the room for a picture now, not at its first drawing
 export const pixels = (v) => renderer.getDrawingBufferSize(v);
 export const current = () => now;
 export const redraw = () => { dirty = true; };
@@ -88,11 +87,12 @@ export function probe(x, y) {
   return now.over(ray);
 }
 
-// Build every scene and the storm in quiet moments, a piece at a time, and have the graphics card get its
+// Build every scene and the brush in quiet moments, a piece at a time, and have the graphics card get its
 // programs ready, so that no move has to wait for anything.
 const quiet = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
 const free = async () => { do { await quiet(); if (pilot) await new Promise((ok) => setTimeout(ok, 200)); } while (pilot); };
-export async function warm() {
+// `rehearse` draws the brush once into the small picture it is given.
+export async function warm(rehearse) {
   const small = picture(), way = passage();
   small.setSize(48, 32);
   // compiling next to the page needs this extension; without it the first drawing does it
@@ -105,7 +105,9 @@ export async function warm() {
   };
   await free();
   await compile(way);
-  for (const name of ["work", "about", "project", "contact", "home"]) {
+  await free();
+  rehearse(small);
+  for (const name of ["about", "projects", "project", "contact", "home"]) {
     await free();
     const fresh = !made[name];
     try { await build(name); } catch (err) { continue; }
@@ -118,6 +120,13 @@ export async function warm() {
     await compile(s);
     await free();
     if (now !== s) paint(renderer, s, small);
+    for (let i = 1; name === "project" && i < projects.length; i++) {       // each project has an object of its own
+      await free();
+      if (now === s) break;
+      s.enter(i, true);
+      s.update(SETTLED, 0, pointer, false);
+      paint(renderer, s, small);
+    }
     if (now !== s && s.rehearse) { s.rehearse(); paint(renderer, s, small); s.enter(0, true); }
   }
   small.dispose();
@@ -153,7 +162,11 @@ function frame(ms) {
   if (still) p.x = p.y = p.on = 0;
   else { p.x += (p.tx - p.x) * e; p.y += (p.ty - p.y) * e; p.on += (p.over - p.on) * e; }
 
-  if (pilot) { pilot(dt, p); if (gap < 250) { counts[1].sum += gap; counts[1].seen++; } return; }
+  if (pilot) {
+    pilot(dt, p);
+    if (gap < 250) { counts[1].sum += gap; counts[1].seen++; }
+    if (pilot) return;                   // it has landed: go straight on with the page, so that no frame is lost
+  }
 
   ray.setFromCamera(at2.set(p.x, p.y), now.cam);
   if (ray.ray.intersectPlane(wall, point)) { p.wx = point.x; p.wy = point.y; }

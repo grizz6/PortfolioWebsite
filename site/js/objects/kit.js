@@ -1,4 +1,4 @@
-// What the five objects on Work are made with. Each one is a function that returns
+// What the five objects on Projects are made with. Each one is a function that returns
 //   g             the group to put on its stand
 //   show(choice, picked)   what its project page asks it to show; no arguments: play by itself
 //   tick(t, dt, still, up) one frame; `up` runs to 1 as its stand comes to the front
