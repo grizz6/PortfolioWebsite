@@ -10,8 +10,8 @@ export function picture() {
 }
 
 // use only a share of a picture, from its lower left corner: something small needs fewer pixels
-export function portion(t, share) {
-  t.viewport.set(0, 0, Math.ceil(t.width * share), Math.ceil(t.height * share));
+export function portion(t, share, high = share) {
+  t.viewport.set(0, 0, Math.ceil(t.width * share), Math.ceil(t.height * high));
   t.scissor.copy(t.viewport);
   t.scissorTest = true;
 }

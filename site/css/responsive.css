@@ -14,7 +14,7 @@
 
   #home { --big: clamp(28px, 7.7vw, 46px); }
   .role { top: calc(var(--top) + 8px); max-width: 9.4em; }
-  .more { right: calc(var(--gx) + 92px); top: auto; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-width: 19em; text-wrap: balance; }
+  .more { right: var(--gx); top: auto; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); max-width: 19em; text-wrap: balance; }
 
   .detail { right: var(--gx); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; }
   .detail h2 { font-size: clamp(44px, 12.4vw, 84px); }
@@ -34,12 +34,9 @@
   #about { --word: clamp(50px, min(16.4vw, 9vh), 110px); }
   #about h2 { top: var(--top); }
   .lead { top: calc(var(--top) + 6px + var(--word)); right: var(--gx); max-width: 30em; font-size: clamp(14px, min(4.1vw, 2vh), 22px); }
-  .js[data-page="about"] .cue { border-radius: 99px; background: var(--paper); color: var(--ink); }
-
-  .js[data-page="home"] .cue { left: auto; right: calc(var(--gx) - 14px); bottom: calc(17px + env(safe-area-inset-bottom, 0px)); translate: none; }
 
   /* the cat between the heading and the links; --m is as high as the address at the bottom */
-  #contact { --u: min(1.72vw, 1.05vh); --f: clamp(28px, min(8.6vw, 5.2vh), 60px); --t: calc(58px + env(safe-area-inset-top, 0px)); --m: calc(var(--f) * 1.92 + 27px + max(18px, env(safe-area-inset-bottom, 0px))); }
+  #contact { --u: min(1.72vw, 1.05vh); --f: clamp(32px, min(10.8vw, 6.2vh), 84px); --t: calc(58px + env(safe-area-inset-top, 0px)); --m: calc(var(--f) * 2.08 + 27px + max(20px, env(safe-area-inset-bottom, 0px))); }
   #contact h2 { left: var(--gx); right: auto; top: calc(var(--t) + var(--u) * 1.8); font-size: calc(var(--u) * 9.4); }
   #contact h2 br { display: none; }
   .cat { left: 4%; width: 92%; top: calc(var(--t) + var(--u) * 11.6); bottom: auto; height: calc(100% - var(--t) - var(--u) * 11.6 - var(--m) - 104px); }
@@ -48,7 +45,6 @@
   .gh { right: var(--gx); top: auto; bottom: calc(var(--m) + 61px); }
   .ig { left: 26%; right: auto; top: auto; bottom: calc(var(--m) + 7px); }
   .mail { bottom: max(18px, env(safe-area-inset-bottom, 0px)); font-size: var(--f); }
-  .js[data-page="contact"] .cue { left: calc(var(--gx) - 14px); translate: none; }
 }
 
 @media (max-width: 380px) and (max-aspect-ratio: 17/20) {
@@ -120,14 +116,12 @@
   #about { --word: 30px; }
   #about h2 { top: calc(var(--top) - 6px); }
   .lead { top: calc(var(--top) + 26px); max-width: 33vw; font-size: 11.5px; line-height: 1.25; }
-  .js .cue { left: auto; right: calc(var(--gx) - 14px); translate: none; }
   #contact h2 { top: 56px; font-size: calc(var(--u) * 8.6); }
   .way { font-size: 16px; }
-  .li { right: 30%; top: 46%; }
-  .gh { top: 46%; }
-  .ig { right: 33%; top: 58.5%; }
+  .li { right: 30%; top: 45%; }
+  .gh { top: 45%; }
+  .ig { right: 38%; top: 59%; }
   .mail { bottom: 12px; }
-  .js[data-page="contact"] .cue { left: 50%; right: auto; translate: -50% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

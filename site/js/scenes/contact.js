@@ -24,7 +24,7 @@ const WORLDS = [
   { wall: "#74101f", far: "#7b0a18", ink: ["#1a090c", "#c4203a", "#f7a328", "#f2b8a8"], type: ["#f2b8a8", "#b5655c", "#ffd9ce", "#ff7f9b"], light: true, disc: [300, 366, 268] }
 ];
 const START = [290, 350];                // the first whirl opens from here
-const REST = 2;                          // seconds a finished cat stands
+const REST = 0.5;                        // seconds a finished cat stands before the next whirl
 const AGAIN = 0.7;                       // the share of a whirl after which a click may start the next one
 const LEAD = 0.87, INDENT = 0.62, TRACK = -0.043;         // how the heading is set
 const NEVER = -99, FOV = 24, WALL = -0.5, HIGH = 7;      // the page is HIGH units high, whatever its size

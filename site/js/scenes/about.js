@@ -118,10 +118,8 @@ export default function about(renderer, pics, stamps) {
   sky.position.z = -0.02;
   shade.position.z = 0.006;
   shade.receiveShadow = true;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 12).rotateX(-Math.PI / 2).translate(0, 0, 6), new THREE.MeshStandardMaterial({ color: "#7a1022", roughness: 0.42 }));
-  floor.receiveShadow = true;
   const key = sun(2.7, [-5, 7, 10], 6.4);
-  scene.add(sky, set, shade, floor, key, key.target);
+  scene.add(sky, set, shade, key, key.target);
 
   /* the heading, and the hole in its o */
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
@@ -175,7 +173,7 @@ export default function about(renderer, pics, stamps) {
         const u = Math.min(W * 0.0225, (H - 58 - under - 12) / (TH + 32.5));
         view = H / u * U;
         far = view / 2 / tan;
-        base = -view / 2;
+        base = -view / 2;                // the skyline stands on the lower edge of the screen
         aim = 0;
         cards.forEach((c) => { c.x = c.look.tx * U + c.w / 2; c.y = base + 58 / u * U + c.look.ty * U + c.h / 2; });
         const k = W * 3.25 / u * U / (LINE * U);
@@ -187,7 +185,7 @@ export default function about(renderer, pics, stamps) {
         far = reach(cam, 10.05, H < 480 ? 6.6 : 6.0);
         view = 2 * far * tan;
         aim = 0;
-        base = -view / 2 + Math.min(46, H * 0.09) / H * view;
+        base = -view / 2;
         cards.forEach((c) => { c.x = (FROM + c.look.x) * U + c.w / 2; c.y = base + c.look.y * U + c.h / 2; });
         set.scale.set(1, 1, 1);
         set.position.y = base;
@@ -195,8 +193,6 @@ export default function about(renderer, pics, stamps) {
       }
       set.material.transparent = tall;
       set.material.needsUpdate = true;
-      floor.visible = !tall;
-      floor.position.y = base;
 
       /* the heading stands where the page has it, letter for letter */
       const unit = view / H;
