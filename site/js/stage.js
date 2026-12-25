@@ -7,6 +7,7 @@ import { calm, pointer, root } from "./state.js";
 import { clamp } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
+import { covers, drawn, rehearse } from "./curtain.js";
 import { paint, picture } from "./gl/screen.js";
 import home from "./scenes/home.js";
 import row from "./scenes/projects.js";
@@ -25,7 +26,7 @@ const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0
 let renderer, photos, made = {}, now = null, clock = 0, last = 0, dirty = true, share = 1, usual = 1 / 60, coarser = false;
 // how long frames take: one count for a scene at rest, one for scenes with a lot going on (`heavy`)
 const counts = [0, 1].map(() => ({ sum: 0, seen: 0, full: 0 }));     // full: the mean with all the pixels
-let kept = false;
+let kept = false, late = false, skip = false;
 
 const BUILD = {
   home: () => home(renderer),
@@ -62,12 +63,15 @@ function fit(s) {
   s.fit(w / h < TALL);
   s.cam.updateProjectionMatrix();
 }
-function size() {
-  const w = window.innerWidth, h = window.innerHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (w * h))) * share);
-  renderer.setSize(w, h, false);
-  Object.values(made).forEach(fit);
+// how many pixels a frame gets; it empties the canvas
+function grain() {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (window.innerWidth * window.innerHeight))) * share);
   dirty = true;
+}
+function size() {
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  grain();
+  Object.values(made).forEach(fit);
 }
 
 // what is under a point of the window: { kind, ... } or null
@@ -80,7 +84,8 @@ export function probe(x, y) {
 
 // Build every scene in quiet moments, a piece at a time, and have the graphics card get its
 // programs ready, so that no move has to wait for anything.
-const quiet = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
+const idle = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
+const quiet = async () => { do { await idle(); if (root.classList.contains("flying")) await new Promise((ok) => setTimeout(ok, 300)); } while (root.classList.contains("flying")); };      // never while a page changes
 export async function warm() {
   const small = picture();
   small.setSize(48, 32);
@@ -115,6 +120,8 @@ export async function warm() {
     if (now !== s && s.rehearse) { s.rehearse(); paint(renderer, s, small); s.enter(0, true); }
   }
   small.dispose();
+  await quiet();
+  await rehearse();                      // and the curtain
 }
 
 // A screen that cannot keep up gets fewer pixels, a step at a time. If the fewest are no faster than all of
@@ -129,18 +136,21 @@ function pace(c) {
   if (share > LEAST) share = Math.max(LEAST, share * STEP);
   else if (c.full && mean > c.full * 0.9) { share = 1; kept = true; }
   if (share === was) return;
-  coarser = true;                        // at the start of the next frame: it empties the canvas
+  coarser = true;                        // at the start of the next frame
   counts.forEach((k) => { k.sum = k.seen = 0; });
 }
 
 function frame(ms) {
   requestAnimationFrame(frame);
-  if (coarser) { coarser = false; size(); }
+  if (coarser && !drawn()) { coarser = false; grain(); }     // not while the curtain runs
+  // a machine that cannot keep up draws every second frame while the curtain runs: the cloth and the name come first
+  if (!drawn()) late = usual * 1000 > SLOW && !kept;         // not one that saves its battery, see pace()
+  else if (late && !dirty && (skip = !skip)) return;
   // a late frame moves things on by little more than a usual one, so that nothing jumps
   const gap = ms - last, real = clamp(gap / 1000, 0, 0.04), dt = Math.min(real, usual * 1.6), still = calm.matches;   // after a stall, carry on from where it was
   last = ms;
   usual += (real - usual) * 0.12;
-  if (document.hidden || !now || (still && !dirty)) return;
+  if (document.hidden || !now || ((still || covers()) && !dirty)) return;     // behind the curtain a new page is drawn once, to be ready
   dirty = false;
 
   const p = pointer, e = 1 - Math.exp(-dt * 3.2);
@@ -153,7 +163,7 @@ function frame(ms) {
   now.update(still ? 6 : clock, dt, p, still);
   paint(renderer, now);
 
-  if (gap > 250 || clock < 3) return;
+  if (gap > 250 || clock < 3 || drawn()) return;
   const c = counts[now.heavy ? 1 : 0];
   c.sum += gap;
   c.seen++;
