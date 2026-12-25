@@ -9,13 +9,6 @@ export function picture() {
   return t;
 }
 
-// use only a share of a picture, from its lower left corner: something small needs fewer pixels
-export function portion(t, share, high = share) {
-  t.viewport.set(0, 0, Math.ceil(t.width * share), Math.ceil(t.height * high));
-  t.scissor.copy(t.viewport);
-  t.scissorTest = true;
-}
-
 // draw a scene to the screen (null) or into a picture
 export function paint(renderer, s, target = null) {
   if (s.draw) s.draw(target);

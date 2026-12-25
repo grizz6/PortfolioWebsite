@@ -1,36 +1,19 @@
-// The dot of the i: a glass marble with the ribbons of the cat wound through it, and the way it bounces.
+// The dot of the i: a black, glossy marble, and the way it bounces.
 import * as THREE from "../vendor/three.module.min.js";
 import { clamp } from "../util.js";
 import { gate } from "./gate.js";
-import { INKS, SWIRL } from "./ribbons.js";
+import { lacquer } from "./light.js";
 
 const TOUCH = 0.13;   // the part of a beat it spends on the ground
 const GIVE = 0.14;    // how much it flattens there
 
-// the swirl runs from the point that faces you to the one behind
-const inks = { value: INKS.map((c) => new THREE.Color(c)) };
-function wound() {
-  const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03 });
-  mat.userData.kind = "wound";
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.uInk = inks;
-    s.vertexShader = "varying vec3 vBall;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvBall=position;");
-    s.fragmentShader = "varying vec3 vBall;\n" + SWIRL + s.fragmentShader.replace("#include <color_fragment>", `
-      vec3 bp=normalize(vBall); float bs=swirl(.5*log(max(1.-bp.z,2e-3)/max(1.+bp.z,2e-3)),atan(bp.y,bp.x)), bk=fract(bs), bn=floor(bs);
-      float bw=clamp(min(fwidth(bk),fwidth(fract(bs+.5))),1e-4,1.), bh=abs(bk*2.-1.);
-      vec3 mine=inkOf(bn), next=inkOf(bn+(bk>.5?1.:-1.));
-      diffuseColor.rgb=mix(mine,next,.5*smoothstep(1.-bw*1.5,1.,bh))*(1.-.45*smoothstep(.62,1.,bh)*(1.-smoothstep(.2,.7,bw)));`);
-  };
-  return mat;
-}
-
 // `target` is a larger, unseen ball around it, so the marble is easy to click while it moves
 export function marble(r, material) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 72, 48), material || wound());
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 72, 48), material || lacquer({ roughness: 0.16, clearcoatRoughness: 0.03 }));
   m.castShadow = true;
   m.target = new THREE.Mesh(new THREE.SphereGeometry(r * 1.9, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
   m.add(m.target);
-  return gate(m, { rx: r, round: true });
+  return gate(m, r);
 }
 
 // One bounce after another, for ever, each `beat` seconds long. n counts them, up is the height from 0 to

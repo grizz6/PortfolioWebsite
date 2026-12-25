@@ -125,7 +125,7 @@ export default function about(renderer, pics, stamps) {
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
   const o = word.find((l) => l.ch === "o"), h = hole("o"), pads = plates(word, { group: title });
-  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat()), { rx: h.rx, ry: h.ry, clear: true });
+  const way = gate(new THREE.Mesh(new THREE.ShapeGeometry(h.shape, 20), flat({ visible: false })), Math.max(h.rx, h.ry));
   way.position.set(o.x + h.x, o.y + h.y, 0.08);
   title.add(way);
   scene.add(title);

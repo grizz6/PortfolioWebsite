@@ -6,8 +6,8 @@
 .can-drag body { cursor: grab; }
 .dragging body { cursor: grabbing; }
 
-.js nav { position: fixed; z-index: 4; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--gx); right: var(--gx); display: flex; justify-content: space-between; align-items: center; color: var(--ink); transition: color 0.4s, opacity 0.25s; pointer-events: none; }
-.js.away nav { opacity: 0; }   /* the ribbons have the screen to themselves */
+.js nav { position: fixed; z-index: 4; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--gx); right: var(--gx); display: flex; justify-content: space-between; align-items: center; color: var(--ink); transition: color 0.4s; pointer-events: none; }
+.js.flying :is(nav, .cue) { transition: color 0.15s; }   /* on the way the colours change where the ink passes */
 .js.light nav { color: var(--on); }
 nav button { min-height: 44px; padding: 0 12px; font-size: 16px; pointer-events: auto; }
 nav .brand { margin-left: -12px; font-weight: 900; letter-spacing: -0.02em; }
@@ -21,7 +21,7 @@ nav button:hover, nav [aria-current="page"] { text-decoration: underline; text-d
 .js[data-page="contact"] .cue { transition: opacity 0.3s, visibility 0.3s; }   /* its colour follows the ribbons */
 .cue svg { width: 11px; height: 15px; animation: nudge 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 @keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(5px); } }
-.js[data-page="project"] .cue, .js.away .cue, .js:not(.ready) .cue, html:not(.js) .cue { opacity: 0; visibility: hidden; }
+.js[data-page="project"] .cue, .js:not(.ready) .cue, html:not(.js) .cue { opacity: 0; visibility: hidden; }
 
 #tip { position: fixed; z-index: 5; left: 0; top: 0; padding: 5px 12px 6px; border-radius: 99px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 20px rgb(23 9 11 / 0.28); font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s; }
 #tip.on { opacity: 1; }

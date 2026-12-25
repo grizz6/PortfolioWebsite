@@ -165,7 +165,6 @@ export default function contact(renderer) {
   const s = {
     scene, cam, gate: dot,
     get light() { return world().light; },
-    get ground() { return world().far; },
     get heavy() { return whirl.now.go; },
 
     fit(t) {

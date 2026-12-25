@@ -8,7 +8,7 @@ import { clamp } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
-import { storm } from "./gl/storm.js";
+import { brush } from "./gl/brush.js";
 import home from "./scenes/home.js";
 import work from "./scenes/work.js";
 import project from "./scenes/project.js";
@@ -46,10 +46,8 @@ export async function build(name) {
   }
   return made[name];
 }
-export const passage = () => (way = way || storm());
+export const passage = () => (way = way || brush());
 export const drawTo = (s, target) => paint(renderer, s, target);
-// draw on top of what is on the screen already
-export function drawOver(s) { renderer.autoClear = false; paint(renderer, s); renderer.autoClear = true; }
 export const newPicture = picture;
 export const pixels = (v) => renderer.getDrawingBufferSize(v);
 export const current = () => now;
@@ -88,7 +86,7 @@ export function probe(x, y) {
   return now.over(ray);
 }
 
-// Build every scene and the storm in quiet moments, a piece at a time, and have the graphics card get its
+// Build every scene and the brush in quiet moments, a piece at a time, and have the graphics card get its
 // programs ready, so that no move has to wait for anything.
 const quiet = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
 const free = async () => { do { await quiet(); if (pilot) await new Promise((ok) => setTimeout(ok, 200)); } while (pilot); };

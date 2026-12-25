@@ -4,9 +4,9 @@ h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height: 0.95; text-wrap: balance; }
 
-/* js/pages.js moves the words with the flight from page to page */
 .js main { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.4s; }
 .js.flying main { transition: none; }
+.js main.leaving { z-index: 3; transform-origin: 0 0; }   /* js/words.js: the words you leave go with their page */
 .js:not(.ready) main { opacity: 0; }
 .js main > section > * { position: absolute; z-index: 2; pointer-events: none; }
 .js main button, .js main a { pointer-events: auto; }

@@ -1,24 +1,22 @@
-// Where you are and where you can go. A place is { key, page, scene, i, ground }: one of the four pages,
+// Where you are and where you can go. A place is { key, page, scene, i }: one of the four pages,
 // or the page of project i, which is a side trip from Work. js/flight.js carries you between them.
 import { projects } from "../data/projects.js";
-import { WORDS } from "../data/words.js";
 import { calm, root } from "./state.js";
 import { SETTLED, build, current, have, play, redraw } from "./stage.js";
-import { drop, fly, flying, listen, pull, turnRound } from "./flight.js";
+import { drop, finish, fly, flying, listen, pull, turnRound } from "./flight.js";
+import { copyOf, follow as goWith } from "./words.js";
 import { LAST, face, measure } from "./detail.js";
 import { close, untint } from "./tint.js";
-import { smooth } from "./util.js";
 
 const PAGES = ["home", "work", "about", "contact"];
 const NAMES = { home: "Grishma Gajurel", work: "Work", about: "About", contact: "Contact" };
-const GROUND = { home: "#e8dcd3", work: "#74101f", about: "#f1ebe8", contact: "#eee1d9" };   // what a page looks like from far away
 const OLD = { experience: "about", projects: "work" };     // links to earlier versions of the site
 
 const $ = (q) => document.querySelector(q);
 const main = $("main"), live = $("#live"), quiet = document.title;
 
-const pageAt = (page, i = 0) => ({ key: page, page, scene: page, i, ground: GROUND[page] });
-const projectAt = (i) => ({ key: projects[i].id, page: "project", scene: "project", i, ground: projects[i].ground });
+const pageAt = (page, i = 0) => ({ key: page, page, scene: page, i });
+const projectAt = (i) => ({ key: projects[i].id, page: "project", scene: "project", i });
 let at = null, waiting = false, queued = 0;
 
 export const here = () => (at ? at.page : "");
@@ -50,31 +48,42 @@ function dress(p) {
   document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== p.page; });
   if (open) measure();
 }
-// The words of the page you leave come towards you with it; those of the next one arrive with its picture,
-// `size` large and turned by `turn`, once the ribbons are out of their way.
-function sway(u, gate, size, turn) {
-  const out = u < 0.5;
-  main.style.opacity = (out ? 1 - smooth(u / 0.1) : smooth((size - 0.8) / 0.18)).toFixed(3);
-  main.style.transformOrigin = out && gate ? `${gate.x * 100}% ${100 - gate.y * 100}%` : "50% 50%";
-  main.style.transform = out ? `scale(${(1 + 1.5 * smooth(u / 0.2)).toFixed(4)})` : `scale(${size.toFixed(4)}) rotate(${turn.toFixed(4)}rad)`;
-  const { a, b, to } = flying();
-  close.contact = (u < 0.24 && a.page === "contact") || (u > 0.86 && b.page === "contact");
-  root.classList.toggle("light", light(u < 0.24 ? a : u > 0.86 ? b : to === 1 ? b : a));
-  root.classList.toggle("typed", close.contact);
-  root.classList.toggle("away", u > 0.04 && u < 0.96);
+// The root carries the colours of a page. On the way the menu and the cue keep the ones they had until the
+// ink has reached them, a little after the words.
+const bars = document.querySelectorAll("nav, .links, .cue");
+function tone(p) {
+  root.classList.toggle("light", light(p));
+  root.classList.toggle("typed", p.page === "contact");
+}
+function toneBars(p) {
+  root.dataset.page = p.page;
+  bars.forEach((b) => { b.style.color = ""; });
+}
+/* on the way: a copy of the words you leave, and under it the ones you come to */
+let copy = null;
+function leave(from, to) {
+  const c = copyOf(main);
+  bars.forEach((b) => { b.style.color = getComputedStyle(b).color; });
+  dress(to);
+  root.dataset.page = from.page;
+  close.contact = false;
+  main.style.opacity = 0;
+  document.body.append(copy = c);
 }
 function rest() {
-  main.style.opacity = main.style.transform = main.style.transformOrigin = "";
-  root.classList.remove("away", "flying");
-  close.contact = true;
+  if (copy) copy.remove();
+  copy = null;
+  main.style.opacity = main.style.clipPath = "";
+  root.classList.remove("flying");
   main.inert = false;
 }
 function settle(p, { noted = true, byKey = false } = {}) {
   const was = at;
   at = p;
   rest();
-  root.classList.toggle("light", light(p));
-  root.classList.toggle("typed", p.page === "contact");
+  tone(p);
+  toneBars(p);
+  close.contact = p.page === "contact";
   const name = p.page === "project" ? projects[p.i].title : NAMES[p.page];
   document.title = p.page === "home" ? quiet : `${name} | ${quiet}`;
   live.textContent = name;
@@ -87,17 +96,22 @@ function settle(p, { noted = true, byKey = false } = {}) {
   redraw();
   if (queued) { const d = queued; queued = 0; step(d); }
 }
-listen({ cross: dress, words: sway, land: (end, leg) => settle(end, leg) });
+listen({
+  leave,
+  pass(n, from, to) {
+    tone(n > 0 ? to : from);
+    if (n > 1) toneBars(to);
+  },
+  words: (u, s) => goWith(u, s, copy, main),
+  land(p, leg) { if (!leg.end) { rest(); dress(p); } settle(p, leg); }
+});
 
 /* ---------- moving ---------- */
-const wordsFor = (p) => (p.page === "project" ? projects[p.i].words : WORDS[p.page]);
-
-async function travel(a, b, o = {}) {
+async function travel(to, o = {}) {
   if (moving()) return;
-  const to = o.back ? a : b;
-  if (!have(a.scene) || !have(b.scene)) {
+  if (!have(to.scene)) {
     waiting = true;
-    try { await Promise.all([build(a.scene), build(b.scene)]); } catch (err) { return; } finally { waiting = false; }   // a picture did not load: stay here
+    try { await build(to.scene); } catch (err) { return; } finally { waiting = false; }   // a picture did not load: stay here
   }
   if (calm.matches) {
     have(to.scene).enter(to.i, true);
@@ -106,40 +120,42 @@ async function travel(a, b, o = {}) {
     settle(to, o);
     return;
   }
-  if (have(at.scene).ground) at.ground = have(at.scene).ground;
   main.inert = true;
   root.classList.add("flying");
-  fly(a, b, { ...o, words: wordsFor(to) });
+  fly(at, to, o);
 }
 
-// the leg that "next" (1) or "back" (-1) means from here
-function plan(d) {
-  if (at.page === "project") return [at, pageAt("work", at.i)];
-  const i = PAGES.indexOf(at.page), n = PAGES.length;
-  return d > 0 ? [at, pageAt(PAGES[(i + 1) % n])] : [pageAt(PAGES[(i + n - 1) % n]), at, { back: true }];
+// the page that "next" (1) or "back" (-1) means from here
+function next(d) {
+  if (at.page === "project") return pageAt("work", at.i);
+  const n = PAGES.length;
+  return pageAt(PAGES[(PAGES.indexOf(at.page) + d + n) % n]);
 }
 
 // one push of the wheel, a swipe or an arrow key: the next page, or the one before. From a project's page
-// either way leads back to Work. On the way, a push the other way turns you round.
+// either way leads back to Work. On the way, another push goes straight there and on, and one the other way
+// turns you round.
 export function step(d, byKey) {
   const leg = flying();
   if (leg) {
-    if (!leg.tw || leg.a.page === "project" || leg.b.page === "project") return;
-    if ((leg.to === 1 ? 1 : -1) === d) queued = d; else { queued = 0; turnRound(); }
+    if (leg.held) return;
+    if ((leg.end ? leg.dir : -leg.dir) === d) { queued = leg.from.page === "project" || leg.to.page === "project" ? 0 : d; finish(); } else { queued = 0; turnRound(); }
     return;
   }
-  if (waiting) return;
-  const [a, b, o = {}] = plan(d);
-  travel(a, b, { ...o, byKey });
+  if (!waiting) travel(next(d), { dir: d, byKey });
+}
+// a tap on the way: straight there
+export function skip() {
+  if (!flying()) return false;
+  finish();
+  return true;
 }
 
 // straight to a page, from the menu
 export function go(page, byKey) {
   if (moving() || at.page === page) return;
   if (at.page === "project" && page === "work") { step(1, byKey); return; }
-  const [a, b, o = {}] = plan(-1);
-  if (o.back && a.page === page && at.page !== "project") travel(a, b, { ...o, byKey });
-  else travel(at, pageAt(page), { byKey });
+  travel(pageAt(page), { byKey });
 }
 
 // open a project. On Work the marble comes to it first, and you go in through that.
@@ -151,7 +167,7 @@ export async function openProject(i, byKey) {
     waiting = false;
     if (at.page !== "work") return;
   }
-  travel(at.page === "project" || at.page === "work" ? at : pageAt("work", i), projectAt(i), { byKey });
+  travel(projectAt(i), { byKey });
 }
 // the project before or after this one; the row stops at both ends
 export const turn = (d, byKey) => { if (at.page === "project") openProject(at.i + d, byKey); };
@@ -161,9 +177,9 @@ export const follow = () => step(1);
 /* ---------- a finger: the flight follows it, then finishes or falls back ---------- */
 export function grab(d) {
   if (moving() || calm.matches) return false;
-  const [a, b, o = {}] = plan(d);
-  if (!have(a.scene) || !have(b.scene)) return false;
-  travel(a, b, { ...o, held: true });
+  const to = next(d);
+  if (!have(to.scene)) return false;
+  travel(to, { dir: d, held: true });
   return true;
 }
 export { pull, drop };
@@ -178,7 +194,7 @@ export async function start() {
   window.addEventListener("popstate", () => {
     const to = read();
     if (moving() || to.key === at.key) return;
-    travel(at, to.page === "work" ? pageAt("work", at.i) : to, { noted: false });
+    travel(to.page === "work" ? pageAt("work", at.i) : to, { noted: false });
   });
   root.addEventListener("stage", async () => { await build(at.scene); have(at.scene).enter(at.i, true); play(at.scene, SETTLED); dress(at); root.classList.toggle("light", light(at)); });
 }
