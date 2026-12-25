@@ -8,7 +8,7 @@
 //   view     its object on the table (js/objects) and what you can do with it (js/views.js)
 //   ground   the colour of its page, and `dark` whether that is dark enough for light text
 //   block    its block on Work: the colour, the words on it, and the question
-//   words    what hangs in the tunnel on the way to its page
+//   words    what runs along the ribbons on the way to its page
 //   links    where to see the real thing
 export const projects = [
   {

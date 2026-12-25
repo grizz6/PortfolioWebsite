@@ -12,14 +12,13 @@ import { smooth } from "./util.js";
 const PAGES = ["home", "work", "about", "contact"];
 const NAMES = { home: "Grishma Gajurel", work: "Work", about: "About", contact: "Contact" };
 const GROUND = { home: "#e8dcd3", work: "#74101f", about: "#f1ebe8", contact: "#eee1d9" };   // what a page looks like from far away
-const ACCENT = { home: "#e9a08f", work: "#a3172c", about: "#f0b9aa", contact: "#e9a08f" };     // and what goes with it on the way there
 const OLD = { experience: "about", projects: "work" };     // links to earlier versions of the site
 
 const $ = (q) => document.querySelector(q);
 const main = $("main"), live = $("#live"), quiet = document.title;
 
-const pageAt = (page, i = 0) => ({ key: page, page, scene: page, i, ground: GROUND[page], accent: ACCENT[page] });
-const projectAt = (i) => ({ key: projects[i].id, page: "project", scene: "project", i, ground: projects[i].ground, accent: projects[i].block[2] });
+const pageAt = (page, i = 0) => ({ key: page, page, scene: page, i, ground: GROUND[page] });
+const projectAt = (i) => ({ key: projects[i].id, page: "project", scene: "project", i, ground: projects[i].ground });
 let at = null, waiting = false, queued = 0;
 
 export const here = () => (at ? at.page : "");
@@ -52,11 +51,11 @@ function dress(p) {
   if (open) measure();
 }
 // The words of the page you leave come towards you with it; those of the next one arrive with its picture,
-// `size` large and turned by `turn`.
+// `size` large and turned by `turn`, once the ribbons are out of their way.
 function sway(u, gate, size, turn) {
   const out = u < 0.5;
-  main.style.opacity = (out ? 1 - smooth(u / 0.1) : smooth((size - 0.5) / 0.4)).toFixed(3);
-  main.style.transformOrigin = out && gate ? `${gate.x}% ${gate.y}%` : "50% 50%";
+  main.style.opacity = (out ? 1 - smooth(u / 0.1) : smooth((size - 0.8) / 0.18)).toFixed(3);
+  main.style.transformOrigin = out && gate ? `${gate.x * 100}% ${100 - gate.y * 100}%` : "50% 50%";
   main.style.transform = out ? `scale(${(1 + 1.5 * smooth(u / 0.2)).toFixed(4)})` : `scale(${size.toFixed(4)}) rotate(${turn.toFixed(4)}rad)`;
   const { a, b, to } = flying();
   close.contact = (u < 0.24 && a.page === "contact") || (u > 0.86 && b.page === "contact");

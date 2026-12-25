@@ -1,4 +1,4 @@
-// The words that hang in the tunnel on the way to each page. A project's words are in data/projects.js.
+// The words that run along the ribbons on the way to each page. A project's words are in data/projects.js.
 export const WORDS = {
   home: ["Grishma Gajurel", "Software", "Machine learning", "AI", "End to end", "Pipelines", "Models", "APIs"],
   work: ["Selected work", "Complaint Radar", "0.726", "Filings Q&A", "19.8 million", "AUC 0.92", "99,492 calls", "Five projects"],
