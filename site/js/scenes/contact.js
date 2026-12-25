@@ -8,7 +8,7 @@ import { marble, bounce } from "../gl/marble.js";
 import { TINT, art, loom, onFace } from "../gl/cat.js";
 import { threads } from "../gl/threads.js";
 import { SPIN, Whirl } from "../gl/whirl.js";
-import { aim, close, layout, lighten, tint, untint, wear } from "../tint.js";
+import { aim, layout, lighten, tint, untint, wear } from "../tint.js";
 import { root, touchUI } from "../state.js";
 import { clamp, ease, pop, smooth } from "../util.js";
 
@@ -72,7 +72,7 @@ export default function contact(renderer) {
   const [side0, side1, say0, say1] = Array.from({ length: 4 }, () => new THREE.Color()), dye = (a, b) => whirl.lacquer(lacquer({ color: "#ffffff" }), a, b);
   const face = dye(from, to), side = dye(side0, side1), glass = dye(from, to), type = [face, side], loud = [dye(say0, say1), side];
   glass.userData.kind = "ink";
-  const words = new THREE.Group(), l = setLines(["Come", "say hı"], type, { lead: LEAD, depth: 0.17, indent: INDENT, track: TRACK }), dot = marble(0.112, glass, to), i = l.find((o) => o.ch === "ı");
+  const words = new THREE.Group(), l = setLines(["Come", "say hı"], type, { lead: LEAD, depth: 0.17, indent: INDENT, track: TRACK }), dot = marble(0.112, glass), i = l.find((o) => o.ch === "ı");
   l.forEach((o) => words.add(o.m));
   // on a tall screen the two lines stand next to each other
   const ends = (row) => Math.max(...l.filter((o) => o.row === row).map((o) => o.x + o.w / 2)), join = ends(0) + TRACK * 2 + 0.176 - INDENT;
@@ -91,7 +91,7 @@ export default function contact(renderer) {
   // `who` is the cat to be, `shown` the one that is drawn: a cat that is carried off goes on moving until the
   // new one can be seen, and only then becomes a picture
   let who = 0, shown = 0, first = true, spun = NEVER, came = 0, asked = 0, busy = NEVER, drawn = NEVER, blank = true, now = 0;
-  let pose = null, lean = 0, look = 0, nod = 0, near = 0, lure = 0, tinted = false, trial = false;
+  let pose = null, lean = 0, look = 0, nod = 0, near = 0, lure = 0, trial = false;
   const flat = { x: 0, y: 0, z: 1e4 };
   const world = () => WORLDS[four(who)], before = () => (first ? world() : WORLDS[four(who - 1)]);
   // paints everything in the colours of the cat that is drawn
@@ -163,7 +163,7 @@ export default function contact(renderer) {
   };
 
   const s = {
-    scene, cam, gate: dot,
+    scene, cam,
     get light() { return world().light; },
     get heavy() { return whirl.now.go; },
 
@@ -212,14 +212,14 @@ export default function contact(renderer) {
       first = blank = !settled;
       spun = settled ? NEVER : 0.15;
       came = settled ? 13 : spun + SPIN;
-      aim.on = aim.hold = tinted = trial = false;
+      aim.on = aim.hold = trial = false;
       untint();
       wear(world().type);
       dress();
     },
 
     update(t, dt, p, still) {
-      const away = root.classList.contains("flying") || root.dataset.page !== "contact", since = t - spun;
+      const away = root.dataset.page !== "contact", since = t - spun;
       now = t;
       cam.position.copy(front.position);
       cam.quaternion.identity();
@@ -269,9 +269,7 @@ export default function contact(renderer) {
       cast();
       cat.moved();
 
-      /* on the way out the menu goes on changing for as long as it lies over this page */
-      if (!away) tinted = whirl.now.go;
-      if (whirl.now.go && (!away || (tinted && close.contact))) tint(whirl, before().type, world().type); else untint();
+      if (whirl.now.go && !away) tint(whirl, before().type, world().type); else untint();
 
       eyes.forEach((o) => {
         const wink = t % 4.7, blink = wink < 0.24 && !still ? 1 - (1 - Math.abs(wink / 0.12 - 1)) * seg(o.open, 0.6, 0.95) : 1;
