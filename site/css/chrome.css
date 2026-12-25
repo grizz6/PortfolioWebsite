@@ -17,8 +17,9 @@ nav button:hover, nav [aria-current="page"] { text-decoration: underline; text-d
 .js .cue { position: fixed; z-index: 4; left: calc(var(--gx) - 14px); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; color: var(--ink); transition: color 0.4s, opacity 0.3s, visibility 0.3s; }
 .js.light .cue { color: var(--on); }
 /* on About it lies on the dark red of the skyline, and on tall screens on its pale print */
-.js[data-page="about"] .cue { color: var(--on); text-shadow: 0 0 2px #4a0a16, 0 0 5px #4a0a16, 0 0 10px #4a0a16; }
-@media (max-aspect-ratio: 17/20) { .js[data-page="about"] .cue { color: var(--ink); text-shadow: none; } }
+.js[data-page="about"] .cue { color: #fff; text-shadow: 0 0 3px #4a0a16, 0 0 3px #4a0a16, 0 0 6px #4a0a16, 0 0 12px #4a0a16, 0 0 18px #4a0a16; }
+.js[data-page="about"] .cue svg { filter: drop-shadow(0 0 2px #4a0a16) drop-shadow(0 0 4px #4a0a16); }
+@media (max-aspect-ratio: 17/20) { .js[data-page="about"] .cue { color: var(--ink); text-shadow: none; } .js[data-page="about"] .cue svg { filter: none; } }
 .js[data-page="projects"] .cue { border-radius: 99px; }
 .js[data-page="contact"] .cue { transition: opacity 0.3s, visibility 0.3s; }   /* its colour follows the ribbons */
 .cue svg { width: 11px; height: 15px; animation: nudge 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
