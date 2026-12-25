@@ -4,7 +4,6 @@ import { deal } from "./deck.js";
 import { initStage, warm } from "./stage.js";
 import { initDetail } from "./detail.js";
 import { start } from "./pages.js";
-import { rehearse } from "./flight.js";
 import { bindInput } from "./input.js";
 import { plain } from "./plain.js";
 import { stamps } from "../data/experience.js";
@@ -22,6 +21,6 @@ async function boot() {
   bindInput();
   root.classList.add("ready");
   window.__ready = true;
-  setTimeout(() => warm(rehearse), 900);
+  setTimeout(warm, 900);
 }
 boot();

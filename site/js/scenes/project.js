@@ -1,9 +1,8 @@
 // The page of a project: its object on a stand, close enough to pick at. Drag to turn it. Its name
-// stands beside it in letters you can go back through: the marble that bounces in one of them leads to Projects.
+// stands beside it in letters; a click on them leads back to Projects.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
-import { inmate } from "../gl/marble.js";
-import { setLines, hole, plates } from "../gl/letters.js";
+import { setLines, plates } from "../gl/letters.js";
 import { clamp, ease, pop } from "../util.js";
 import { OBJECTS } from "../objects/all.js";
 
@@ -46,12 +45,9 @@ export default function project(renderer, projects) {
       g.add(row);
       return row;
     });
-    const o = all.find((l) => "oQ9".includes(l.ch)), color = new THREE.Color(p.dark ? "#f7a328" : "#b51d33"), dot = inmate(hole(o.ch), 0.08, lacquer({ color, emissive: color, emissiveIntensity: 0.3, roughness: 0.16, clearcoatRoughness: 0.03 }), color);
-    dot.castShadow = false;
-    o.m.add(dot);
     g.visible = false;
     scene.add(g);
-    return { g, rows, all, dot, pads: all.map((l) => l.pad), spots: null };
+    return { g, rows, all, pads: all.map((l) => l.pad), spots: null };
   }
 
   let front = 0, over = -1, tall = false, side = -1.05, close = 0, spin = 0, drag = null, slide = 0;   // slide: the speed it is let go with
@@ -67,7 +63,6 @@ export default function project(renderer, projects) {
 
   return {
     scene, cam,
-    get gate() { return stands[front].name.dot; },
 
     enter(i) {
       front = i;
@@ -138,7 +133,6 @@ export default function project(renderer, projects) {
         l.m.rotation.set(0, p.x * 0.1, 0);
         l.m.scale.setScalar(clamp(here, 0.01, 1.1));
       });
-      n.dot.live(t, still);
     },
 
     over(ray) {

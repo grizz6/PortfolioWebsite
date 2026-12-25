@@ -13,9 +13,6 @@ const words = [
 ];
 let plain = true;
 
-// js/pages.js notes here, on the way out, whether you are still close to this page
-export const close = { contact: true };
-
 // The link under the pointer, or with the focus: the cat looks at it, and waits.
 export const aim = { y: 0, on: false, hold: false };
 document.querySelectorAll("#contact a").forEach((e) => {
@@ -31,10 +28,7 @@ document.querySelectorAll("#contact a").forEach((e) => {
 export function layout() {
   const was = page.hidden, h = page.querySelector("h2"), c = page.querySelector(".cat");
   page.hidden = false;
-  const moved = main.style.transform;
-  main.style.transform = "";                                   // on the way to this page it is drawn small
   words.forEach((o) => { const r = o.e.getBoundingClientRect(); o.x = r.left; o.y = r.top; o.w = r.width; o.h = r.height; });
-  main.style.transform = moved;
   const l = { size: parseFloat(getComputedStyle(h).fontSize), x: h.offsetLeft, y: h.offsetTop, w: h.offsetWidth, cat: [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight], h: main.clientHeight };
   page.hidden = was;
   return l;

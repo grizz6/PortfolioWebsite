@@ -1,5 +1,5 @@
 // Pictures of a scene that hold exactly what the screen would show: the same tones, ready to be put
-// back on the screen without any change. The way through from page to page is made of these.
+// back on the screen without any change.
 import * as THREE from "../vendor/three.module.min.js";
 
 export function picture() {

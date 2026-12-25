@@ -1,13 +1,13 @@
 // Projects: five blocks, one for each project, going down like a flight of steps in front of the word itself.
-// The marble hops down them and up again. Click a block and the marble jumps to it and takes you in.
+// The marble hops down them and up again. Click a block to open it.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach } from "../gl/light.js";
 import { setLines } from "../gl/letters.js";
 import { marble, bounce } from "../gl/marble.js";
 import { OBJECTS } from "../objects/all.js";
-import { ease, pop, smooth } from "../util.js";
+import { ease, pop } from "../util.js";
 
-const RED = "#74101f", BACK = -2.5, BEAT = 1.15, CALL = 0.62;   // CALL: seconds the marble takes to come when it is called
+const RED = "#74101f", BACK = -2.5, BEAT = 1.15;
 
 // what is printed on the front of a block, w by h
 function print(c, p, w, h, { row, small }) {
@@ -91,7 +91,7 @@ export default function row(renderer, projects) {
   let from = 0;
   const at = (n) => TRIP[(from + n) % TRIP.length];
 
-  let far = 0, tall = false, now = 0, own = 0, beat = -1, over = -1, call = null, aim = 0, lean = 0.2, small = null;
+  let far = 0, tall = false, now = 0, own = 0, beat = -1, over = -1, aim = 0, lean = 0.2, small = null;
   const hold = new THREE.Vector3();
 
   function place(W, H, D, tops, xs, gap = 0) {
@@ -112,26 +112,18 @@ export default function row(renderer, projects) {
   }
 
   return {
-    scene, cam, gate: dot,
+    scene, cam,
 
     // `settled`: the marble stands on block i and everything is in place
     enter(i, settled) {
       from = i;
       own = settled ? 0 : -1.5;
       beat = -1;
-      call = null;
       blocks.forEach((b) => { b.up = 0; b.hit = -99; });
       if (over >= 0) over = -1;
     },
     // a block stays up while the marble passes in front of the pointer
     hover(hit) { over = hit ? hit.i : -1; },
-    // the marble jumps to block i; resolves once it is there
-    call(i) {
-      return new Promise((ok) => {
-        call = { i, from: dot.position.clone(), k: 0, ok };
-        setTimeout(ok, 2500);
-      });
-    },
 
     fit(t) {
       tall = t;
@@ -169,7 +161,7 @@ export default function row(renderer, projects) {
       const s = still ? 0 : 1, r = 0.2 * dot.userData.r, d = tall ? 0.09 : 0.14;
       blocks.forEach((b, i) => {
         const born = still ? 1 : pop((t - 0.1 - i * 0.1) / 1.05), since = t - b.hit;
-        b.up += ((i === over || (call && call.i === i) ? 1 : 0) - b.up) * ease(dt, 9, still);
+        b.up += ((i === over ? 1 : 0) - b.up) * ease(dt, 9, still);
         const give = still || since < 0 || since > 2 ? 0 : -(tall ? 0.03 : 0.07) * Math.exp(-since * 6) * Math.cos(since * 17);   // it gives under the marble
         b.block.position.set(tall ? b.x + (1 - born) * (i % 2 ? 6 : -6) : b.x, b.top + give + b.up * d - (tall ? 0 : (1 - born) * 5), b.up * d * 1.4);
         b.g.position.copy(b.spot);
@@ -187,24 +179,15 @@ export default function row(renderer, projects) {
       /* the marble */
       const stand = (i, v) => v.copy(blocks[i].block.position).add(blocks[i].land).setY(blocks[i].block.position.y + r);
       dot.scale.setScalar(dot.userData.r);
-      if (call) {
-        call.k = Math.min(1, call.k + dt / CALL);
-        const to = stand(call.i, hold), wide = Math.abs(to.x - call.from.x) + Math.abs(to.y - call.from.y);
-        dot.position.lerpVectors(call.from, to, smooth(call.k));
-        dot.position.y += Math.sin(Math.PI * call.k) * (0.5 + wide * 0.12);
-        dot.position.z += Math.sin(Math.PI * call.k) * 0.7;
-        if (call.k === 1) { blocks[call.i].hit = now; call.ok(); from = call.i; own = 0; beat = 0; call = null; }
-      } else {
-        own += dt;
-        const q = still ? { n: 0, s: 0, up: 0, flat: 0 } : bounce(Math.max(0, own), BEAT), a = stand(at(q.n), hold).clone(), b = stand(at(q.n + 1), hold);
-        if (own > 0 && q.n !== beat) { beat = q.n; blocks[at(q.n)].hit = t; }
-        const drop = still || own > 0 ? 0 : Math.max(0, -own - 0.1) * (tall ? 3 : 5);
-        dot.position.lerpVectors(a, b, q.s);
-        dot.position.y += q.up * (tall ? 0.42 : 1.15) + drop;
-        dot.position.z += q.up * (tall ? 0.5 : 0.35);
-        dot.scale.set(dot.userData.r * (1 + q.flat * 0.6), dot.userData.r * (1 - q.flat), dot.userData.r);
-        dot.rotation.z = -Math.sign(b.x - a.x) * q.s * Math.PI * 2;
-      }
+      own += dt;
+      const q = still ? { n: 0, s: 0, up: 0, flat: 0 } : bounce(Math.max(0, own), BEAT), a = stand(at(q.n), hold).clone(), b = stand(at(q.n + 1), hold);
+      if (own > 0 && q.n !== beat) { beat = q.n; blocks[at(q.n)].hit = t; }
+      const drop = still || own > 0 ? 0 : Math.max(0, -own - 0.1) * (tall ? 3 : 5);
+      dot.position.lerpVectors(a, b, q.s);
+      dot.position.y += q.up * (tall ? 0.42 : 1.15) + drop;
+      dot.position.z += q.up * (tall ? 0.5 : 0.35);
+      dot.scale.set(dot.userData.r * (1 + q.flat * 0.6), dot.userData.r * (1 - q.flat), dot.userData.r);
+      dot.rotation.z = -Math.sign(b.x - a.x) * q.s * Math.PI * 2;
 
       const pitch = lean + p.y * 0.05, yaw = p.x * 0.09 + Math.sin(t * 0.22) * 0.03 * s, up = aim;
       cam.position.set(Math.sin(yaw) * far, up + Math.sin(pitch) * far, Math.cos(yaw) * Math.cos(pitch) * far);
