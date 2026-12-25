@@ -47,12 +47,13 @@ function spot({ gate: mesh, cam }) {
 
 // the next page, only as much of it as the ring shows
 function next(dt, p, s) {
-  const B = have(leg.to.scene), m = Math.min(size.x, size.y), x = (s.x - s.r) * m + size.x / 2, y = (s.y - s.r) * m + size.y / 2, d = s.r * m * 2;
-  const left = clamp(Math.floor(x), 0, size.x), low = clamp(Math.floor(y), 0, size.y);
+  const B = have(leg.to.scene), { width: w, height: h } = outer, m = Math.min(w, h);
+  const edge = (at, long) => clamp(Math.round(at * m + long / 2), 0, long);       // from places on the screen to pixels
+  const left = edge(s.x - s.r, w), right = edge(s.x + s.r, w), low = edge(s.y - s.r, h), high = edge(s.y + s.r, h);
   leg.t += dt;
   B.update(leg.t, dt, p, false);
   outer.scissorTest = true;
-  outer.scissor.set(left, low, clamp(Math.ceil(x + d), left, size.x) - left, clamp(Math.ceil(y + d), low, size.y) - low);
+  outer.scissor.set(left, low, right - left, high - low);
   drawTo(B, outer);
 }
 // The heavy work, one piece a frame, while nothing can be seen to move: a picture of the page you leave, the
@@ -77,7 +78,7 @@ function frame(dt, p) {
   const s = stroke(leg.u, gate, gate.w, gate.h), way = passage(), passed = PASSED.filter((k) => leg.u > k).length;
   if (early) PIECES[leg.piece++](dt, p, s);
   else if (s.open > 0) next(dt, p, s);
-  way.set(s, to.page === "project" ? to.i % 4 : KIND[to.page], leg.night, inner, outer, size);
+  way.set(s, to.page === "project" ? to.i % 4 : KIND[to.page], leg.night, inner, outer, pixels(size));
   drawTo(way, null);
   if (leg.piece < 2) return;
   if (passed !== leg.passed) on.pass(leg.passed = passed, from, to);
