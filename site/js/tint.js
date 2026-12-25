@@ -11,7 +11,7 @@ const words = [
   ...[...document.querySelectorAll("#contact .way span, #copy")].map((e) => ({ e, whole: false, big: e.id === "copy" })),
   ...[...document.querySelectorAll("nav button, #contact .way svg, #copy small, .cue")].map((e) => ({ e, whole: true }))
 ];
-let old = true, plain = true;
+let plain = true;
 
 // js/pages.js notes here, on the way out, whether you are still close to this page
 export const close = { contact: true };
@@ -27,13 +27,16 @@ document.querySelectorAll("#contact a").forEach((e) => {
   e.addEventListener("blur", off);
 });
 
-// where the style sheet wants the heading and the cat, also while the page is hidden
+// where the style sheet wants the heading and the cat, and where the words are, also while the page is hidden
 export function layout() {
   const was = page.hidden, h = page.querySelector("h2"), c = page.querySelector(".cat");
   page.hidden = false;
+  const moved = main.style.transform;
+  main.style.transform = "";                                   // on the way to this page it is drawn small
+  words.forEach((o) => { const r = o.e.getBoundingClientRect(); o.x = r.left; o.y = r.top; o.w = r.width; o.h = r.height; });
+  main.style.transform = moved;
   const l = { size: parseFloat(getComputedStyle(h).fontSize), x: h.offsetLeft, y: h.offsetTop, w: h.offsetWidth, cat: [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight], h: main.clientHeight };
   page.hidden = was;
-  old = true;
   return l;
 }
 
@@ -48,7 +51,6 @@ export function untint() {
 }
 // `now` says how far the ribbons are, see js/gl/whirl.js; the words go from the colours `from` to the colours `to`
 export function tint(whirl, from, to) {
-  if (old) { old = false; words.forEach((o) => { const r = o.e.getBoundingClientRect(); o.x = r.left; o.y = r.top; o.w = r.width; o.h = r.height; }); }
   plain = false;
   const { x, y, rad, band } = whirl.now, far = rad + band, down = whirl.h - y;
   for (const o of words) {

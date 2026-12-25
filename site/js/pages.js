@@ -48,8 +48,8 @@ function dress(p) {
   document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== p.page; });
   if (open) measure();
 }
-// The root carries the colours of a page. On the way the menu and the cue keep the ones they had until the
-// ink has reached them, a little after the words.
+// The root carries the colours of a page. On the way the menu and the cue keep the ones they had until they
+// are in the tunnel, are pale in there, and get the new ones as they come out of it.
 const bars = document.querySelectorAll("nav, .links, .cue");
 function tone(p) {
   root.classList.toggle("light", light(p));
@@ -59,9 +59,9 @@ function toneBars(p) {
   root.dataset.page = p.page;
   bars.forEach((b) => { b.style.color = ""; });
 }
-function holdBars(p) {
+function holdBars(p, dark) {
   root.dataset.page = p.page;
-  bars.forEach((b, i) => { b.style.color = colours[i]; });
+  bars.forEach((b, i) => { b.style.color = dark ? "#fff3ee" : colours[i]; });
 }
 /* on the way: a copy of the words you leave, and under it the ones you come to */
 let copy = null, colours = [];
@@ -79,7 +79,7 @@ function leave(from, to) {
 function rest() {
   if (copy) copy.remove();
   copy = null;
-  main.style.opacity = main.style.clipPath = "";
+  main.style.opacity = main.style.clipPath = main.style.transform = "";
   root.classList.remove("flying");
   main.inert = false;
 }
@@ -106,7 +106,7 @@ listen({
   leave,
   pass(n, from, to) {
     tone(n > 0 ? to : from);
-    if (n > 1) toneBars(to); else holdBars(from);       // the other way round too, if you turn back that late
+    if (n > 2) toneBars(to); else holdBars(from, n > 1);       // the other way round too, if you turn back that late
   },
   words: (u, s) => goWith(u, s, copy, main),
   land(p, leg) { if (!leg.end) { rest(); dress(p); } settle(p, leg); }

@@ -36,7 +36,7 @@
   .lead { top: calc(var(--top) + 6px + var(--word)); right: var(--gx); max-width: 30em; font-size: clamp(14px, min(4.1vw, 2vh), 22px); }
 
   /* the cat between the heading and the links; --m is as high as the address at the bottom */
-  #contact { --u: min(1.72vw, 1.05vh); --f: clamp(32px, min(10.8vw, 6.2vh), 84px); --t: calc(58px + env(safe-area-inset-top, 0px)); --m: calc(var(--f) * 2.08 + 27px + max(20px, env(safe-area-inset-bottom, 0px))); }
+  #contact { --u: min(1.72vw, 1.05vh); --f: clamp(32px, min(12vw, 7.4vh), 112px); --t: calc(58px + env(safe-area-inset-top, 0px)); --m: calc(var(--f) * 2.08 + var(--s) * 1.9 + max(20px, env(safe-area-inset-bottom, 0px))); }
   #contact h2 { left: var(--gx); right: auto; top: calc(var(--t) + var(--u) * 1.8); font-size: calc(var(--u) * 9.4); }
   #contact h2 br { display: none; }
   .cat { left: 4%; width: 92%; top: calc(var(--t) + var(--u) * 11.6); bottom: auto; height: calc(100% - var(--t) - var(--u) * 11.6 - var(--m) - 104px); }
@@ -52,6 +52,7 @@
   nav .brand { margin-left: -6px; }
   nav .links { margin-right: -6px; }
 }
+@media (max-width: 340px) and (max-aspect-ratio: 17/20) { #contact { --f: 11vw; } }     /* the address stays clear of the cue */
 
 /* small phones */
 @media (max-aspect-ratio: 17/20) and (max-height: 700px) {
@@ -121,7 +122,7 @@
   .li { right: 30%; top: 45%; }
   .gh { top: 45%; }
   .ig { right: 38%; top: 59%; }
-  .mail { bottom: 12px; }
+  .mail { bottom: 12px; font-size: clamp(34px, calc(var(--u) * 5.8), 60px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -72,7 +72,7 @@ export default function contact(renderer) {
   const [side0, side1, say0, say1] = Array.from({ length: 4 }, () => new THREE.Color()), dye = (a, b) => whirl.lacquer(lacquer({ color: "#ffffff" }), a, b);
   const face = dye(from, to), side = dye(side0, side1), glass = dye(from, to), type = [face, side], loud = [dye(say0, say1), side];
   glass.userData.kind = "ink";
-  const words = new THREE.Group(), l = setLines(["Come", "say hı"], type, { lead: LEAD, depth: 0.17, indent: INDENT, track: TRACK }), dot = marble(0.112, glass), i = l.find((o) => o.ch === "ı");
+  const words = new THREE.Group(), l = setLines(["Come", "say hı"], type, { lead: LEAD, depth: 0.17, indent: INDENT, track: TRACK }), dot = marble(0.112, glass, to), i = l.find((o) => o.ch === "ı");
   l.forEach((o) => words.add(o.m));
   // on a tall screen the two lines stand next to each other
   const ends = (row) => Math.max(...l.filter((o) => o.row === row).map((o) => o.x + o.w / 2)), join = ends(0) + TRACK * 2 + 0.176 - INDENT;
