@@ -1,12 +1,12 @@
 // About: four stamps cut into an engraved skyline. Each one's colour picture lies exactly over the
 // engraving behind it, so the buildings run on through its frame. Click one and it comes to the front.
-// The ball in the o of the heading leads on, and the other letters turn over.
+// The o of the heading leads on, and the other letters turn over.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, reach, lacquer } from "../gl/light.js";
 import { hole, plates, setLines } from "../gl/letters.js";
-import { inmate } from "../gl/marble.js";
+import { gulp, within } from "../gl/marble.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
-import { root } from "../state.js";
+import { SETTLED, root } from "../state.js";
 
 // Measured in U: the skyline is 172 wide and 41 high, and the colour picture starts at 0, 36 from its left
 const U = 0.1, HIGH = 41, FROM = -50, LINE = 172, COLOUR = 103;
@@ -125,10 +125,10 @@ export default function about(renderer, pics, stamps) {
   const key = sun(2.7, [-5, 7, 10], 6.4);
   scene.add(sky, set, shade, key, key.target);
 
-  /* the heading, and the ball in its o */
+  /* the heading, and the ball that comes out of its o */
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
-  const o = word.find((l) => l.ch === "o"), dot = inmate(hole("o"), 0.1), pads = plates(word, { group: title });
+  const o = word.find((l) => l.ch === "o"), dot = within(hole("o"), 0.1), pads = plates(word, { group: title });
   o.m.add(dot);
   scene.add(title);
 
@@ -155,7 +155,7 @@ export default function about(renderer, pics, stamps) {
     });
   }
 
-  let far = 0, tall = false, front = -1, over = -1, cards = [], base = 0, aim = 0, view = 6, now = 0;
+  let far = 0, tall = false, front = -1, over = -1, cards = [], base = 0, aim = 0, view = 6, now = 0, came = Infinity;       // came: when a ball went into the o
   const page = document.getElementById("about"), heading = page.querySelector("h2"), lead = page.querySelector(".lead");
   // bring a stamp to the front; the words make room for it
   const bring = (i) => { front = i; root.classList.toggle("front", i >= 0); };
@@ -202,7 +202,8 @@ export default function about(renderer, pics, stamps) {
       title.position.set((x - W / 2) * unit, view / 2 - (top + line / 2 + px * 0.363) * unit, 0.02);
     },
 
-    enter() {
+    enter(i, settled) {
+      came = settled ? SETTLED : Infinity;
       bring(over = -1);
       word.forEach((l) => { l.spun = NEVER; });
       cards.forEach((c) => { c.up = c.near = 0; });
@@ -228,7 +229,8 @@ export default function about(renderer, pics, stamps) {
         l.m.position.set(l.x, l.y, 0.02 - (1 - born) * 0.4 + Math.sin(Math.PI * turn) * 0.4);
         l.m.rotation.x = -smooth(turn) * Math.PI * 2;
       });
-      dot.live(t, still);
+      const wide = still ? 0 : gulp(t - came);
+      o.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
 
       /* The camera slides sideways but the wall stays exactly where it is, level and in line with the words;
          only what stands off it moves. */

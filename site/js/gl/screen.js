@@ -38,6 +38,8 @@ export function sit(renderer, { scene, cam, ball, alone }, target) {
   if (alone) alone();
   scene.traverse((o) => { if (o.isLight) o.layers.enable(ALONE); });
   ball.layers.enable(ALONE);
+  const seen = ball.visible;
+  ball.visible = true;
   flat.copy(ball.scale);
   ball.scale.setScalar(flat.z);          // round, even if it has just hit the ground
   const ground = scene.background, alpha = renderer.getClearAlpha(), far = ball.getWorldPosition(at).distanceTo(cam.position);
@@ -55,6 +57,7 @@ export function sit(renderer, { scene, cam, ball, alone }, target) {
   renderer.setRenderTarget(null);
   scene.background = ground;
   ball.scale.copy(flat);
+  ball.visible = seen;
   renderer.shadowMap.autoUpdate = true;
   renderer.setClearColor(clear, alpha);
 }

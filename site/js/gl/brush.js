@@ -19,16 +19,17 @@ const grow = (a, b, k) => a * Math.pow(b / a, k);      // looks even, from howev
 
 // Where everything is at u, which runs from 0 to 1. Places are from the middle of the screen, up is positive,
 // and the short side of the screen is 1. `a` is the ball you leave with and `b` the one that waits on the next
-// page, both { x, y, r }; w and h are half the screen. Each part starts before the one before it has come to
+// page, both { x, y, r }, and `within` if it comes out of a letter; w and h are half the screen. Each part starts before the one before it has come to
 // rest, so that something always moves and nothing jerks.
 export function stroke(u, a, b, w, h) {
-  const k = smooth(part(0, 0.36, u)), long = Math.hypot(a.x, a.y), last = Math.hypot(w, h) / WET + 0.03;
+  const k = smooth(part(a.within ? 0.05 : 0, 0.36, u)), long = Math.hypot(a.x, a.y), last = Math.hypot(w, h) / WET + 0.03;
   const bow = Math.min(0.11, long * 0.32), side = a.x > 0 ? -1 : 1, up = 4 * bow * k * (1 - k);          // it jumps in a bow, upwards
-  const size = grow(a.r, EYE, smooth(part(0.01, 0.4, u))) / WET, out = Math.pow(part(0.4, 0.93, u), 2.1);
+  const size = grow(a.r, EYE, smooth(part(0.01, 0.4, u))) * (a.within ? soon(part(0, 0.1, u)) : 1) / WET, out = Math.pow(part(0.4, 0.93, u), 2.1);
   /* the ring begins where the stroke gets to it, so that both are one line */
   const q = clamp(1 - EYE / WET / (long || 1)), rise = 4 * bow * q * (1 - q), joinX = a.x * (1 - q) + (long ? a.y / long * side * rise : 0), joinY = a.y * (1 - q) + (long ? Math.abs(a.x) / long : 1) * rise;
-  /* the other one falls out of the middle; sideways it has come to rest when it touches down */
-  const s = part(0.55, 1, u), g = smooth(s), f = Math.pow(s, 1.55), hop = Math.max(0.09, b.y * 0.25 + 0.07);
+  /* the other one falls out of the middle; sideways it has come to rest when it touches down. Into a letter it
+     falls a little sooner, and sinks into it. */
+  const s = part(0.55, b.within ? 0.93 : 1, u), g = smooth(s), f = Math.pow(s, 1.55), hop = Math.max(0.09, b.y * 0.25 + 0.07);
   /* the ball does not stop dead when it sets off: for a moment it goes on the way it went */
   const on = u * Math.pow(1 - part(0, 0.2, u), 2), vx = on * (a.vx || 0), vy = on * (a.vy || 0);
   return {
@@ -36,7 +37,7 @@ export function stroke(u, a, b, w, h) {
     iris: smooth(part(0.17, 0.4, u)), painted: smooth(part(0.2, 0.44, u)), laid: soon(part(0.19, 0.46, u)), turn: 1.9 * soon(part(0.12, 0.96, u)),
     open: 1.7 * Math.pow(part(SHUT, 0.82, u), 1.45), bow, tail: long > 0.32 ? k : 0, start: long > 0.32 ? Math.atan2(joinY, joinX) : 1.75,
     near: 1 + NEARER * Math.pow(part(0, 0.9, u), 1.4), still: a, settling: 1 + SETTLING * Math.pow(1 - part(SHUT, 1, u), 3),
-    ball: { x: b.x * g, y: b.y * f + 4 * hop * f * (1 - f), r: grow(PUPIL * soon(part(SHUT, 0.56, u)) + 0.0001, b.r, smooth(s)) }
+    ball: { x: b.x * g, y: b.y * f + 4 * hop * f * (1 - f), r: grow(PUPIL * soon(part(SHUT, 0.56, u)) + 0.0001, b.r, smooth(s)) * (b.within ? 1 - smooth(part(0.92, 1, u)) : 1) }
   };
 }
 

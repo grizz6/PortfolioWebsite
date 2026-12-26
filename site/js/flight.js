@@ -23,7 +23,7 @@ function spot({ ball, cam }, w, h) {
   ball.updateWorldMatrix(true, false);
   const r = ball.r * ball.getWorldScale(S).z / ball.getWorldPosition(P).distanceTo(cam.position) / Math.tan(cam.fov * Math.PI / 360) * h;
   P.project(cam);
-  return { x: Math.max(-1, Math.min(1, P.x)) * w, y: Math.max(-1, Math.min(1, P.y)) * h, r };
+  return { x: Math.max(-1, Math.min(1, P.x)) * w, y: Math.max(-1, Math.min(1, P.y)) * h, r, within: ball.within };
 }
 // A photo of a page without its ball, whose shadow stays. The ball wears something plain meanwhile: its own
 // material without colour would be a new one for the graphics card, which takes a moment to get ready.
@@ -91,7 +91,7 @@ function frame(dt, renderer) {
   if (leg.u === (leg.back ? 0 : 1)) { land(); return; }
   /* the picture of the page you leave fills the window, whatever its shape is now, and the ball sets off from the same place in it */
   const { seen } = leg, big = Math.max(w / seen.w, h / seen.h);
-  leg.a = { x: seen.a.x * big, y: seen.a.y * big, r: seen.a.r * big, vx: seen.a.vx * big, vy: seen.a.vy * big };
+  leg.a = { x: seen.a.x * big, y: seen.a.y * big, r: seen.a.r * big, within: seen.a.within, vx: seen.a.vx * big, vy: seen.a.vy * big };
   leg.sheet = [seen.w * big, seen.h * big];
   const s = stroke(leg.u, leg.a, leg.b, w, h);
   way.look(from, to || from, old.texture, fresh.texture);

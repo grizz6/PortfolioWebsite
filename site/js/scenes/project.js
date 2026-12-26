@@ -1,9 +1,10 @@
 // The page of a project: its object on a stand, close enough to pick at. Drag to turn it. Its name
-// stands beside it in letters, with a ball in one of them; a click on it leads back to Projects.
+// stands beside it in letters; a click on it leads back to Projects.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
 import { hole, plates, setLines } from "../gl/letters.js";
-import { inmate } from "../gl/marble.js";
+import { gulp, within } from "../gl/marble.js";
+import { SETTLED } from "../state.js";
 import { clamp, ease, pop } from "../util.js";
 import { OBJECTS } from "../objects/all.js";
 
@@ -46,15 +47,15 @@ export default function project(renderer, projects) {
       g.add(row);
       return row;
     });
-    const o = all.find((l) => "oQ9".includes(l.ch)), dot = inmate(hole(o.ch), 0.08, lacquer({ color: p.dark ? "#f7a328" : "#b51d33", emissive: p.dark ? "#f7a328" : "#b51d33", emissiveIntensity: 0.3, roughness: 0.16, clearcoatRoughness: 0.03 }));
+    const o = all.find((l) => "oQ9".includes(l.ch)), dot = within(hole(o.ch), 0.08, ink);      // made of what the letters are made of
     dot.castShadow = false;
     o.m.add(dot);
     g.visible = false;
     scene.add(g);
-    return { g, rows, all, dot, pads: all.map((l) => l.pad), spots: rows.map(() => ({ x: 200, y: 200, size: 20 })) };   // somewhere on the screen until the page is measured, so that warm() gets the letters ready
+    return { g, rows, all, dot, o, pads: all.map((l) => l.pad), spots: rows.map(() => ({ x: 200, y: 200, size: 20 })) };   // somewhere on the screen until the page is measured, so that warm() gets the letters ready
   }
 
-  let front = 0, over = -1, tall = false, side = -1.05, close = 0, spin = 0, drag = null, slide = 0;   // slide: the speed it is let go with
+  let front = 0, over = -1, tall = false, side = -1.05, close = 0, spin = 0, drag = null, slide = 0, came = Infinity;   // slide: the speed it is let go with; came: when a ball went into its name
   let room = [0.35, 0.8], near = null;   // the part of a tall screen the words leave free, and the camera's distance and height for it
 
   // the distance and the height that put the object in front in that room
@@ -69,8 +70,9 @@ export default function project(renderer, projects) {
     scene, cam,
     get ball() { return stands[front].name.dot; },
 
-    enter(i) {
+    enter(i, settled) {
       front = i;
+      came = settled ? SETTLED : Infinity;
       spin = slide = 0;
       drag = near = null;
       over = -1;
@@ -138,7 +140,9 @@ export default function project(renderer, projects) {
         l.m.rotation.set(0, p.x * 0.1, 0);
         l.m.scale.setScalar(clamp(here, 0.01, 1.1));
       });
-      n.dot.live(t, still);
+      const wide = still ? 0 : gulp(t - came);
+      n.o.m.scale.x *= 1 + wide;
+      n.o.m.scale.y *= 1 - wide * 0.8;
     },
 
     over(ray) {

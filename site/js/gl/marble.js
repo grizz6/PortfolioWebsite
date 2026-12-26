@@ -1,5 +1,5 @@
-// The ball: a glossy marble that is the dot of an i, or lives in a letter, and the way it bounces. It is what
-// takes you from page to page, see js/flight.js.
+// The ball: a glossy marble that is the dot of an i, or comes out of a letter, and the way it bounces. It is
+// what takes you from page to page, see js/flight.js.
 import * as THREE from "../vendor/three.module.min.js";
 import { SETTLED } from "../state.js";
 import { clamp } from "../util.js";
@@ -30,17 +30,17 @@ export function bounce(t, beat) {
 // The clock of a ball. It touches down at the moment SETTLED, when it has just come from another page.
 export const beats = (t, beat) => Math.max(0, t) + 2 * beat - SETTLED % (2 * beat) + 1e-6;
 
-// A ball that lives in the hole of a letter; `h` is what hole() of js/gl/letters.js says, and z how deep it sits.
-export function inmate(h, z, material) {
-  const r = Math.min(h.rx * 0.86, h.ry * 0.7), m = marble(r, material), low = h.y - h.ry + r * 1.12, room = Math.max(0, h.ry * 1.9 - r * 2.12);
-  m.position.set(h.x, low, z);
-  m.live = (t, still) => {
-    const q = still ? REST : bounce(beats(t, 1.05), 1.05);
-    m.position.y = low + q.up * room;
-    m.scale.set(1 + q.flat * 0.6, 1 - q.flat, 1);
-  };
+// A ball that comes out of the hole of a letter when you leave, and goes back into one. While you are on the page
+// there is none: you see what is behind the letter. `h` is what hole() of js/gl/letters.js says, and z how deep it sits.
+export function within(h, z, material) {
+  const m = marble(h.ry * 1.02, material);       // it fills the hole
+  m.position.set(h.x, h.y, z);
+  m.within = true;
+  m.visible = false;
   return m;
 }
+// how much wider the letter is, x seconds after a ball has gone into it
+export const gulp = (x) => (x > 0 && x < 1.5 ? 0.09 * Math.exp(-x * 5) * Math.sin(x * 16) : 0);
 
 const REST = { n: 0, s: 0, up: 0, flat: 0 };
 
