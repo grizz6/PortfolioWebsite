@@ -15,7 +15,7 @@ const LEAN = 0.3, SIDE = [0.14, -0.14];  // towards you, and to either side in t
 const UP = 1.85;                         // the edge of the paper is this far above the snow
 // How it is seen on a screen that is wide and on one that is tall. In widths of an umbrella: it reaches `over` its middle,
 // and its name stands `under` that. Every second one stands `jog` of a row lower.
-const LOOK = { wide: { pitch: 0.3, over: 0.33, under: 0.6, jog: 0.2 }, tall: { pitch: 0.62, over: 0.45, under: 0.6, jog: 0.5 } }, FILL = 0.86;
+const LOOK = { wide: { pitch: 0.3, over: 0.33, under: 0.6, jog: 0.2 }, tall: { pitch: 0.62, over: 0.55, under: 0.5, jog: 0.5 } }, FILL = 0.86;
 
 // the outline of one: the edge of its paper, and its tip
 const RIM = Array.from({ length: 32 }, (_, i) => new THREE.Vector3(Math.sin(i / 16 * Math.PI) * WIDE, UP, Math.cos(i / 16 * Math.PI) * WIDE)).concat(new THREE.Vector3(0, UP + 1.3, 0));
@@ -130,7 +130,7 @@ export default function projects(renderer, list) {
         wide = Math.max(wide, Math.abs(a.at.x), Math.abs(a.at.z) * 0.9);
       });
       wide += 3.5;
-      Object.assign(key.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide });
+      Object.assign(key.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide, near: -40 });
       key.shadow.camera.updateProjectionMatrix();
 
       /* the heading faces you where the page has it */
@@ -166,6 +166,8 @@ export default function projects(renderer, list) {
         a.u.rotation.y = Math.sin(run * 0.2 + i) * 0.35 + i;
         a.u.scale.set(wide, 1, wide);
         a.glow.value = a.up;
+        a.box.position.y = a.up * -0.3;      // what you point at stays where it was, and a little larger, or it would slip away and come back
+        a.box.scale.setScalar(1 + a.up * 0.08);
       });
       word.forEach((l, i) => {
         const born = still ? 1 : pop((t - 0.05 - i * 0.07) / 0.9);
@@ -174,7 +176,7 @@ export default function projects(renderer, list) {
       const wide = still ? 0 : gulp(t - came);
       o.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
       snow.tick(still ? 6 : t);
-      look(p.x * 0.05, pitch + p.y * 0.03);
+      look(p.x * 0.035, pitch + p.y * 0.03);
     },
 
     over(ray) {

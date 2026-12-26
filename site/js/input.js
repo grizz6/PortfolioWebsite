@@ -21,15 +21,17 @@ const DO = {
   letter: poke, dome: poke, stamp: poke, ink: poke
 };
 
-let mouse = null, last = "", held = null;
+let mouse = null, last = "", under = "", held = null, tapped = -1e9;
 function look() {
   requestAnimationFrame(look);
   if (held && held.way === "spin" && moving()) letGo();       // the next page is not what you took hold of
   if (!mouse) return;
-  const hit = held || moving() ? null : mouse.name ? { kind: "project", i: +mouse.name.dataset.i } : mouse.free ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
+  const hit = held || moving() ? null : mouse.name && here() === "projects" ? { kind: "project", i: +mouse.name.dataset.i } : mouse.free || mouse.name ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
   root.classList.toggle("can-click", !!hit && !hit.quiet);
   root.classList.toggle("can-drag", !hit && here() === "project" && mouse.free);
   if (current() && current().hover && !focused) current().hover(hit);
+  const on = hit ? hit.kind + hit.i : "";
+  if (on !== under) { under = on; redraw(); }
   if (hit && hit.kind === "part") pickPart(hit.value);
   if (said !== last) { last = said; if (said) tip.textContent = said; tip.classList.toggle("on", !!said); }
   if (said) {
@@ -41,8 +43,8 @@ function look() {
 let focused = false;
 function focus(e) {
   const b = e.type === "focusin" && onName(e);
-  focused = !!b;
-  if (here() === "projects" && current().hover) { current().hover(b ? { kind: "project", i: +b.dataset.i } : null); redraw(); }
+  focused = !!b && b.matches(":focus-visible");
+  if (here() === "projects" && current().hover) { current().hover(focused ? { kind: "project", i: +b.dataset.i } : null); redraw(); }
 }
 
 /* ---------- pointer: click, turn an object, or swipe to the next page ---------- */
@@ -97,7 +99,7 @@ function up(e) {
   if (e.type === "pointercancel" || h.control) return;
   if (moving()) { hurry(); return; }
   const hit = probe(e.clientX, e.clientY);
-  if (hit) DO[hit.kind](hit); else if (current().miss) current().miss();
+  if (hit) { tapped = e.timeStamp; DO[hit.kind](hit); } else if (current().miss) current().miss();
   redraw();
 }
 
@@ -146,6 +148,7 @@ function press(e) {
 
 /* ---------- buttons ---------- */
 function click(e) {
+  if (e.detail && e.timeStamp - tapped < 250) { e.preventDefault(); return; }      // the same tap, which has just brought up another page under the finger
   if (e.target.closest("#copy")) { e.preventDefault(); copyEmail(); return; }
   const b = e.target.closest("button");
   if (!b) return;
