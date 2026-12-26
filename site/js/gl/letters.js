@@ -109,10 +109,12 @@ export function plates(letters, { pad = 0.03, group } = {}) {
   });
 }
 
-// the hole in a letter: { x, y } is its middle, in the letter's own place, and it reaches rx and ry from there
+// where a ball fits into a letter: into its hole, or in place of the dot of a j. { x, y } is the middle, in the letter's own
+// place, and it reaches rx and ry from there; null if there is neither
 export function hole(ch) {
-  const h = shapes(ch)[0].holes[0], p = h.getPoints(16), xs = p.map((v) => v.x), ys = p.map((v) => v.y);
-  const x = (Math.min(...xs) + Math.max(...xs)) / 2, y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const all = shapes(ch), h = all.flatMap((s) => s.holes)[0] || ("ij".includes(ch) ? all[1] : null);
+  if (!h) return null;
+  const p = h.getPoints(16), xs = p.map((v) => v.x), ys = p.map((v) => v.y), x = (Math.min(...xs) + Math.max(...xs)) / 2, y = (Math.min(...ys) + Math.max(...ys)) / 2;
   return { rx: Math.max(...xs) - x, ry: Math.max(...ys) - y, x: x - FONT[ch].w / 2, y: y - 0.27 };
 }
 

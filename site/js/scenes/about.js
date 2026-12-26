@@ -4,7 +4,7 @@
 // other letters turn over.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, reach, lacquer } from "../gl/light.js";
-import { hole, plates, setLines } from "../gl/letters.js";
+import { plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
 import { SETTLED, root } from "../state.js";
@@ -154,11 +154,10 @@ export default function about(renderer, pics, stamps) {
   wet.scale.y = -1;
   wet.geometry.attributes.color.array.forEach((_, k, c) => { if (k % 4 < 3) c[k] = 0.78; });
 
-  /* the heading, and the ball that comes out of its o */
+  /* the heading, and the ball that comes out of one of its letters */
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
-  const o = word.find((l) => l.ch === "o"), dot = within(hole("o"), 0.1), pads = plates(word, { group: title });
-  o.m.add(dot);
+  const o = word.find((l) => l.ch === "o"), dot = within(word, 0.1), pads = plates(word, { group: title });
   scene.add(title);
 
   const white = new THREE.MeshPhysicalMaterial({ color: "#fdf8f4", roughness: 0.6 }), colour = texture(pics.colour), dim = new THREE.ShadowMaterial({ color: "#1a0408", opacity: 0.4 });
@@ -184,7 +183,7 @@ export default function about(renderer, pics, stamps) {
     });
   }
 
-  let far = 0, tall = false, front = -1, over = -1, cards = [], base = 0, view = 6, now = 0, came = Infinity;       // came: when a ball went into the o
+  let far = 0, tall = false, front = -1, over = -1, cards = [], base = 0, view = 6, now = 0, came = Infinity;       // came: when a ball went into a letter
   const page = document.getElementById("about"), heading = page.querySelector("h2"), lead = page.querySelector(".lead");
   // bring a stamp to the front; the words make room for it
   const bring = (i) => { front = i; root.classList.toggle("front", i >= 0); };
@@ -232,10 +231,12 @@ export default function about(renderer, pics, stamps) {
 
     enter(i, settled) {
       came = settled ? SETTLED : Infinity;
+      dot.sink();
       bring(over = -1);
       word.forEach((l) => { l.spun = NEVER; });
       cards.forEach((c) => { c.up = c.near = 0; });
     },
+    pour(project, letter) { dot.pick(letter); },         // where the ink comes from when you leave
     hover(hit) { over = hit && hit.kind === "stamp" ? hit.i : -1; },
 
     update(t, dt, p, still) {
@@ -256,9 +257,9 @@ export default function about(renderer, pics, stamps) {
         const born = still ? 1 : pop((t - 0.05 - i * 0.07) / 0.9), turn = still ? 1 : clamp((t - l.spun) / 1.1);
         l.m.position.set(l.x, l.y, 0.02 - (1 - born) * 0.4 + Math.sin(Math.PI * turn) * 0.4);
         l.m.rotation.x = -smooth(turn) * Math.PI * 2;
+        const wide = still || l !== dot.landed ? 0 : gulp(t - came);
+        l.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
       });
-      const wide = still ? 0 : gulp(t - came);
-      o.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
 
       /* The camera slides sideways but the wall stays exactly where it is, level and in line with the words;
          only what stands off it moves. */
@@ -272,7 +273,7 @@ export default function about(renderer, pics, stamps) {
       const b = ray.intersectObjects(cards.map((c) => c.box), false)[0];
       if (front >= 0) return b ? { kind: "stamp", i: b.object.userData.i } : null;
       const l = ray.intersectObjects(pads, false)[0];
-      if (l && word[l.object.userData.i] === o) return { kind: "gate" };       // all of the o, so it is easy to hit
+      if (l && word[l.object.userData.i] === o) return { kind: "gate", i: l.object.userData.i };       // all of the o, so it is easy to hit
       if (l) return { kind: "letter", i: l.object.userData.i };
       return b ? { kind: "stamp", i: b.object.userData.i } : null;
     },

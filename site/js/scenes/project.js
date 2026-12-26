@@ -2,7 +2,7 @@
 // stands beside it in letters; a click on it leads back to Projects.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
-import { hole, plates, setLines } from "../gl/letters.js";
+import { plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { SETTLED } from "../state.js";
 import { clamp, ease, pop } from "../util.js";
@@ -47,12 +47,11 @@ export default function project(renderer, projects) {
       g.add(row);
       return row;
     });
-    const o = all.find((l) => "oQ9".includes(l.ch)), dot = within(hole(o.ch), 0.08, ink);      // made of what the letters are made of
+    const dot = within(all, 0.08, ink);                    // made of what the letters are made of
     dot.castShadow = false;
-    o.m.add(dot);
     g.visible = false;
     scene.add(g);
-    return { g, rows, all, dot, o, pads: all.map((l) => l.pad), spots: rows.map(() => ({ x: 200, y: 200, size: 20 })) };   // somewhere on the screen until the page is measured, so that warm() gets the letters ready
+    return { g, rows, all, dot, pads: all.map((l) => l.pad), spots: rows.map(() => ({ x: 200, y: 200, size: 20 })) };   // somewhere on the screen until the page is measured, so that warm() gets the letters ready
   }
 
   let front = 0, over = -1, tall = false, side = -1.05, close = 0, spin = 0, drag = null, slide = 0, came = Infinity;   // slide: the speed it is let go with; came: when a ball went into its name
@@ -73,6 +72,7 @@ export default function project(renderer, projects) {
     enter(i, settled) {
       front = i;
       came = settled ? SETTLED : Infinity;
+      stands[i].name.dot.sink();
       spin = slide = 0;
       drag = near = null;
       over = -1;
@@ -81,6 +81,7 @@ export default function project(renderer, projects) {
       floor.material.color.copy(bg);
       scene.fog.color.copy(bg);
     },
+    pour(project, letter) { stands[front].name.dot.pick(letter); },       // where the ink comes from when you leave
     show(...what) { stands[front].show(...what); },
     // The words of project i end at `top` and start again at `bottom`, in shares of the height. `spots` are
     // the lines of its name: where each starts, where its letters stand, and their size, in pixels.
@@ -141,8 +142,8 @@ export default function project(renderer, projects) {
         l.m.scale.setScalar(clamp(here, 0.01, 1.1));
       });
       const wide = still ? 0 : gulp(t - came);
-      n.o.m.scale.x *= 1 + wide;
-      n.o.m.scale.y *= 1 - wide * 0.8;
+      n.dot.landed.m.scale.x *= 1 + wide;
+      n.dot.landed.m.scale.y *= 1 - wide * 0.8;
     },
 
     over(ray) {

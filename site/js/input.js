@@ -14,7 +14,7 @@ const onControl = (e) => e.target.closest && e.target.closest("a, button"), onNa
 // what a click on it does
 const poke = (hit) => current().press(hit);
 const DO = {
-  gate: () => step(1),
+  gate: (hit) => step(1, false, hit.i),
   project: (hit) => openProject(hit.i),
   next: () => chooseNext(),
   part: (hit) => pickPart(hit.value),

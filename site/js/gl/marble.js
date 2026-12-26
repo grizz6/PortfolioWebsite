@@ -3,6 +3,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { SETTLED } from "../state.js";
 import { clamp } from "../util.js";
+import { hole } from "./letters.js";
 import { lacquer } from "./light.js";
 
 const TOUCH = 0.13;   // the part of a beat it spends on the ground
@@ -30,13 +31,27 @@ export function bounce(t, beat) {
 // The clock of a ball. It touches down at the moment SETTLED, when it has just come from another page.
 export const beats = (t, beat) => Math.max(0, t) + 2 * beat - SETTLED % (2 * beat) + 1e-6;
 
-// A ball that comes out of the hole of a letter when you leave, and goes back into one. While you are on the page
-// there is none: you see what is behind the letter. `h` is what hole() of js/gl/letters.js says, and z how deep it sits.
-export function within(h, z, material) {
-  const m = marble(h.ry * 1.02, material);       // it fills the hole
-  m.position.set(h.x, h.y, z);
+// A ball that comes out of one of these letters when you leave, and goes back into one: another one every time, wherever
+// there is a hole or the dot of an i or a j. While you are on the page there is none. z is how deep it sits.
+export function within(letters, z, material) {
+  const m = marble(0.1, material), places = letters.map((l) => ({ l, h: hole(l.ch) })).filter((p) => p.h);
+  let last = null;
+  // into this one, or into any but the last
+  const go = (p) => {
+    const free = p ? [p] : places.filter((q) => q !== last && q.l.m.parent.visible);
+    last = free[Math.floor(Math.random() * free.length)] || last;
+    last.l.m.add(m);
+    m.position.set(last.h.x, last.h.y, z);
+    m.scale.setScalar(last.h.ry * 10.2);         // it fills the hole
+  };
   m.within = true;
   m.visible = false;
+  m.has = (l) => places.some((p) => p.l === l);
+  m.pick = (i) => go(places.find((p) => p.l === letters[i]));
+  m.sink = () => { go(); m.landed = last.l; };   // it goes into `landed`
+  m.from = (g, x, y, zz, r) => { g.add(m); m.position.set(x, y, zz); m.scale.setScalar(r * 10); };       // or it comes out of something else
+  go(places[0]);
+  m.landed = last.l;
   return m;
 }
 // how much wider the letter is, x seconds after a ball has gone into it

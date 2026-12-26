@@ -11,7 +11,7 @@ import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
 import { dig, foot } from "./edges.js";
 import home from "./scenes/home.js";
-import snow from "./scenes/projects.js";
+import neighbourhood from "./scenes/projects.js";
 import project from "./scenes/project.js";
 import about, { prepare } from "./scenes/about.js";
 import { prepare as people } from "./gl/people.js";
@@ -48,7 +48,7 @@ const BUILD = {
   projects: async (still) => {
     const p = await Promise.race([load("projects").catch(() => null), pause(still ? 1500 : 900)]);
     await still;
-    const s = snow(renderer, projects, p);
+    const s = neighbourhood(renderer, projects, p);
     if (!p) setTimeout(call, 0, s);
     return s;
   },
