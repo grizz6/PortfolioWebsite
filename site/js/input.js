@@ -4,7 +4,7 @@ import { pointer, root, touchUI } from "./state.js";
 import { current, probe, redraw } from "./stage.js";
 import { choose, chooseNext, partName, pickPart } from "./detail.js";
 import { copyEmail } from "./copy.js";
-import { hurry } from "./curtain.js";
+import { hurry } from "./flight.js";
 import { go, here, leave, moving, openProject, step, turn } from "./pages.js";
 
 const tip = document.getElementById("tip");
@@ -24,6 +24,7 @@ const DO = {
 let mouse = null, last = "", held = null;
 function look() {
   requestAnimationFrame(look);
+  if (held && held.way === "spin" && moving()) letGo();       // the next page is not what you took hold of
   if (!mouse) return;
   const hit = mouse.free && !held && !moving() ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
   root.classList.toggle("can-click", !!hit && !hit.quiet);

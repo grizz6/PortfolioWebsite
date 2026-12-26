@@ -4,7 +4,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, lacquer, paper } from "../gl/light.js";
 import { setLines } from "../gl/letters.js";
-import { marble, bounce } from "../gl/marble.js";
+import { beats, bounce, marble } from "../gl/marble.js";
 import { TINT, art, loom, onFace } from "../gl/cat.js";
 import { threads } from "../gl/threads.js";
 import { SPIN, Whirl } from "../gl/whirl.js";
@@ -81,12 +81,13 @@ export default function contact(renderer) {
 
   // In a picture the letters only throw their shadow and wear nothing. On the page they lie on top of the rest.
   const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), letters = [...l.map((o) => o.m), dot];
-  const inked = (on) => { l.forEach((o) => { o.m.material = on ? (o.row ? loud : type) : none; }); dot.material = on ? glass : none; };
+  let worn = glass;                      // js/flight.js may have taken the glass off the ball
+  const inked = (on) => { l.forEach((o) => { o.m.material = on ? (o.row ? loud : type) : none; }); if (!on) worn = dot.material; dot.material = on ? worn : none; };
   const show = (on) => { wall.visible = cat.mesh.visible = disc.visible = on; };
   letters.forEach((m, j) => { m.renderOrder = j ? 2 : 1; m.frustumCulled = false; });
   letters[0].onBeforeRender = (r, sc, c, g, m) => { if (m === face) r.clearDepth(); };
 
-  const px2 = new THREE.Vector2(), clear = new THREE.Color();
+  const px2 = new THREE.Vector2(), clear = new THREE.Color(), spot = new THREE.Vector3();
   let W = 1, H = 1, unit = 1, k = 1, size = 1, middle = [0, 0], drop = SIDE, box = [0, 0, 0, 0], tall = false;
   // `who` is the cat to be, `shown` the one that is drawn: a cat that is carried off goes on moving until the
   // new one can be seen, and only then becomes a picture
@@ -129,7 +130,7 @@ export default function contact(renderer) {
     }
   };
 
-  // the view may have moved, on the way out through the dot: this takes a point of the screen back to where it was
+  // the view may have moved: this takes a point of the screen back to where it was
   const A = new THREE.Matrix3(), B = new THREE.Matrix3(), P = new THREE.Matrix4();
   const onWall = (c, m) => {
     const e = P.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).elements;
@@ -163,9 +164,8 @@ export default function contact(renderer) {
   };
 
   const s = {
-    scene, cam,
+    scene, cam, ball: dot,
     get light() { return world().light; },
-    get ground() { return world().wall; },
     get heavy() { return whirl.now.go; },
 
     fit(t) {
@@ -289,7 +289,7 @@ export default function contact(renderer) {
         o.m.scale.setScalar(Math.max(0.001, pop(a)));
         o.m.position.z = (1 - smooth(a)) * 0.8;
       });
-      const j = still ? { up: 0, flat: 0 } : bounce(Math.max(0, t - 1.1), 1.35);
+      const j = still ? { up: 0, flat: 0 } : bounce(beats(t, 1.35), 1.35);
       dot.position.set(i.m.position.x, i.m.position.y + 0.39 + j.up * (tall ? 0.2 : 0.62), 0.085);
       dot.scale.set(1 + j.flat * 0.6, 1 - j.flat, 1).multiplyScalar(Math.max(0.001, still ? 1 : pop(seg(t, 0.8, 1.2))));
     },
@@ -328,6 +328,11 @@ export default function contact(renderer) {
 
     over(ray) { return ray.intersectObject(dot.target)[0] ? { kind: "gate" } : { kind: "ink", quiet: true }; },
     press() { if (!first || now > SPIN * 0.8) asked = Math.min(3, asked + 1); },
+    // the ball is about to be drawn by itself, in the middle of a picture: it keeps the one colour it has in its place
+    alone() {
+      const p = dot.getWorldPosition(spot).project(cam);
+      whirl.u.uView.value.set(0, 0, (p.x + 1) / 2 * W, 0, 0, (p.y + 1) / 2 * H, 0, 0, 1);
+    },
     // one small drawing in the middle of a whirl, so that the first real one does not wait for the graphics card
     rehearse() { s.enter(0, false); trial = true; s.update(SPIN / 2, 0, { x: 0, y: 0, tx: 0, ty: 0, over: 0 }, false); }
   };

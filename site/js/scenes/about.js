@@ -1,22 +1,27 @@
 // About: four stamps cut into an engraved skyline. Each one's colour picture lies exactly over the
 // engraving behind it, so the buildings run on through its frame. Click one and it comes to the front.
-// The o of the heading leads on, and the other letters turn over.
+// On a tall screen there are two streets of it, one above the other. The o of the heading leads on, and the
+// other letters turn over.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, reach, lacquer } from "../gl/light.js";
-import { setLines, plates } from "../gl/letters.js";
+import { hole, plates, setLines } from "../gl/letters.js";
+import { gulp, within } from "../gl/marble.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
-import { root } from "../state.js";
+import { SETTLED, root } from "../state.js";
 
 // Measured in U: the skyline is 172 wide and 41 high, and the colour picture starts at 0, 36 from its left
-const U = 0.1, HIGH = 41, FROM = -50, LINE = 172, COLOUR = 103;
+const U = 0.1, HIGH = 41, FROM = -50, LINE = 172, COLOUR = 103, START = -36;
 const BITE = 0.83;                       // from one perforation to the next
 const SPOTS = [
-  { x: 2.5, y: 4.5, w: 19, h: 33, tx: -20.2, ty: 32, sky: "#e9a08f", ink: "#2a0610" },      // the bridge
-  { x: 37, y: 9, w: 19.5, h: 37, tx: 0.4, ty: 32, sky: "#74101f", ink: "#ffe9e0" },         // the dome
-  { x: 58.5, y: 19, w: 16, h: 33, tx: 1.6, ty: 0, tw: 18, ny: 9, sky: "#f6c79f", ink: "#2a0610" }, // the arch
-  { x: 76.5, y: 4.5, w: 21, h: 34, tx: -20.6, ty: 0, sky: "#c03b38", ink: "#fff1ea" }       // the library
+  { x: 2.5, y: 4.5, w: 19, h: 33, tall: { y: 10.5, h: 28.5 }, sky: "#e9a08f", ink: "#2a0610" },      // the bridge
+  { x: 37, y: 9, w: 19.5, h: 37, tall: { y: 17, h: 29 }, sky: "#74101f", ink: "#ffe9e0" },      // the dome
+  { x: 58.5, y: 19, w: 16, h: 33, tall: { x: 57.3, w: 18, y: 19, h: 30.6 }, sky: "#f6c79f", ink: "#2a0610" }, // the arch
+  { x: 76.5, y: 4.5, w: 21, h: 34, tall: { y: 9, h: 30.5 }, sky: "#c03b38", ink: "#fff1ea" }    // the library
 ];
-const TH = 31, DROP = 6.5;               // on tall screens: how high a stamp is, and how much further down its picture hangs
+// On a tall screen the first two stand in the upper street and the others in the lower one, RISE further down,
+// whose lowest SINK are below the screen. The upper one is WIDE; where there is less room its right half, from
+// CUT on, moves in front of the left one, by TIGHT at most.
+const RISE = 40, SINK = 4, WIDE = 57, CUT = 33.6, TIGHT = 13, MIDDLE = 77.4;
 const NEVER = -99;
 
 // decoded away from the page, so that nothing stops while it happens
@@ -36,8 +41,8 @@ async function load(src) {
 }
 export async function prepare() {
   const small = Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) < 2800 && window.innerWidth < window.innerHeight;
-  const [colour, line] = await Promise.all([load("photos/skyline-color.webp"), load(small ? "photos/skyline-engraved-small.webp" : "photos/skyline-engraved.webp")]);
-  return { colour, line };
+  const [colour, line, mask] = await Promise.all(["color", small ? "engraved-small" : "engraved", "mask"].map((n) => load(`photos/skyline-${n}.webp`)));
+  return { colour, line, mask };
 }
 function texture(source) {
   const t = new THREE.Texture(source.picture || source);
@@ -67,14 +72,15 @@ function frame(W, H, nx, ny) {
 }
 
 // the sky of a stamp with its words, printed before the buildings
-function words(stamp, look, w, h, tall) {
-  const c = document.createElement("canvas"), x = c.getContext("2d"), k = 760 / w, room = 760 - k * 1.8, text = (tall ? 1.42 : 1.12) * k;
+// `type` is how large its title and its text are
+function words(stamp, look, w, h, type) {
+  const c = document.createElement("canvas"), x = c.getContext("2d"), k = 760 / w, room = 760 - k * 1.8, text = type[1] * k;
   c.width = 760; c.height = Math.round(h * k);
   x.fillStyle = look.sky;
   x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = look.ink;
   /* a long title gets smaller letters, so that it never runs off the stamp */
-  let big = (tall ? 2.35 : 2.2) * k;
+  let big = type[0] * k;
   const set = () => { x.font = `900 ${big}px "Inter Tight"`; if ("letterSpacing" in x) x.letterSpacing = big * -0.05 + "px"; };
   set();
   big *= Math.min(1, room / Math.max(...stamp.lines.map((l) => x.measureText(l).width)));
@@ -124,22 +130,42 @@ export default function about(renderer, pics, stamps) {
   const key = sun(2.7, [-5, 7, 10], 6.4);
   scene.add(sky, set, shade, key, key.target);
 
-  /* the heading */
+  /* The same print for a tall screen, from a to b, with nothing where the sky is, so that one part can stand in
+     front of another. It fades out at its foot if there is more below. */
+  const mask = texture(pics.mask);
+  mask.colorSpace = THREE.NoColorSpace;
+  const print = flat({ map: set.material.map, alphaMap: mask, transparent: true, depthWrite: false, vertexColors: true });
+  const street = (a, b, order, fades) => {
+    const g = new THREE.PlaneGeometry((b - a) * U, HIGH * U, 1, 6).translate((a + b) / 2 * U, HIGH * U / 2, 0), uv = g.attributes.uv, c = new Float32Array(uv.count * 4).fill(1);
+    for (let k = 0; k < uv.count; k++) {
+      if (fades && uv.getY(k) < 0.01) c[k * 4 + 3] = 0;
+      uv.setX(k, (a + uv.getX(k) * (b - a) - START) / LINE);
+    }
+    g.setAttribute("color", new THREE.BufferAttribute(c, 4));
+    const m = new THREE.Mesh(g, print);
+    m.renderOrder = order;
+    scene.add(m);
+    return m;
+  };
+  const streets = [street(START, CUT, -3, true), street(CUT, LINE + START, -2, true), street(START, LINE + START, -1)];
+
+  /* the heading, and the ball that comes out of its o */
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
-  const o = word.find((l) => l.ch === "o"), pads = plates(word, { group: title });
+  const o = word.find((l) => l.ch === "o"), dot = within(hole("o"), 0.1), pads = plates(word, { group: title });
+  o.m.add(dot);
   scene.add(title);
 
   const white = new THREE.MeshPhysicalMaterial({ color: "#fdf8f4", roughness: 0.6 }), colour = texture(pics.colour), dim = new THREE.ShadowMaterial({ color: "#1a0408", opacity: 0.4 });
   const sets = {};
-  function sheet(tall) {
+  function sheet(tall, type) {
     return stamps.map((stamp, i) => {
-      const look = SPOTS[i], w0 = tall ? look.tw || look.w : look.w, h0 = tall ? TH : look.h, nx = Math.round(w0 / BITE), ny = Math.round(h0 / BITE), w = nx * BITE, hh = ny * BITE;
+      const look = tall ? { ...SPOTS[i], ...SPOTS[i].tall } : SPOTS[i], nx = Math.round(look.w / BITE), ny = Math.round(look.h / BITE), w = nx * BITE, hh = ny * BITE;
       const iw = w - BITE * 2, ih = hh - BITE * 2, g = new THREE.Group(), edge = new THREE.Mesh(frame(w * U, hh * U, nx, ny), white);
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(iw * U, ih * U), flood(words(stamp, look, iw, ih, tall), hh * U));
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(iw * U, ih * U), flood(words(stamp, look, iw, ih, type), hh * U));
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(iw * U, ih * U), flood(colour, hh * U, true)), veil = new THREE.Mesh(back.geometry, dim);
       /* the piece of the colour picture that belongs exactly here */
-      const x = look.x + BITE, y = (tall ? (look.ny || look.y) + DROP : look.y) + BITE, uv = pic.geometry.attributes.uv;
+      const x = look.x + BITE, y = look.y + BITE, uv = pic.geometry.attributes.uv;
       for (let k = 0; k < 4; k++) uv.setXY(k, (x + uv.getX(k) * iw) / COLOUR, (y + uv.getY(k) * ih) / HIGH);
       back.position.z = 0.012;
       edge.position.z = 0.045;                 // the frame stands off the wall and throws a shadow on both
@@ -153,46 +179,43 @@ export default function about(renderer, pics, stamps) {
     });
   }
 
-  let far = 0, tall = false, front = -1, over = -1, cards = [], base = 0, aim = 0, view = 6, now = 0;
+  let far = 0, tall = false, front = -1, over = -1, cards = [], base = 0, view = 6, now = 0, came = Infinity;       // came: when a ball went into the o
   const page = document.getElementById("about"), heading = page.querySelector("h2"), lead = page.querySelector(".lead");
   // bring a stamp to the front; the words make room for it
   const bring = (i) => { front = i; root.classList.toggle("front", i >= 0); };
+  // the stamps for this shape of screen
+  function deal(type) {
+    cards = sets[tall] = sets[tall] || sheet(tall, type);
+    Object.values(sets).forEach((list) => list.forEach((c) => { c.g.visible = list === cards; }));
+  }
   return {
-    scene, cam,
+    scene, cam, ball: dot,
 
     fit(t) {
       tall = t;
-      sets[tall] = sets[tall] || sheet(tall);
-      Object.values(sets).forEach((list) => list.forEach((c) => { c.g.visible = list === sets[tall]; }));
-      cards = sets[tall];
       const tan = Math.tan(cam.fov * Math.PI / 360), W = window.innerWidth, H = window.innerHeight, hidden = page.hidden, css = getComputedStyle(heading);
       page.hidden = false;             // to measure its words
       const px = parseFloat(css.fontSize), line = parseFloat(css.lineHeight), x = heading.offsetLeft, top = heading.offsetTop, under = lead.offsetTop + lead.offsetHeight;
       page.hidden = hidden;
       if (tall) {                      // one U is `u` pixels, as large as the screen allows
-        const u = Math.min(W * 0.0225, (H - 58 - under - 12) / (TH + 32.5));
+        const u = Math.min(W / 42, (H - under - 14) / (RISE + 46 - SINK)), tight = clamp(WIDE - W / u, 0, TIGHT), middle = (WIDE + 2 - tight) / 2;
+        deal([Math.max(2.35, 15.5 / u), clamp(11.5 / u, 1.42, 1.8)]);
         view = H / u * U;
         far = view / 2 / tan;
-        base = -view / 2;                // the skyline stands on the lower edge of the screen
-        aim = 0;
-        cards.forEach((c) => { c.x = c.look.tx * U + c.w / 2; c.y = base + 58 / u * U + c.look.ty * U + c.h / 2; });
-        const k = W * 3.25 / u * U / (LINE * U);
-        set.scale.set(k, k, 1);
-        set.position.y = base;
-        set.material.color.set("#ffffff");
-        set.material.opacity = 0.42;
+        base = -view / 2 - SINK * U;
+        const place = [-middle, -middle - tight, -MIDDLE], floor = [base + RISE * U, base + RISE * U, base];
+        streets.forEach((m, i) => { m.position.set(place[i] * U, floor[i], 0); });
+        cards.forEach((c, i) => { const k = Math.min(i, 2); c.x = (place[k] + c.look.x) * U + c.w / 2; c.y = floor[k] + c.look.y * U + c.h / 2; });
       } else {
+        deal([2.2, 1.12]);
         far = reach(cam, 10.05, H < 480 ? 6.6 : 6.0);
         view = 2 * far * tan;
-        aim = 0;
         base = -view / 2;
         cards.forEach((c) => { c.x = (FROM + c.look.x) * U + c.w / 2; c.y = base + c.look.y * U + c.h / 2; });
-        set.scale.set(1, 1, 1);
         set.position.y = base;
-        set.material.opacity = 1;
       }
-      set.material.transparent = tall;
-      set.material.needsUpdate = true;
+      set.visible = !tall;
+      streets.forEach((m) => { m.visible = tall; });
 
       /* the heading stands where the page has it, letter for letter */
       const unit = view / H;
@@ -200,7 +223,8 @@ export default function about(renderer, pics, stamps) {
       title.position.set((x - W / 2) * unit, view / 2 - (top + line / 2 + px * 0.363) * unit, 0.02);
     },
 
-    enter() {
+    enter(i, settled) {
+      came = settled ? SETTLED : Infinity;
       bring(over = -1);
       word.forEach((l) => { l.spun = NEVER; });
       cards.forEach((c) => { c.up = c.near = 0; });
@@ -226,11 +250,13 @@ export default function about(renderer, pics, stamps) {
         l.m.position.set(l.x, l.y, 0.02 - (1 - born) * 0.4 + Math.sin(Math.PI * turn) * 0.4);
         l.m.rotation.x = -smooth(turn) * Math.PI * 2;
       });
+      const wide = still ? 0 : gulp(t - came);
+      o.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
 
       /* The camera slides sideways but the wall stays exactly where it is, level and in line with the words;
          only what stands off it moves. */
       const x = p.x * 0.8 + Math.sin(t * 0.24) * 0.3 * s, y = p.y * 0.35, k = window.innerHeight / view;
-      cam.position.set(x, aim + y, far);
+      cam.position.set(x, y, far);
       cam.quaternion.identity();
       cam.setViewOffset(window.innerWidth, window.innerHeight, -x * k, y * k, window.innerWidth, window.innerHeight);
     },

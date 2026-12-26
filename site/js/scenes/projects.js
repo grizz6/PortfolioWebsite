@@ -112,7 +112,7 @@ export default function row(renderer, projects) {
   }
 
   return {
-    scene, cam,
+    scene, cam, ball: dot,
 
     // `settled`: the marble stands on block i and everything is in place
     enter(i, settled) {

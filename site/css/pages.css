@@ -6,12 +6,14 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 
 .js main { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.4s; }
 .js:not(.ready) main { opacity: 0; }
+.js.flying main { transition: none; will-change: transform, opacity; }
+.js.flying main.leaving { z-index: 3; }   /* js/words.js */
 .js main > section > * { position: absolute; z-index: 2; pointer-events: none; }
 .js main button, .js main a { pointer-events: auto; }
 .js main[inert] :is(button, a) { pointer-events: none; }
 
 .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: 99px; background: var(--ink); color: var(--on); font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
-.light .btn { background: var(--on); color: var(--ink); }
+main.light .btn { background: var(--on); color: var(--ink); }
 .btn:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .btn svg { width: 11px; height: 11px; }
 
@@ -43,7 +45,7 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 .gh { right: 6%; top: 51%; }
 .ig { right: 16%; top: 62%; }
 .mail { right: var(--gx); bottom: max(20px, env(safe-area-inset-bottom, 0px)); padding-bottom: 0.16em; font-weight: 800; font-size: clamp(38px, calc(var(--u) * 6.3), 116px); line-height: 0.96; letter-spacing: -0.025em; text-align: right; text-decoration: none; }
-.mail small { display: block; font-size: var(--s); font-weight: 400; line-height: 1.9; letter-spacing: 0; }
+.mail small { display: block; width: fit-content; margin-left: auto; font-size: var(--s); font-weight: 400; line-height: 1.9; letter-spacing: 0; }
 /* a ring that can be seen on every ground, also while the words are cut */
 #contact a:focus-visible { outline-color: var(--on); box-shadow: 0 0 0 4px var(--ink); }
 /* js/tint.js cuts these words in two colours where a ribbon passes */
@@ -51,11 +53,11 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 
 /* light words on a dark ground */
 .js main { color: var(--ink); }
-.js.light main { color: var(--on); }
+.js main.light { color: var(--on); }
 /* and on Contact a colour for each of its grounds, see js/scenes/contact.js */
-.js.typed :is(main, nav, .cue) { color: var(--type); }
-.js.typed .mail { color: var(--big); }
-.js.typed .mail small { color: var(--type); }
+.js.typed :is(nav, .cue), .js main.typed { color: var(--type); }
+.js main.typed .mail { color: var(--big); }
+.js main.typed .mail small { color: var(--type); }
 
 /* the plain page, without the script or without 3D graphics */
 html:not(.js) body { max-width: 46em; margin: 0 auto; padding: 24px var(--gx) 80px; }
