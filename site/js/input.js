@@ -39,7 +39,7 @@ function look() {
     tip.style.transform = `translate(${mouse.x + (flip ? -16 : 18)}px,${mouse.y + 20}px)${flip ? " translateX(-100%)" : ""}`;
   }
 }
-/* a project's button has the focus: its umbrella rises, the way it does under the pointer */
+/* a project's button has the focus: its people come closer, the way they do under the pointer */
 let focused = false;
 function focus(e) {
   const b = e.type === "focusin" && onName(e);

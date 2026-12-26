@@ -14,7 +14,7 @@ let front = 0, choice = 0, picked = -1, timer = 0;
 const view = () => VIEWS[projects[front].view];
 const scene = () => have("project");
 
-// the projects as buttons: each is the name below its umbrella, see js/scenes/projects.js
+// the projects as buttons: each is the name below its people, see js/scenes/projects.js
 export function initDetail() {
   window.addEventListener("resize", measure);
   el.list.innerHTML = projects.map((p, i) => `<li><button type="button" data-i="${i}" aria-label="${esc(`${p.lines.join(" ")}: ${p.ask}`)}">${esc(p.lines.join(" "))}<span>${esc(p.ask)}</span></button></li>`).join("");

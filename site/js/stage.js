@@ -14,6 +14,7 @@ import home from "./scenes/home.js";
 import snow from "./scenes/projects.js";
 import project from "./scenes/project.js";
 import about, { prepare } from "./scenes/about.js";
+import { prepare as people } from "./gl/people.js";
 import contact from "./scenes/contact.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
@@ -23,18 +24,27 @@ const LEAST = 0.62, STEP = 0.85; // but never fewer than this share of them, sid
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, photos, made = {}, now = null, clock = 0, last = 0, dirty = true, share = 1, usual = 1 / 60, coarser = false;
+let renderer, made = {}, now = null, clock = 0, last = 0, dirty = true, share = 1, usual = 1 / 60, coarser = false;
 // how long frames take: one count for a scene at rest, one for scenes with a lot going on (`heavy`)
 const counts = [0, 1].map(() => ({ sum: 0, seen: 0, full: 0 }));     // full: the mean with all the pixels
 let kept = false, pilot = null;
 
-const load = () => (photos = photos || prepare().catch((err) => { photos = null; throw err; }));   // a load that fails is tried again the next time
+// what two of the scenes have to load first; if that fails it is tried again the next time
+const LOAD = { about: prepare, projects: people }, files = {};
+const load = (name) => (files[name] = files[name] || LOAD[name]().catch((err) => { files[name] = null; throw err; }));
 const BUILD = {
   home: () => home(renderer),
-  projects: () => snow(renderer, projects),
+  // the page does not wait for its people for long: they can come later
+  projects: async (still) => {
+    const them = load("projects").catch(() => null), p = await Promise.race([them, new Promise((ok) => setTimeout(ok, still ? 3500 : 900))]);
+    await still;
+    const s = snow(renderer, projects, p);
+    if (!p) them.then((late) => { if (late && made.projects === s) { s.arrive(late); redraw(); } });
+    return s;
+  },
   project: () => project(renderer, projects),
   about: async (still) => {
-    const p = await load();
+    const p = await load("about");
     await still;
     return about(renderer, p, stamps);
   },
@@ -118,7 +128,7 @@ export async function warm(rehearse) {
   await quiet();
   rehearse(renderer, now, small);
   for (const name of ["about", "projects", "project", "contact", "home"]) {
-    if (name === "about") await load().catch(() => {});
+    if (LOAD[name]) await load(name).catch(() => {});
     await quiet();
     try { await build(name); } catch (err) { continue; }
     const s = made[name];
