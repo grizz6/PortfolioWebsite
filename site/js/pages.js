@@ -119,6 +119,8 @@ async function travel(to, o = {}) {
   if (moving()) return;
   waiting = true;
   if (o.noted !== false) note(to);                       // at once, so that going back in the browser leads back to here
+  const s = have(at.scene);
+  if (s && s.pour) s.pour(to.page === "project" ? to.i : -1, o.letter);
   if (!calm.matches) { if (await ride(to, o.dir || 1)) settle(to, o); }
   else if (await built(to).then(() => true, () => false)) {
     have(to.scene).enter(to.i, true);
@@ -140,9 +142,10 @@ function next(d) {
 
 // one push of the wheel, a swipe or an arrow key: the next page, or the one before. From a project's page
 // either way leads back to Projects.
-export function step(d, byKey) {
+// `letter` is the one you clicked, if it was one.
+export function step(d, byKey, letter) {
   if (moving()) wait(() => step(d, byKey));
-  else travel(next(d), { byKey, dir: d });
+  else travel(next(d), { byKey, dir: d, letter });
 }
 // from the page of a project back to Projects, and nothing anywhere else
 export function leave(byKey) {

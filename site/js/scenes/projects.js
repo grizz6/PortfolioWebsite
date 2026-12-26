@@ -5,7 +5,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun } from "../gl/light.js";
 import { acts } from "../gl/acts.js";
 import { alive } from "../gl/alive.js";
-import { hole, plates, setLines } from "../gl/letters.js";
+import { plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { crowd } from "../gl/people.js";
 import { field, flakes, level, prints } from "../gl/snow.js";
@@ -60,9 +60,8 @@ export default function projects(renderer, list, people) {
 
   /* the heading, and the ball that comes out of its o */
   const title = new THREE.Group(), word = setLines(["Projects"], new THREE.MeshPhysicalMaterial({ color: "#5e0917", roughness: 0.75, clearcoat: 0.12, clearcoatRoughness: 0.5, specularIntensity: 0.3, fog: false }), { depth: 0.14, track: -0.045 });
-  const o = word.find((l) => l.ch === "o"), dot = within(hole("o"), 0.1), pad = plates([o], { group: title })[0];
+  const dot = within(word, 0.1), pads = plates(word, { group: title });
   word.forEach((l) => { title.add(l.m); l.m.castShadow = false; });
-  o.m.add(dot);
   scene.add(title);
 
   const unseen = new THREE.MeshBasicMaterial({ visible: false }), reach = new THREE.BoxGeometry(WIDE * 0.92, HIGH, DEEP * 2).translate(0, HIGH / 2, 0);
@@ -190,10 +189,13 @@ export default function projects(renderer, list, people) {
 
     enter(i, settled) {
       came = settled ? SETTLED : Infinity;
+      dot.sink();
       since = 0;
       all.forEach((a) => { a.up = a.seen = 0; });
       this.hover(null);
     },
+    // where the ink comes from when you leave: out of the people of the project you open, or out of a letter
+    pour(project, letter) { if (project >= 0) dot.from(all[project].g, 0, 0.9, 0.5, 0.13); else dot.pick(letter); },
     // the people you point at come a little closer and the others take their time; the question comes up below the name
     hover(hit) {
       const i = hit && hit.kind === "project" ? hit.i : -1;
@@ -226,10 +228,10 @@ export default function projects(renderer, list, people) {
       if (air) air.tick(T);
       word.forEach((l, i) => {
         const born = still ? 1 : pop((t - 0.05 - i * 0.07) / 0.9);
+        const wide = still || l !== dot.landed ? 0 : gulp(t - came);
         l.m.position.set(l.x, l.y, (1 - born) * -0.4);
+        l.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
       });
-      const wide = still ? 0 : gulp(t - came);
-      o.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
       ground.tick(T);
       snow.tick(T);
       snow.air(p.wx, p.wy, 0, p.on);
@@ -239,7 +241,8 @@ export default function projects(renderer, list, people) {
     over(ray) {
       const hit = ray.intersectObjects(all.map((a) => a.box), false)[0];
       if (hit) return { kind: "project", i: hit.object.userData.i };
-      return ray.intersectObject(pad, false)[0] ? { kind: "gate" } : null;
+      const l = ray.intersectObjects(pads, false)[0];
+      return l && dot.has(word[l.object.userData.i]) ? { kind: "gate", i: l.object.userData.i } : null;
     }
   };
 }
