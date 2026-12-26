@@ -169,13 +169,13 @@ const ALIVE = {
   },
   // letters come out of the crate one after the other, turn over and go off with the wind
   mail() {
-    const N = 8, LIFE = 8.4, m = papers(N, envelope), c = Math.cos(0.25), s = Math.sin(0.25);
-    const way = [[0, 0.1, 0], [-0.04, 0.6, 0.06], [-0.1, 1.14, 0.1], [-0.1, 1.7, 0], [0.12, 2.18, -0.3], [0.66, 2.46, -0.85], [1.42, 2.64, -1.6], [2.4, 2.8, -2.6]];
+    const N = 8, LIFE = 8.4, m = papers(N, envelope), c = Math.cos(0.15), s = Math.sin(0.15);
+    const way = [[0, 0.1, 0], [0.09, 0.56, 0.08], [0.26, 1.06, 0.12], [0.34, 1.6, 0.02], [0.44, 2.08, -0.3], [0.8, 2.42, -0.85], [1.4, 2.64, -1.6], [2.2, 2.8, -2.6]];       // past the one who stands behind it
     return { parts: [m], step(t, wind) {
       for (let i = 0; i < N; i++) {
         const at = t / LIFE + i / N, n = Math.floor(at), id = i + n * N, a = Math.max(0, (at - n) * LIFE - hash(id) * 0.5), u = clamp(a / (LIFE - 0.5)), row = (hash(id, 1) - 0.5) * 0.18, free = smooth((a - 0.5) / 1.6), off = smooth((u - 0.45) / 0.55);
         const over = (hash(id, 2) > 0.5 ? 1 : -1) * TAU * (0.8 + hash(id, 3) * 0.5) * smooth((u - 0.07) / 0.9), wide = hash(id, 4) - 0.5;
-        const x = 0.6 + row * -s + along(way, u, 0) + free * 0.05 * sway(a * 1.7, id) + off * (wide * 0.7 + wind * 0.25), y = along(way, u, 1) + free * 0.03 * sway(a * 2.1, id + 3) + off * (hash(id, 5) - 0.5) * 0.7, z = 0.14 + row * c + along(way, u, 2);
+        const x = 0.9 + row * -s + along(way, u, 0) + free * 0.05 * sway(a * 1.7, id) + off * (wide * 0.7 + wind * 0.25), y = along(way, u, 1) + free * 0.03 * sway(a * 2.1, id + 3) + off * (hash(id, 5) - 0.5) * 0.7, z = 0.26 + row * c + along(way, u, 2);
         m.put(i, x, y, z, free * (over + 0.25 * sway(a * 1.9, id + 1)), 0.25 * (free - 1) + free * (0.5 * sway(a * 0.9, id + 2) + over * 0.2), free * (wide * 0.9 + 0.3 * sway(a * 1.4, id + 4)), smooth(u / 0.04) * (1 - 0.35 * off) * (1 - smooth((u - 0.78) / 0.22)), free * 0.5 * sway(a * 2, id), 0, 0, 0.16 + free * (0.3 + 0.25 * sway(a * 2.3, id + 5)), LETTER[1] / 2);
       }
       m.done();
@@ -229,9 +229,9 @@ const ALIVE = {
     };
     return { parts: [m, on], step(t) {
       const turn = t * TAU / 3.7, x = Math.sin(turn), z = Math.cos(turn), near = Math.max(0, Math.cos(turn - HER));
-      m.put(0, BEAM + 0.3, X + x * 0.78, 0.03, Z + z * 0.78, z * 0.72, 0, -x * 0.72, x * 0.78, 0, z * 0.78, 0.3);          // on the snow
-      beam(1, x, z, 1.35, 0.42);
-      beam(2, x, z, 0.8, 0.13);
+      m.put(0, BEAM + 0.3, X + x * 0.58, 0.03, Z + z * 0.58, z * 0.56, 0, -x * 0.56, x * 0.58, 0, z * 0.58, 0.3);          // on the snow
+      beam(1, x, z, 0.95, 0.42);
+      beam(2, x, z, 0.6, 0.13);
       m.face(3, GLOW, X + x * 0.052, Y - 0.005, Z + z * 0.052, 0.05, 0.05);
       on.put(3, BEAM, X + x * 0.6, 0.71, Z + z * 0.6, z * 0.5, 0, -x * 0.5, x * 0.6, 0, z * 0.6);       // on the desk: it lies just under its top
       on.fade(0, 0.32 * near ** 5);

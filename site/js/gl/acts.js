@@ -117,22 +117,22 @@ function lamp({ box, add }, [x, y, z]) {
 // each: people [name, x, z, turn, start, busy] and what stands around
 const ACTS = {
   // three people complain on the phone
-  callers: { people: [["caller1", -0.72, 0, 0.15, 0], ["caller2", 0.02, 0.18, 0.45, 2.4], ["caller3", 0.7, 0.02, -0.35, 1]] },
-  // mail goes out: one writes, one packs, one looks at a letter
+  callers: { people: [["caller1", -0.48, -0.46, 0.35, 2.9], ["caller2", 0.14, 0.12, -0.1, 0], ["caller3", 0.79, -0.04, -0.35, 0]] },
+  // mail goes out: one writes, one packs, one takes the letters to the crate
   mail: {
-    people: [["typist", -0.6, -0.45, 0, 0, 0.012], ["packer", 0.2, -0.5, 0.05, 1], ["poster", 0.89, -0.2, -0.45, 0.6]],
+    people: [["typist", -0.76, -0.45, 0, 0, 0.012], ["packer", -0.06, -0.5, 0.05, 0], ["poster", 0.46, -0.1, -1.35, 0]],
     things(k) {
-      desk(k, 1.4, 0.56, [-0.36, 0.09]);
-      chair(k, [-0.58, -0.53]);
-      laptop(k, [-0.565, 0.74, -0.05]);
-      letters(k, 11, [0.07, 0.74, -0.13], 3);
-      letters(k, 7, [0.07, 0.74, 0.15], 7);
-      crate(k, [0.6, 0.14], -0.25, 2);
+      desk(k, 1.3, 0.56, [-0.48, 0.09]);
+      chair(k, [-0.74, -0.53]);
+      laptop(k, [-0.725, 0.74, -0.05]);
+      letters(k, 11, [-0.32, 0.74, -0.04], 3);
+      letters(k, 7, [0.03, 0.74, 0.12], 7);
+      crate(k, [0.9, 0.26], -0.15, 2);
     }
   },
   // the one who answers, and the one who goes out
   dispatch: {
-    people: [["dispatcher", -0.44, -0.25, 0.35, 0, 0.01], ["paramedic", 0.82, 0.05, -0.3, 1.5]],
+    people: [["dispatcher", -0.44, -0.25, 0.35, 0, 0.01], ["paramedic", 0.82, 0, -0.3, 0]],
     things(k) {
       desk(k, 1.4, 0.56, [-0.34, 0.26]);
       chair(k, [-0.44, -0.33]);
@@ -141,24 +141,23 @@ const ACTS = {
     }
   },
   // a couple, a house, and the papers for it
-  home: { people: [["buyer1", -0.83, -0.05, 0.4, 0], ["buyer2", -0.35, 0.18, 0.35, 2], ["banker", 0.87, 0.05, -0.5, 1]], things(k) { house(k, [0.25, 0], -0.12); } },
+  home: { people: [["buyer1", -0.89, -0.14, 0.4, 0], ["buyer2", -0.35, 0.18, 0.35, 0], ["banker", 0.87, 0.05, -0.5, 0]], things(k) { house(k, [0.25, 0], -0.12); } },
   // two people read what companies have to say, and there is a lot of it
-  readers: { people: [["reader1", -0.55, 0, 0.25, 0], ["reader2", 0.43, 0.05, -0.3, 1.3]], things(k) { reports(k, 15, [-0.05, 0, 0.12], 1); reports(k, 7, [-0.98, 0, 0.1], 5); reports(k, 4, [0.88, 0, 0.12], 9); } }
+  readers: { people: [["reader1", -0.55, 0, 0.25, 3.2], ["reader2", 0.48, 0.05, -0.3, 0]], things(k) { reports(k, 15, [-0.05, 0, 0.12], 1); reports(k, 7, [-0.98, 0, 0.1], 5); reports(k, 4, [0.88, 0, 0.12], 9); } }
 };
 
-// Returns make(name): { g, who, things, step(t) } with everything in g; `who` are the people, to put each on the snow.
+// Returns make(name): { g, who, things, step(t, look) } with everything in g; `who` are the people, to put each on the snow,
+// and `look`, 0 to 1, is how much they turn to you.
 export function acts(person) {
   return (name) => {
     const a = ACTS[name] || ACTS.callers, g = new THREE.Group();
     const who = a.people.map(([id, x, z, turn, start, busy]) => {
-      const m = person(id);
-      m.position.set(x, 0, z);
-      m.rotation.y = turn;
+      const m = person(id).place(x, z, turn, start);
       g.add(m);
-      return { m, start, busy };
+      return { m, busy };
     });
     let things = null;
     if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); }
-    return { g, who, things, step(t) { who.forEach((p) => p.m.step(t + p.start, p.busy)); } };
+    return { g, who, things, step(t, look = 0) { who.forEach((p) => p.m.step(t, p.busy, look)); } };
   };
 }

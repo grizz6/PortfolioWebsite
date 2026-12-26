@@ -1,6 +1,6 @@
 The people on Projects (people.bin, people.webp, people-small.webp) are made from the
 Microsoft Rocketbox avatar library, https://github.com/microsoft/Microsoft-Rocketbox.
-Changed for this site: fewer polygons and bones, movements cut into short loops,
+Changed for this site: fewer polygons and bones, movements cut and joined into loops,
 clothes in other colours, and things to hold.
 
 MIT License
