@@ -116,7 +116,7 @@ export function breath(n) {
         // a new cloud, or the clock has jumped, or the person is somewhere else
         if (born[o] !== nth || Math.abs(from[q] - mouth[i * 7]) + Math.abs(from[q + 1] - mouth[i * 7 + 1]) > size * 0.5) { born[o] = nth; for (let k = 0; k < 7; k++) from[q + k] = mouth[i * 7 + k]; }
         const gone = age / LIFE, alive = size > 0.05 && gone < 1 ? 1 : 0;
-        look[o * 3] = alive * Math.min(1, 0.15 + age / 0.6) * (1 - gone) ** 1.8 * (0.58 - j * 0.045);
+        look[o * 3] = alive * Math.min(1, 0.15 + age / 0.6) * (1 - gone) ** 1.8 * (0.58 - j * 0.045) * (1 - 0.65 * Math.max(0, from[q + 5]));       // less from those who face you: it would hide the face
         if (!alive) continue;
         const go = 0.03 + 0.34 * (1 - Math.exp(-age * 2.4)) + age * 0.04, by = (all - blown(t - age)) * 0.9 * (1 - Math.exp(-age * 1.6)), way = hash(nth, o) - 0.5;
         place[o * 4] = from[q] + (from[q + 3] * go + by + way * age * 0.05) * size;

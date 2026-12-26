@@ -8,10 +8,10 @@ import { alive } from "../gl/alive.js";
 import { hole, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { crowd } from "../gl/people.js";
-import { field, flakes, level } from "../gl/snow.js";
-import { wind } from "../gl/weather.js";
+import { field, flakes, level, prints } from "../gl/snow.js";
+import { breath, wind } from "../gl/weather.js";
 import { SETTLED } from "../state.js";
-import { ease, pop } from "../util.js";
+import { ease, mod, pop, smooth } from "../util.js";
 
 const SKY = ["#ebe2de", "#f7f0ed"], FOV = 22;
 const WIDE = 2.3, HIGH = 1.86, DEEP = 0.4;    // the room a project has, in metres
@@ -71,12 +71,12 @@ export default function projects(renderer, list, people) {
     box.userData.i = i;
     g.add(box);
     scene.add(g);
-    return { g, box, act: null, live: null, up: 0, run: i * 1.9, pace: 1, at: new THREE.Vector3(), size: 1 };
+    return { g, box, act: null, live: null, up: 0, seen: 0, run: i * 1.9, pace: 1, at: new THREE.Vector3(), size: 1 };
   });
 
   const page = document.getElementById("projects"), heading = page.querySelector("h2"), names = [...page.querySelectorAll("button")];
-  const eye = new THREE.Vector3(), ray = new THREE.Vector3(), spot = new THREE.Vector3();
-  let far = 40, pitch = 0.3, over = -1, now = 0, since = 0, came = Infinity, k = 1;
+  const eye = new THREE.Vector3(), ray = new THREE.Vector3(), spot = new THREE.Vector3(), front = new THREE.Vector3();
+  let far = 40, pitch = 0.3, over = -1, now = 0, since = 0, came = Infinity, k = 1, air = null, marks = null;
 
   // the camera goes round the middle of the page
   function look(yaw, up) {
@@ -87,9 +87,10 @@ export default function projects(renderer, list, people) {
   // everyone stands on the snow, wherever it is just there
   const ground0 = (x, z) => level(x / k, z / k) * k * DRIFT;
   function stand() {
-    all.forEach(({ g, act, live, at, size }) => {
+    all.forEach((a) => {
+      const { g, act, live, at, size } = a;
       if (!act) return;
-      const s = Math.sin(g.rotation.y), c = Math.cos(g.rotation.y), high = (x, z) => (ground0(at.x + (x * c + z * s) * size, at.z + (z * c - x * s) * size) - at.y) / size;
+      const s = Math.sin(g.rotation.y), c = Math.cos(g.rotation.y), high = a.high = (x, z) => (ground0(at.x + (x * c + z * s) * size, at.z + (z * c - x * s) * size) - at.y) / size;
       act.who.forEach(({ m }) => { m.position.y = high(m.position.x, m.position.z); });
       const low = Math.min(...[-0.9, 0, 0.9].flatMap((x) => [-0.3, 0.4].map((z) => high(x, z))));       // of what stands around, no leg hangs in the air
       if (act.things) act.things.position.y = low;
@@ -102,6 +103,27 @@ export default function projects(renderer, list, people) {
       a.g.add((a.act = make(list[i].act)).g);
       if ((a.live = stir(list[i].act))) a.g.add(a.live.g);
     });
+    const who = all.flatMap((a) => a.act.who);
+    air = breath(who.length);
+    marks = prints(who.reduce((n, { m }) => n + m.steps.length * 2, 0));
+    scene.add(air, marks);
+    // which foot it is: the one on that side of the body
+    for (const p of who) p.right = p.m.steps.map(([x, z, turn, t]) => { p.m.step(t); return (x - p.m.position.x) * -Math.cos(turn) + (z - p.m.position.z) * Math.sin(turn) > 0 ? 1 : 0; });
+  }
+  // What a group leaves in the air and on the snow: breath, and the marks of those who walk, which the snow fills again.
+  // `n` and `f` are the places of its first person among all the people, and of its first mark among all the marks.
+  function traces({ g, act, run }, n, f, still, born) {
+    const s = g.scale.x, sin = Math.sin(g.rotation.y), cos = Math.cos(g.rotation.y);
+    for (const { m, right } of act.who) {
+      g.updateMatrix();
+      air.put(n++, spot.copy(m.mouth).applyMatrix4(g.matrix), front.copy(m.front).applyEuler(g.rotation), g.visible ? s : 0);
+      m.steps.forEach(([x, z, turn, t], i) => {
+        const age = mod((still ? 6 : run) - t, m.long), X = g.position.x + (x * cos + z * sin) * s, Z = g.position.z + (z * cos - x * sin) * s;
+        marks.put((f + i) * 2 + right[i], X, ground0(X, Z), Z, turn + g.rotation.y, s, g.visible ? Math.min(1, born) ** 4 * (1 - smooth((age - 2) / (m.long - 3))) : 0);
+      });
+      f += m.steps.length;
+    }
+    return [n, f];
   }
   if (people) bring(people);
 
@@ -169,7 +191,7 @@ export default function projects(renderer, list, people) {
     enter(i, settled) {
       came = settled ? SETTLED : Infinity;
       since = 0;
-      all.forEach((a) => { a.up = 0; });
+      all.forEach((a) => { a.up = a.seen = 0; });
       this.hover(null);
     },
     // the people you point at come a little closer and the others take their time; the question comes up below the name
@@ -183,18 +205,25 @@ export default function projects(renderer, list, people) {
     update(t, dt, p, still) {
       const T = still ? 6 : t, blow = wind(T);
       now = t;
+      let n = 0, f = 0;
       all.forEach((a, i) => {
         const born = still ? 1 : pop((t - since - 0.08 - i * 0.08) / 0.95), pace = over < 0 || i === over ? 1 : 0.2;
         a.g.visible = born > 0;
         a.up += ((i === over ? 1 : 0) - a.up) * ease(dt, 8, still);
+        a.seen += ((i === over ? 1 : 0) - a.seen) * ease(dt, 4, still);
         a.pace += (pace - a.pace) * ease(dt, 5, still);
         a.run += dt * a.pace;
         a.g.scale.setScalar(a.size * (1 + a.up * 0.07) * Math.max(0.001, born));
         a.box.scale.setScalar(1 / (1 + a.up * 0.05));      // what you point at stays about where it was, or it would slip away and come back
-        if (!a.act || !a.g.visible) return;
-        a.act.step(still ? 6 : a.run);
-        if (a.live) a.live.step(still ? 6 : a.run, blow, still);
+        if (!a.act) return;
+        if (a.g.visible) {
+          a.act.step(still ? 6 : a.run, a.seen);          // they look up at you when you point at them
+          for (const { m } of a.act.who) if (m.steps.length) m.position.y = a.high(m.position.x, m.position.z);
+          if (a.live) a.live.step(still ? 6 : a.run, blow, still);
+        }
+        [n, f] = traces(a, n, f, still, born);
       });
+      if (air) air.tick(T);
       word.forEach((l, i) => {
         const born = still ? 1 : pop((t - 0.05 - i * 0.07) / 0.9);
         l.m.position.set(l.x, l.y, (1 - born) * -0.4);
