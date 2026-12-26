@@ -75,42 +75,48 @@ export function brush() {
       vec3 next(vec2 q){ return texture(uTo,q/uPage.w/(2.*uHalf)+.5).rgb; }
 
       void main(){
-        vec2 q=gl_FragCoord.xy*uPx-uHalf, v=(q-uEye.xy)/uEye.z; float R=uEye.z, r=length(v), open=-1.; vec3 c;
-        if(r<.8&&uGone.w>=1.69) c=next(q);                                                                    // nothing but the next page
+        vec2 q=gl_FragCoord.xy*uPx-uHalf, v=(q-uEye.xy)/uEye.z; float R=uEye.z, r=length(v), m=min(r/WET,1.), open=-1., d=0.; vec2 z=vec2(0.); vec3 c;
+        if(r<.8&&uGone.w>=1.69) open=1.;                                                                      // wide open
+        else if(r<1.&&(uEye.w>0.||uGone.w>0.)){                                                               // where the blades are, and how far open
+          z=rot(uGone.z)*v/WET; z*=mix(1.,asin(m)/1.5708/max(m,.001),(1.-smoothstep(0.,.5,uGone.w))*.8);
+          if(uGone.w<1.69) d=blades(z);
+          if(uGone.w>0.) open=min(d-.05+uGone.w,1.-r);
+        }
+        if(open*R>=.07) c=next(q);                                                                            // nothing but the next page
         else{
-          c=texture(uFrom,(uPage.xy+(q-uPage.xy)/uPage.z)/(2.*uSheet)+.5).rgb;
-
-          if(uTail.w>0.){                                                                                     // the stroke the ball leaves behind
-            float L=length(uTail.xy); vec2 e=-uTail.xy/L, n=e.x>0.?vec2(-e.y,e.x):vec2(e.y,-e.x), m=q-uTail.xy; float s=dot(m,e)/L;
-            if(s>-.04&&s<uTail.w){
-              float bend=4.*uTail.z*(1.-2.*s)/L, y=(dot(m,n)-4.*uTail.z*s*(1.-s))/sqrt(1.+bend*bend), x=s*L;
-              float wide=mix(uThin.x,.036,smoothstep(0.,.8,s))*(.85+.3*noise(vec2(x*9.,2.))), tip=smoothstep(-.01,.02,s);
-              if(abs(y)<wide) c=mix(c,uInk,on(wide-abs(y))*tip*hairs(vec2(x*6.,y*150.),vec2(x*17.,y*330.),.15+.85*s*s));
-            }
-          }
-
-          if(r<1.){
-            vec4 a=texture(uOld,v/WET*${(SHOWN / 2).toFixed(3)}+.5);
-            float bulge=1.-smoothstep(0.,.5,uGone.w), m=min(r/WET,1.); vec2 z=rot(uGone.z)*v/WET; z*=mix(1.,asin(m)/1.5708/max(m,.001),bulge*.8);
-            float d=uGone.w<1.69?blades(z):0., k=uEye.w*on((uEye.w*1.15-m)*R);
+          vec4 a=vec4(0.);
+          if(r<1.){                                                                                           // the ball
+            a=texture(uOld,v/WET*${(SHOWN / 2).toFixed(3)}+.5);
+            float k=uEye.w*on((uEye.w*1.15-m)*R);
             if(k>0.){                                                                                         // its iris: red, with the blades in ink, and the light of the ball on it
-              float light=.66+.42*dot(vec3(v/WET,sqrt(max(0.,1.-m*m))),vec3(-.47,.57,.67)), dry=noise(vec2(z.x*5.+z.y*30.,z.y*4.-z.x*28.))*.6+noise(z*70.)*.4;
+              float light=.66+.42*dot(vec3(v/WET,sqrt(max(0.,1.-m*m))),vec3(-.47,.57,.67)), blade=on((d-(1.-uGone.y)*.45)*R);
               vec3 i=mix(vec3(.84,.115,.19),vec3(.47,.03,.09),smoothstep(.1,1.,m));
-              i=mix(i,vec3(.085,.026,.036),on((d-(1.-uGone.y)*.45)*R)*smoothstep(.1,.18,dry));
+              if(blade>0.) i=mix(i,vec3(.085,.026,.036),blade*smoothstep(.1,.18,noise(vec2(z.x*5.+z.y*30.,z.y*4.-z.x*28.))*.6+noise(z*70.)*.4));
               vec2 g=rot(-.5)*(v/WET-vec2(-.36,.4)); vec3 body=texture(uOld,vec2(.5,.36)).rgb;                 // a pale ball has no light that stands out from it, so it gets one
               float glint=mix(smoothstep(.5,1.,min(a.r,min(a.g,a.b))),smoothstep(.02,-.02,max(abs(g.x),abs(g.y)*1.5)-.11),smoothstep(.2,.4,min(body.r,min(body.g,body.b))));
               float solid=on((WET-r)*R); glint*=1.-smoothstep(0.,.8,uGone.w);
               a=mix(a,vec4((i*mix(1.,light,.85)+glint*.8)*solid,solid),k);
             }
-            c=c*(1.-a.a)+a.rgb;
-            if(uGone.w>0.) open=min(d-.05+uGone.w,1.-r);
-            if(open*R>-uPx) c=mix(c,next(q)*mix(.7,1.,smoothstep(0.,.07,open*R)),on(open*R));
           }
-
-          if(r>.8&&r<1.2&&uGone.x>0.){                                                                        // the ring, from its wet start to its dry end
-            float t=fract((uThin.y-atan(v.y,v.x))/TAU), k=uGone.x*1.04, w=(.1+.05*noise(vec2(t*5.,1.)))*(1.-.45*t)+.012*noise(vec2(t*60.,3.)); w*=sqrt(clamp(t/.022,0.,1.));
-            c=mix(c,uInk,on((w-abs(r-1.))*R)*step(t,k)*hairs(vec2(t*9.,r*46.),vec2(t*24.,r*110.),t*t)*smoothstep(0.,.02,k-t));
+          c=vec3(0.);
+          if(a.a<1.){                                                                                         // the page you leave, where the ball does not hide it
+            c=texture(uFrom,(uPage.xy+(q-uPage.xy)/uPage.z)/(2.*uSheet)+.5).rgb;
+            if(uTail.w>0.){                                                                                   // the stroke the ball leaves behind
+              float L=length(uTail.xy); vec2 e=-uTail.xy/L, n=e.x>0.?vec2(-e.y,e.x):vec2(e.y,-e.x), m=q-uTail.xy; float s=dot(m,e)/L;
+              if(s>-.04&&s<uTail.w){
+                float bend=4.*uTail.z*(1.-2.*s)/L, y=(dot(m,n)-4.*uTail.z*s*(1.-s))/sqrt(1.+bend*bend), x=s*L;
+                float wide=mix(uThin.x,.036,smoothstep(0.,.8,s))*(.85+.3*noise(vec2(x*9.,2.))), tip=smoothstep(-.01,.02,s);
+                if(abs(y)<wide) c=mix(c,uInk,on(wide-abs(y))*tip*hairs(vec2(x*6.,y*150.),vec2(x*17.,y*330.),.15+.85*s*s));
+              }
+            }
           }
+          c=c*(1.-a.a)+a.rgb;
+          if(open*R>-uPx) c=mix(c,next(q)*mix(.7,1.,smoothstep(0.,.07,open*R)),on(open*R));
+        }
+        if(r>.8&&r<1.2&&uGone.x>0.){                                                                          // the ring, from its wet start to its dry end
+          float t=fract((uThin.y-atan(v.y,v.x))/TAU), k=uGone.x*1.04, w=(.1+.05*noise(vec2(t*5.,1.)))*(1.-.45*t)+.012*noise(vec2(t*60.,3.)); w*=sqrt(clamp(t/.022,0.,1.));
+          float ink=on((w-abs(r-1.))*R)*step(t,k);
+          if(ink>0.) c=mix(c,uInk,ink*hairs(vec2(t*9.,r*46.),vec2(t*24.,r*110.),t*t)*smoothstep(0.,.02,k-t));
         }
         vec2 b=(q-uBall.xy)/uBall.z;
         if(dot(b,b)<1.4){ vec4 a=texture(uNew,b*${(SHOWN / 2).toFixed(3)}+.5); c=c*(1.-a.a)+a.rgb; }
