@@ -38,9 +38,9 @@ function note(p, how = "pushState") {
 // light words on a dark ground; Contact changes its ground while you are there, and has its own colours for them
 const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? !!(have("contact") || {}).light : p.page === "projects");
 
-// the colours at the top and the bottom edge of a page, as they look in the light of its scene
-const EDGE = { home: ["#e9dad1"], about: ["#f1ebe8", "#a0686d"], projects: ["#6f0b18", "#440208"] };
-const edge = (p) => (p.page === "project" ? [projects[p.i].ground, projects[p.i].floor] : p.page === "contact" ? have("contact").edge : EDGE[p.page]);
+// the colour at the top edge of a page, as it looks in the light of its scene
+const EDGE = { home: "#e9dad1", about: "#f1ebe8", projects: "#6f0b18" };
+const edge = (p) => (p.page === "project" ? projects[p.i].ground : p.page === "contact" ? have("contact").edge : EDGE[p.page]);
 
 // put up the words of a place
 function dress(p) {

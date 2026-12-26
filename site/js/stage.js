@@ -1,13 +1,15 @@
 // The stage: one canvas behind the words, the scene that plays on it, and what lies under the pointer.
 // A scene is { scene, cam, ball, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }
 // and may have draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
-// needed, or in a quiet moment before.
+// needed, or in a quiet moment before. Its camera sees the window; what the stage has below that is added to the view
+// here, except for a scene that is `whole` and sees to it itself.
 import * as THREE from "./vendor/three.module.min.js";
 import { SETTLED, calm, pointer, root } from "./state.js";
 import { clamp } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
+import { dig, foot } from "./edges.js";
 import home from "./scenes/home.js";
 import row from "./scenes/projects.js";
 import project from "./scenes/project.js";
@@ -64,32 +66,36 @@ export function play(name, t = 0) {
 }
 
 function fit(s) {
-  const w = window.innerWidth, h = window.innerHeight;
-  s.cam.aspect = w / h;
+  const w = window.innerWidth, h = window.innerHeight, all = h + foot();
+  s.cam.aspect = w / (s.whole ? all : h);
   s.cam.near = 0.1;
   s.fit(w / h < TALL);
+  if (all > h && !s.whole) s.cam.setViewOffset(w, h, 0, 0, w, all); else s.cam.clearViewOffset();
   s.cam.updateProjectionMatrix();
 }
 // how many pixels a frame gets; it empties the canvas
 function grain() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (window.innerWidth * window.innerHeight))) * share);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (window.innerWidth * (window.innerHeight + foot())))) * share);
   dirty = true;
 }
 function size() {
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  dig();
+  renderer.setSize(window.innerWidth, window.innerHeight + foot(), false);
   grain();
   Object.values(made).forEach(fit);
 }
 
+// a point of the window on the whole stage; y goes from 1 at the top to -1 at the bottom
+const below = (y) => 1 - (1 - y) * window.innerHeight / (window.innerHeight + foot());
 // where the pointer touches the wall of a scene
 export function touch({ cam }) {
-  ray.setFromCamera(at2.set(pointer.x, pointer.y), cam);
+  ray.setFromCamera(at2.set(pointer.x, below(pointer.y)), cam);
   if (ray.ray.intersectPlane(wall, point)) { pointer.wx = point.x; pointer.wy = point.y; }
 }
 // what is under a point of the window: { kind, ... } or null
 export function probe(x, y) {
   if (!now || pilot) return null;
-  at2.set(x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2);
+  at2.set(x / window.innerWidth * 2 - 1, below(1 - y / window.innerHeight * 2));
   ray.setFromCamera(at2, now.cam);
   return now.over(ray);
 }

@@ -1,6 +1,8 @@
 /* What stays on screen from page to page: the stage, the menu, the cue and the tip
    beside the pointer. */
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.7s; }
+/* on an iPhone it goes on behind the lower bar of Safari, see js/edges.js */
+.deep #stage { position: absolute; bottom: auto; height: calc(100% + var(--foot)); }
 .ready #stage { opacity: 1; }
 .can-click body { cursor: pointer; }
 .can-drag body { cursor: grab; }
@@ -13,9 +15,6 @@ nav button { min-height: 44px; padding: 0 12px; font-size: 16px; pointer-events:
 nav .brand { margin-left: -12px; font-weight: 900; letter-spacing: -0.02em; }
 nav .links { display: flex; margin-right: -12px; }
 nav button:hover, nav [aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-
-/* as wide as the page and 12px high, with a colour that is not painted, see js/edges.js */
-#low { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; height: 12px; padding-top: 12px; background-clip: content-box; pointer-events: none; }
 
 .js .cue { position: fixed; z-index: 4; left: calc(var(--gx) - 14px); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; color: var(--ink); }
 .js.light .cue { color: var(--on); }

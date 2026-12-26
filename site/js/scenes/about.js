@@ -8,6 +8,7 @@ import { hole, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
 import { SETTLED, root } from "../state.js";
+import { foot } from "../edges.js";
 
 // Measured in U: the skyline is 172 wide and 41 high, and the colour picture starts at 0, 36 from its left
 const U = 0.1, HIGH = 41, FROM = -50, LINE = 172, COLOUR = 103, START = -36;
@@ -148,6 +149,10 @@ export default function about(renderer, pics, stamps) {
     return m;
   };
   const streets = [street(START, CUT, -3, true), street(CUT, LINE + START, -2, true), street(START, LINE + START, -1)];
+  /* below the window, on a phone that shows what is there, the wet street has it all upside down */
+  const wet = street(START, LINE + START, -1);
+  wet.scale.y = -1;
+  wet.geometry.attributes.color.array.forEach((_, k, c) => { if (k % 4 < 3) c[k] = 0.78; });
 
   /* the heading, and the ball that comes out of its o */
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
@@ -216,6 +221,8 @@ export default function about(renderer, pics, stamps) {
       }
       set.visible = !tall;
       streets.forEach((m) => { m.visible = tall; });
+      wet.visible = foot() > 0;
+      wet.position.set(tall ? streets[2].position.x : FROM * U, base, 0);
 
       /* the heading stands where the page has it, letter for letter */
       const unit = view / H;
@@ -258,7 +265,7 @@ export default function about(renderer, pics, stamps) {
       const x = p.x * 0.8 + Math.sin(t * 0.24) * 0.3 * s, y = p.y * 0.35, k = window.innerHeight / view;
       cam.position.set(x, y, far);
       cam.quaternion.identity();
-      cam.setViewOffset(window.innerWidth, window.innerHeight, -x * k, y * k, window.innerWidth, window.innerHeight);
+      cam.setViewOffset(window.innerWidth, window.innerHeight, -x * k, y * k, window.innerWidth, window.innerHeight + foot());
     },
 
     over(ray) {

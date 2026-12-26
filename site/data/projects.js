@@ -6,13 +6,12 @@
 //   figure   its number, and `caption` what the number is
 //   say      one short line for its page
 //   view     its object on the table (js/objects) and what you can do with it (js/views.js)
-//   ground   the colour of its page, `floor` how that looks at the bottom edge, and `dark` whether it is dark
-//            enough for light text
+//   ground   the colour of its page, and `dark` whether that is dark enough for light text
 //   block    its block on Projects: the colour, the words on it, and the question
 //   links    where to see the real thing
 export const projects = [
   {
-    id: "cr", lead: true, view: "radar", ground: "#17080b", floor: "#1a0808", dark: true,
+    id: "cr", lead: true, view: "radar", ground: "#17080b", dark: true,
     title: "Complaint Radar", lines: ["Complaint", "Radar"],
     ask: "What is everyone complaining about?",
     figure: "0.726", caption: "Macro F1, the best of five classifiers",
@@ -25,7 +24,7 @@ export const projects = [
     ]
   },
   {
-    id: "fq", view: "filings", ground: "#eeb3a3", floor: "#edab98", dark: false,
+    id: "fq", view: "filings", ground: "#eeb3a3", dark: false,
     title: "Filings Q&A", lines: ["Filings Q&A"],
     ask: "What are big companies worried about?",
     figure: "92.5%", caption: "of tests found the right passage",
@@ -35,7 +34,7 @@ export const projects = [
     links: [{ label: "Try the live app", href: "https://filings.streamlit.app" }]
   },
   {
-    id: "mp", view: "homes", ground: "#6a0d1b", floor: "#6e0917", dark: true,
+    id: "mp", view: "homes", ground: "#6a0d1b", dark: true,
     title: "Mortgage Payback Analysis", lines: ["Mortgage", "Payback"],
     ask: "Who won’t pay it back?",
     figure: "0.84 to 0.90", caption: "AUC across four models",
@@ -45,7 +44,7 @@ export const projects = [
     links: [{ label: "Read the report", href: "files/mortgage-payback.pdf" }]
   },
   {
-    id: "sm", view: "mail", ground: "#efe8e4", floor: "#eedfd7", dark: false,
+    id: "sm", view: "mail", ground: "#efe8e4", dark: false,
     title: "Software Mailing Analysis", lines: ["Software", "Mailing"],
     ask: "Who’s going to say yes?",
     figure: "0.92", caption: "Test AUC for predicting who buys",
@@ -55,7 +54,7 @@ export const projects = [
     links: [{ label: "Read the report", href: "files/software-mailing.pdf" }]
   },
   {
-    id: "nc", view: "hours", ground: "#17080b", floor: "#1a0808", dark: true,
+    id: "nc", view: "hours", ground: "#17080b", dark: true,
     title: "911 Calls Analysis", lines: ["911 Calls"],
     ask: "When do people call 911?",
     figure: "49%", caption: "of 99,492 calls were EMS",
