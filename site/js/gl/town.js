@@ -209,7 +209,7 @@ const GRASS = `vec2 q=p.xz,o=mat2(.82,.57,-.57,.82)*q,w2=mat2(.31,.95,-.95,.31)*
 
 const MOST = { trees: 24, bushes: 34, houses: 6, tufts: 1500, flowers: 90, lamps: 8, benches: 2 };
 const SWING = 0.7;                       // how far the road turns to each side
-export function town() {
+export function* town() {
   const g = new THREE.Group(), uT = { value: 0 }, uWind = { value: 0 }, uRoad = { value: new THREE.Vector3(1e4, SWING, 1.25) }, uPath = { value: new THREE.Vector3(1e4, 0.18, 0.36) }, one = new THREE.Matrix4(), q = new THREE.Quaternion(), dry = new THREE.Color("#cfc184"), e = new THREE.Euler(), s = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color();
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 300).rotateX(-Math.PI / 2).translate(0, 0, -90), painted("#ffffff", { roughness: 1, envMapIntensity: 1.1, paint: GRASS, uniforms: { uT, uRoad, uPath, uGreen: { value: new THREE.Color("#a9b06a") }, uDry: { value: new THREE.Color("#cdbf83") } } }));
   ground.receiveShadow = true;
@@ -226,7 +226,11 @@ export function town() {
   };
   leafy.customProgramCacheKey = () => "leaves";
   const many = (geometry, material, n) => { const m = new THREE.InstancedMesh(geometry, material, n); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; };
-  const woods = KINDS.map(trunk), wood = woods[0], trees = KINDS.map((tops, i) => many(crown(5 + i, 680, tops, 0.155, 50), leafy, MOST.trees)), stems = woods.map((w) => many(w.geometry, wood.material, MOST.trees));
+  yield;
+  const woods = KINDS.map(trunk), wood = woods[0], trees = [];
+  for (const [i, tops] of KINDS.entries()) { yield; trees.push(many(crown(5 + i, 680, tops, 0.155, 50), leafy, MOST.trees)); }
+  yield;
+  const stems = woods.map((w) => many(w.geometry, wood.material, MOST.trees));
   const bushes = many(crown(9, 190, [[0, 0.24, 0, 0.32], [0.32, 0.17, 0.05, 0.25], [-0.3, 0.19, 0.02, 0.27], [0.05, 0.2, 0.22, 0.25]], 0.13, 8), leafy, MOST.bushes);
   const blade = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 1.1, side: THREE.DoubleSide });
   blade.onBeforeCompile = flat;
@@ -236,7 +240,9 @@ export function town() {
   drives.castShadow = true;
   drives.visible = false;
   for (const m of [...trees, bushes, tufts]) m.setColorAt(0, c);
-  const houses = Array.from({ length: MOST.houses }, (_, i) => cottage(i));
+  const houses = [];
+  for (let i = 0; i < MOST.houses; i++) { yield; houses.push(cottage(i)); }
+  yield;
   houses.forEach((h) => { h.material = wood.material; });
   /* what stands far away gets a painted shadow */
   const dark = document.createElement("canvas"), x = dark.getContext("2d");
@@ -254,7 +260,7 @@ export function town() {
   // `free(x, y, w, h, base)` says whether a thing may be seen in that box of the screen, `clear(p, r)` whether it keeps out of the
   // rooms, `on(x, y)` is the place on the ground under a pixel, `px(p)` how many pixels a unit is there, and `size` how large a
   // metre of the rooms is. `road` and `path` are how low on the screen those two are.
-  g.fit = ({ W, H, top, on, px, free, clear, size, tall, road, path }) => {
+  g.fit = function* ({ W, H, top, on, px, free, clear, size, tall, road, path }) {
     const nt = [0, 0];
     let nb = 0, nh = 0, ns = 0, nl = 0, seats = 0, nf = 0, nu = 0;
     const taken = [], r = dice(3);
@@ -282,6 +288,7 @@ export function town() {
       m.rotation.y = -0.24 + (r() - 0.5) * 0.3;
       spot(p, 6.4 * k, 5.2 * k);
     }
+    yield;
     /* lamps along the near side of it */
     for (let i = 0, n = Math.floor(reach / 3.1); road && i < 2 * n && nl < MOST.lamps; i++) {
       const x = (i - n + 0.5) * 3.1 + 0.6, p = v.set(x * size, 0, (lane(x) + 1.55) * size).clone(), k = size * 0.95, u = px(p) * k, y = road + 1.55 * k * px(p) * 0.4;
@@ -306,6 +313,7 @@ export function town() {
       trees[kind].setColorAt(nt[kind]++, c.set(LEAVES[Math.floor(r() * LEAVES.length)]).multiplyScalar(1.1 + r() * 0.25));
       spot(p, 2.5 * k, 2.1 * k);
     }
+    yield;
     for (let i = 0; i < 460 && nb < MOST.bushes; i++) {
       const x = (r() * 1.1 - 0.05) * W, y = top + r() * (H * 1.06 - top), p = on(x, y), k = size * (0.7 + r() * 0.5), u = px(p) * k, w = 1.25 * u, h = 0.58 * u;
       if (!off(p, 0.5) || !clear(p, 0.66 * k) || !ok(x, y, w, h, 0.85) || (path && y > path && Math.abs(x / W - 0.5) < (tall ? 0.2 : 0.4))) continue;
@@ -314,6 +322,7 @@ export function town() {
       bushes.setColorAt(nb++, c.set(r() < 0.75 ? GREENS[Math.floor(r() * GREENS.length)] : LEAVES[Math.floor(r() * LEAVES.length)]).multiplyScalar(1.1 + r() * 0.2));
       spot(p, 1.5 * k, 1.1 * k);
     }
+    yield;
     for (let i = 0; i < MOST.tufts * 2 && (nu < MOST.tufts || nf < MOST.flowers); i++) {
       const x = (r() * 1.04 - 0.02) * W, y = top + r() * (H * 1.04 - top), p = on(x, y), k = size * (0.8 + r() * 0.9), bloom = i % 13 === 0;
       if (!off(p, -0.3) || !clear(p, 0.16 * k) || !free(x - 9, y - 9, 18, 12, y)) continue;

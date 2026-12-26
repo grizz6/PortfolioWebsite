@@ -5,7 +5,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { SETTLED, pointer } from "./state.js";
 import { SHUT, TURNING, brush, stroke } from "./gl/brush.js";
 import { paint, photo, portrait, sit } from "./gl/screen.js";
-import { cold, have, play, steer, time, touch } from "./stage.js";
+import { have, play, steer, time, touch } from "./stage.js";
 import { foot } from "./edges.js";
 
 const DUR = 1.25;                      // seconds one way takes
@@ -51,8 +51,7 @@ const PIECES = [
     return true;
   },
   () => {
-    /* a page that has never been drawn takes a while: not before the ball has come to rest in the middle */
-    if (!leg.built || (leg.cold && leg.wait < 0.6)) return false;
+    if (!leg.built) return false;
     const s = have(leg.to);
     s.enter(leg.i, true);
     leg.on.dress();
@@ -85,7 +84,6 @@ function frame(dt, renderer) {
   if (late && PIECES[leg.piece](renderer, dt)) leg.piece++;
   /* no next page yet: slow down to a halt just before the eye would open, while its blades go on turning */
   leg.wait += ((late && !leg.back && was > SHUT - leg.pace / DUR / SOFT ? 1 : 0) - leg.wait) * (1 - Math.exp(-dt * SOFT));
-  if (leg.wait > 0.6) leg.still();
   const step = all * (1 - leg.wait);
   leg.turn += all * leg.wait * TURNING;
   if (leg.back) leg.u = Math.max(0, was - step);
@@ -111,13 +109,12 @@ function land() {
   done.end(!done.back);
 }
 
-// `built` gets the scene `to` ready; if it never will be, you come back to where you were. It is handed a promise
-// that says when the ball has come to rest in the middle. `on` has leave(), called when there is a picture of the page
-// you leave, dress(), when the next one can have its words, and go(u, s, w, h) in every frame. Resolves when the ball
-// has landed: true on the next page, false on the old one.
+// `built` is a promise that the scene `to` is ready; if it never will be, you come back to where you were. `on` has leave(),
+// called when there is a picture of the page you leave, dress(), when the next one can have its words, and go(u, s, w, h) in
+// every frame. Resolves when the ball has landed: true on the next page, false on the old one.
 export function fly({ from: a, to: b, i, dir, kind, ink, built, on }) {
-  const self = leg = { from: a, to: b, i, dir, kind, ink, on, u: 0, pace: 1, goal: 1, turn: 0, wait: 0, piece: 0, back: false, built: false, cold: cold(b), left: time(), seen: null, a: null, sheet: null, b: { x: 0, y: 0, r: 0.02 } };
-  built(new Promise((still) => { self.still = still; })).then(() => { self.built = true; }, () => { self.back = true; });
+  const self = leg = { from: a, to: b, i, dir, kind, ink, on, u: 0, pace: 1, goal: 1, turn: 0, wait: 0, piece: 0, back: false, built: false, left: time(), seen: null, a: null, sheet: null, b: { x: 0, y: 0, r: 0.02 } };
+  built.then(() => { self.built = true; }, () => { self.back = true; });
   ready();
   return new Promise((end) => { self.end = end; steer(frame); });
 }

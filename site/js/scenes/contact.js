@@ -3,7 +3,7 @@
 // the cat to come. The dot of the i bounces above the heading, and leads home.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, lacquer, paper } from "../gl/light.js";
-import { setLines } from "../gl/letters.js";
+import { forge, setLines } from "../gl/letters.js";
 import { beats, bounce, marble } from "../gl/marble.js";
 import { TINT, art, loom, onFace } from "../gl/cat.js";
 import { threads } from "../gl/threads.js";
@@ -43,7 +43,7 @@ const slit = () => {
   return [...side, ...side.map((p) => new THREE.Vector2(-p.x, p.y)).reverse()];
 };
 
-export default function contact(renderer) {
+export default function* contact(renderer) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80), front = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
   scene.environment = daylight(renderer);
   front.position.z = FAR;
@@ -52,7 +52,10 @@ export default function contact(renderer) {
   wall.receiveShadow = true;
   key.shadow.intensity = 0.5;
 
-  const n = touchUI ? 72 : 96, weave = loom(n), cat = threads(TINT, n, touchUI ? 6 : 8), next = new Float32Array(cat.at.length);
+  yield;
+  const n = touchUI ? 72 : 96, weave = loom(n);
+  yield;
+  const cat = threads(TINT, n, touchUI ? 6 : 8), next = new Float32Array(cat.at.length);
   const gold = new THREE.MeshPhysicalMaterial({ color: "#f7a328", roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }), black = lacquer();
   const eyes = [[257, 220, -1], [340, 220, 1]].map(([x, y, way]) => {
     const g = new THREE.Group(), lid = new THREE.Group(), pupil = extrude(slit(), black, 0.03, 0.01);
@@ -63,6 +66,7 @@ export default function contact(renderer) {
     cat.mesh.add(g);
     return { g, lid, pupil, x, y, open: 0, want: 0 };
   });
+  yield;
   const rim = Array.from({ length: 9 }, (_, i) => new THREE.Vector2(0.94 + Math.cos(i / 16 * Math.PI) * 0.06, 0.16 + Math.sin(i / 16 * Math.PI) * 0.08));
   const paint = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 });
   const disc = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(1, 0), ...rim, new THREE.Vector2(0, 0.24)], 160).rotateX(Math.PI / 2), paint);
@@ -73,6 +77,7 @@ export default function contact(renderer) {
   const [side0, side1, say0, say1] = Array.from({ length: 4 }, () => new THREE.Color()), dye = (a, b) => whirl.lacquer(lacquer({ color: "#ffffff" }), a, b);
   const face = dye(from, to), side = dye(side0, side1), glass = dye(from, to), type = [face, side], loud = [dye(say0, say1), side];
   glass.userData.kind = "ink";
+  yield* forge(["Come", "say hı"]);
   const words = new THREE.Group(), l = setLines(["Come", "say hı"], type, { lead: LEAD, depth: 0.17, indent: INDENT, track: TRACK }), dot = marble(0.112, glass), i = l.find((o) => o.ch === "ı");
   l.forEach((o) => words.add(o.m));
   // on a tall screen the two lines stand next to each other
@@ -168,7 +173,6 @@ export default function contact(renderer) {
     scene, cam, ball: dot, whole: true,
     get light() { return world().light; },
     get edge() { return world().far; },
-    get heavy() { return whirl.now.go; },
 
     fit(t) {
       const d = layout(), high = window.innerHeight + foot(), turned = Math.abs(Math.log(window.innerWidth / high / (W / H))) > 0.25;
@@ -195,7 +199,7 @@ export default function contact(renderer) {
       Object.assign(sc, { left: -wx, right: wx, top: 4.4, bottom: -4.4 });
       sc.updateProjectionMatrix();
       /* the same grain both ways, and no finer than the shadow needs */
-      const grain = (v) => Math.min(touchUI ? 2048 : 3072, Math.ceil(v * 2 / 0.0043 / 256) * 256), map = key.shadow.mapSize;
+      const grain = (v) => Math.min(2048, Math.ceil(v * 2 / 0.0043 / 256) * 256), map = key.shadow.mapSize;
       if (map.x !== grain(wx) || map.y !== grain(4.4)) {
         map.set(grain(wx), grain(4.4));
         if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }

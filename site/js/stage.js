@@ -1,14 +1,15 @@
 // The stage: one canvas behind the words, the scene that plays on it, and what lies under the pointer.
-// A scene is { scene, cam, ball, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }
+// A scene is { scene, cam, ball, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }, made in pieces,
 // and may have draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
 // needed, or in a quiet moment before. Its camera sees the window; what the stage has below that is added to the view
 // here, except for a scene that is `whole` and sees to it itself.
 import * as THREE from "./vendor/three.module.min.js";
 import { SETTLED, calm, pointer, root } from "./state.js";
-import { clamp } from "./util.js";
+import { clamp, whole } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
+import { pacer } from "./pace.js";
 import { dig, foot } from "./edges.js";
 import home from "./scenes/home.js";
 import neighbourhood from "./scenes/projects.js";
@@ -18,16 +19,13 @@ import { prepare as people } from "./gl/people.js";
 import contact from "./scenes/contact.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
-const PIXELS = 4e6;            // the most a frame may have
-const SLOW = 21;               // a frame longer than this, in ms, is too slow: draw fewer pixels
-const LEAST = 0.62, STEP = 0.85; // but never fewer than this share of them, side by side
+const PIXELS = 3.2e6;          // the most a frame may have
+const PIECE = 4, HASTE = 8;    // how many ms of a frame go into getting other pages ready, and into one you wait for: more and more
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, made = {}, now = null, clock = 0, last = 0, dirty = true, share = 1, usual = 1 / 60, coarser = false;
-// how long frames take: one count for a scene at rest, one for scenes with a lot going on (`heavy`)
-const counts = [0, 1].map(() => ({ sum: 0, seen: 0, full: 0 }));     // full: the mean with all the pixels
-let kept = false, pilot = null;
+let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, usual = 1 / 60, coarser = false, pilot = null;
+let wanted = "", since = 0, worked = 0;   // the page you wait for and since when, and when a piece of one was last made
 
 // what two of the scenes have to load first; if that fails it is tried again the next time
 const LOAD = { about: prepare, projects: people }, files = {};
@@ -38,38 +36,51 @@ async function call(s) {
   for (let i = 1; i < 6; i++) {
     const p = await load("projects").catch(() => null);
     if (made.projects !== s) return;
-    if (p) { s.arrive(p); redraw(); return; }
+    if (p) { await bits(s.arrive(p), "projects"); redraw(); return; }
     await pause(i * 4000);
   }
 }
+// A page is made in pieces, a few in every frame, so that none comes late; each of these goes on from `yield` to `yield`.
 const BUILD = {
   home: () => home(renderer),
   // the page does not wait for its people for long: they can come later
-  projects: async (still) => {
-    const p = await Promise.race([load("projects").catch(() => null), pause(still ? 1500 : 900)]);
-    await still;
-    const s = neighbourhood(renderer, projects, p);
-    if (!p) setTimeout(call, 0, s);
-    return s;
+  projects: async () => {
+    const p = await Promise.race([load("projects").catch(() => null), pause(wanted ? 1500 : 900)]);
+    return neighbourhood(renderer, projects, p);
   },
   project: () => project(renderer, projects),
-  about: async (still) => {
-    const p = await load("about");
-    await still;
-    return about(renderer, p, stamps);
-  },
+  about: async () => about(renderer, await load("about"), stamps),
   contact: () => contact(renderer)
 };
-export const have = (name) => made[name];
-// what the graphics card has not drawn before takes it a while
-export const cold = (name) => !made[name] || !made[name].drawn;
-// `still`: a scene that has to load something first is not put together before then, for that takes a moment
-export async function build(name, still) {
-  if (!made[name]) {
-    const s = await BUILD[name](still);
-    if (!made[name]) { made[name] = s; fit(s); }
+const door = new MessageChannel(), queue = [];
+door.port1.onmessage = () => queue.shift()();
+const after = () => new Promise((ok) => requestAnimationFrame(() => { queue.push(ok); door.port2.postMessage(0); }));       // when this frame has been drawn
+// do a job in pieces; on the way from page to page only the one that is `wanted` goes on
+async function bits(job, name) {
+  for (;;) {
+    while (pilot && wanted !== name) await after();
+    const t = performance.now(), end = now ? t + (wanted === name ? HASTE + (t - since) * 0.1 : PIECE) : Infinity;        // nothing on the screen yet: all at once
+    let r;
+    do r = job.next(); while (!r.done && performance.now() < end);
+    worked = performance.now();
+    if (r.done) return r.value;
+    await after();
   }
-  return made[name];
+}
+async function put(name) {
+  const mine = made, s = await bits(await BUILD[name](), name);
+  if (mine !== made) throw new Error("lost");            // and so has the graphics card
+  await bits(fitted(s), name);
+  made[name] = s;
+  if (name === "projects" && !s.full) setTimeout(call, 0, s);
+  return s;
+}
+export const have = (name) => made[name];
+export async function build(name, haste) {
+  if (haste) { wanted = name; since = performance.now(); }
+  if (made[name]) return made[name];
+  jobs[name] = jobs[name] || put(name).finally(() => { delete jobs[name]; });
+  return jobs[name];
 }
 export const current = () => now;
 export const redraw = () => { dirty = true; };
@@ -82,20 +93,24 @@ export function play(name, t = 0) {
   now.drawn = true;
   clock = t;
   dirty = true;
-  counts[0].sum = counts[0].seen = 0;
+  wanted = "";
+  pace.again();
 }
 
-function fit(s) {
+// a scene may take the shape of the window in pieces too
+function* fitted(s) {
   const w = window.innerWidth, h = window.innerHeight, all = h + foot();
   s.cam.aspect = w / (s.whole ? all : h);
   s.cam.near = 0.1;
-  s.fit(w / h < TALL);
+  const more = s.fit(w / h < TALL);
+  if (more) yield* more;
   if (all > h && !s.whole) s.cam.setViewOffset(w, h, 0, 0, w, all); else s.cam.clearViewOffset();
   s.cam.updateProjectionMatrix();
 }
+const fit = (s) => whole(fitted(s));
 // how many pixels a frame gets; it empties the canvas
 function grain() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (window.innerWidth * (window.innerHeight + foot())))) * share);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (window.innerWidth * (window.innerHeight + foot())))) * pace.share);
   dirty = true;
 }
 function size() {
@@ -120,65 +135,81 @@ export function probe(x, y) {
   return now.over(ray);
 }
 
-// Have the graphics card get the programs of a scene ready next to the page. That needs this extension; without
-// it the first drawing does it.
-export function compile(s) {
-  if (!s.ready) s.ready = renderer.extensions.has("KHR_parallel_shader_compile") ? renderer.compileAsync(s.scene, s.cam).catch(() => {}) : Promise.resolve();
-  return s.ready;
+// Get a scene ready for the graphics card, in pieces: its programs, and then what they draw, one thing after the other in a
+// small picture. The programs are made next to the page where the browser can do that; without it, the first drawing does it.
+const FEED = 3;                // a layer of its own
+let small = null;
+function* programs(s) {
+  if (!renderer.extensions.has("KHR_parallel_shader_compile")) return;
+  s.programs = new Set();
+  for (const o of [...s.scene.children]) if (!o.isLight) { renderer.compile(o, s.cam, s.scene).forEach((m) => s.programs.add(m)); yield; }
 }
+const linked = (s) => [...(s.programs || [])].every((m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); });
+function* feed(s) {
+  const all = [], { cam, scene } = s, seen = cam.layers.mask;
+  scene.traverseVisible((o) => { if (o.isLight) o.layers.enable(FEED); else if (o.isMesh || o.isPoints || o.isLine) all.push(o); });
+  for (const o of all) {
+    o.layers.enable(FEED);
+    cam.layers.set(FEED);
+    renderer.setRenderTarget(small);
+    renderer.render(scene, cam);
+    renderer.setRenderTarget(null);
+    cam.layers.mask = seen;
+    o.layers.disable(FEED);
+    yield;
+  }
+}
+function shot(s) { paint(renderer, s, small); }
+export async function ready(s, name) {
+  if (s.drawn) return;
+  s.getting = s.getting || (async () => {
+    small = small || picture();
+    small.setSize(48, 32);
+    await bits(programs(s), name);
+    for (let i = 0; i < 90 && !linked(s); i++) await after();
+    if (now === s) return;
+    s.enter(wantedProject, true);
+    s.update(SETTLED, 0, pointer, false);
+    await bits(feed(s), name);
+    if (now === s) return;
+    shot(s);
+    s.drawn = true;
+  })();
+  await s.getting;
+}
+let wantedProject = 0;
+// which project is on its page when that is what you wait for
+export const wantProject = (i) => { wantedProject = i; };
 
-// Build every scene in quiet moments, a piece at a time, and have the graphics card get its
-// programs ready, so that no move has to wait for anything.
-const idle = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
-const quiet = async () => { do { await idle(); if (pilot) await new Promise((ok) => setTimeout(ok, 300)); } while (pilot); };      // never on the way to a page
+// Get every other page ready while you look at the first one, so that no move has to wait for anything.
+const quiet = async () => { do await after(); while (pilot || !now); };      // never on the way to a page
 // `rehearse` draws the way from page to page once into a small picture
 export async function warm(rehearse) {
-  const small = picture();
-  small.setSize(48, 32);
   await quiet();
+  small = small || picture();
+  small.setSize(48, 32);
   rehearse(renderer, now, small);
   for (const name of ["about", "projects", "project", "contact", "home"]) {
-    if (LOAD[name]) await load(name).catch(() => {});
+    let s;
     await quiet();
-    try { await build(name); } catch (err) { continue; }
-    const s = made[name];
-    await quiet();
-    if (now === s) continue;
-    s.enter(0, true);
-    s.update(SETTLED, 0, pointer, false);
-    await compile(s);
-    await quiet();
-    if (now !== s) { paint(renderer, s, small); s.drawn = true; }
-    for (let i = 1; name === "project" && i < projects.length; i++) {       // each project has an object of its own
+    try { s = await build(name); await ready(s, name); } catch (err) { continue; }
+    for (let i = 0; name === "project" && i < projects.length; i++) {       // each project has an object of its own
       await quiet();
       if (now === s) break;
       s.enter(i, true);
       s.update(SETTLED, 0, pointer, false);
-      paint(renderer, s, small);
+      await bits(feed(s), name);
     }
-    if (now !== s && s.rehearse) { s.rehearse(); paint(renderer, s, small); s.enter(0, true); }
+    await quiet();
+    if (now !== s && s.rehearse) { s.rehearse(); shot(s); s.enter(0, true); }
   }
-  small.dispose();
-}
-
-// A screen that cannot keep up gets fewer pixels, a step at a time. If the fewest are no faster than all of
-// them were, the pixels were not the reason (a laptop or a phone that saves its battery draws 30 frames a
-// second, whatever you give it), and it gets them all back for good.
-function pace(c) {
-  if (c.seen < 60) return;
-  const mean = c.sum / c.seen, was = share;
-  c.sum = c.seen = 0;
-  if (share === 1) c.full = mean;
-  if (mean <= SLOW || kept) return;
-  if (share > LEAST) share = Math.max(LEAST, share * STEP);
-  else if (c.full && mean > c.full * 0.9) { share = 1; kept = true; }
-  if (share === was) return;
-  coarser = true;                        // at the start of the next frame
-  counts.forEach((k) => { k.sum = k.seen = 0; });
 }
 
 function frame(ms) {
   requestAnimationFrame(frame);
+  pace.turn(ms - turn);
+  turn = ms;
+  if (ms - last < pace.every * 0.75) return;             // a screen that is faster than this: not every turn, but evenly
   if (coarser && !pilot) { coarser = false; grain(); }
   // a late frame moves things on by little more than a usual one, so that nothing jumps
   const gap = ms - last, real = clamp(gap / 1000, 0, 0.1), dt = Math.min(real, usual * 1.6), still = calm.matches;   // after a stall, carry on from where it was
@@ -198,13 +229,12 @@ function frame(ms) {
   touch(now);
   clock += dt;
   now.update(still ? 6 : clock, dt, p, still);
+  pace.begin();
   paint(renderer, now);
-
-  if (gap > 250 || clock < 3) return;
-  const c = counts[now.heavy ? 1 : 0];
-  c.sum += gap;
-  c.seen++;
-  counts.forEach(pace);
+  pace.end();
+  /* a frame in which something else was done says nothing about how long drawing takes */
+  if (gap > 250 || clock < 1 || still || performance.now() - worked < 60) return;
+  coarser = pace.judge(gap) || coarser;
 }
 
 // false when the browser has no 3D graphics
@@ -217,12 +247,13 @@ export function initStage() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.95;
+  pace = pacer(renderer.getContext());
   size();
   window.addEventListener("resize", size);
   calm.addEventListener("change", redraw);
   /* the graphics card can drop everything it holds, on phones mostly: build it all again */
-  canvas.addEventListener("webglcontextrestored", () => { made = {}; root.dispatchEvent(new Event("stage")); });
-  last = performance.now();
+  canvas.addEventListener("webglcontextrestored", () => { now = null; made = {}; jobs = {}; pace = pacer(renderer.getContext()); root.dispatchEvent(new Event("stage")); });
+  last = turn = performance.now();
   requestAnimationFrame(frame);
   return true;
 }

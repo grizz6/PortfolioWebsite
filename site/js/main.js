@@ -22,6 +22,6 @@ async function boot() {
   bindInput();
   root.classList.add("ready");
   window.__ready = true;
-  setTimeout(() => warm(rehearse), 900);
+  setTimeout(() => warm(rehearse), 1800);       // when the first page has come up
 }
 boot();

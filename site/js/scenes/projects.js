@@ -5,7 +5,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun } from "../gl/light.js";
 import { acts, room } from "../gl/acts.js";
 import { alive } from "../gl/alive.js";
-import { plates, setLines } from "../gl/letters.js";
+import { forge, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { crowd } from "../gl/people.js";
 import { ROOM } from "../gl/rooms.js";
@@ -45,33 +45,36 @@ function spread(n, { left, right, top, bottom }, { over, under, jog }, name, lon
 }
 
 // `people` is what prepare() in js/gl/people.js brings, or nothing: then they come later, with arrive()
-export default function projects(renderer, list, people) {
+export default function* projects(renderer, list, people) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
   scene.background = new THREE.Color(HAZE);
   scene.fog = new THREE.Fog(HAZE, 50, 100);
   scene.environment = studio(renderer, "#ab8b89", [["#fff6f0", 2.4, 9, 6, 6, 9, 6], ["#fffaf8", 0.9, 12, 12, 0, 12, 0]]);
-  const key = sun(2.5, [4.5, 7.5, 8], 14), around = town();
+  yield;
+  const key = sun(2.5, [4.5, 7.5, 8], 14), around = yield* town();
   scene.add(around, key, key.target);
-  key.shadow.autoUpdate = false;         // every second picture gets new shadows: nobody sees it, and it is half the work
 
   /* the heading, and the ball that comes out of one of its letters */
+  yield* forge(["Projects"], { depth: 0.14 });
   const title = new THREE.Group(), word = setLines(["Projects"], new THREE.MeshPhysicalMaterial({ color: "#5e0917", roughness: 0.75, clearcoat: 0.12, clearcoatRoughness: 0.5, specularIntensity: 0.3, fog: false }), { depth: 0.14, track: -0.045 });
   const dot = within(word, 0.1), pads = plates(word, { group: title });
   word.forEach((l) => { title.add(l.m); l.m.castShadow = false; });
   scene.add(title);
 
   const unseen = new THREE.MeshBasicMaterial({ visible: false }), reach = new THREE.BoxGeometry(right - left, high, front - back).translate((left + right) / 2, high / 2, (front + back) / 2);
-  const all = list.map((p, i) => {
+  const all = [];
+  for (const [i, p] of list.entries()) {
+    yield;
     const g = new THREE.Group(), box = new THREE.Mesh(reach, unseen);
     box.userData.i = i;
     g.add(box, room(p.act));
     scene.add(g);
-    return { g, box, act: null, live: null, up: 0, seen: 0, run: i * 1.9, pace: 1, size: 1 };
-  });
+    all.push({ g, box, act: null, live: null, up: 0, seen: 0, run: i * 1.9, pace: 1, size: 1 });
+  }
 
   const page = document.getElementById("projects"), bar = [...document.querySelectorAll("header .brand, header .links")], heading = page.querySelector("h2"), names = [...page.querySelectorAll("button")];
   const up = new THREE.Vector3(0, 1, 0), eye = new THREE.Vector3(), ray = new THREE.Vector3(), spot = new THREE.Vector3();
-  let far = 40, pitch = 0.3, over = -1, now = 0, since = 0, came = Infinity, odd = false;
+  let far = 40, pitch = 0.3, over = -1, now = 0, since = 0, came = Infinity;
 
   // the camera goes round the middle of the page
   function look(yaw, up) {
@@ -79,22 +82,26 @@ export default function projects(renderer, list, people) {
     cam.lookAt(0, 1, 0);
   }
 
-  function bring(data) {
+  function* bring(data) {
     const make = acts(crowd(data)), stir = alive();
-    all.forEach((a, i) => {
-      a.g.add((a.act = make(list[i].act)).g);
+    for (const [i, a] of all.entries()) {
+      yield;
+      const act = yield* make(list[i].act);
       if ((a.live = stir(list[i].act))) a.g.add(a.live.g);
-    });
+      a.g.add(act.g);
+      a.act = act;
+    }
   }
-  if (people) bring(people);
+  if (people) yield* bring(people);
+  yield;
 
   return {
-    scene, cam, ball: dot,
+    scene, cam, ball: dot, full: !!people,
     // the people have come: they turn up in their rooms, one after the other
-    arrive(data) { bring(data); since = now; },
+    * arrive(data) { yield* bring(data); since = now; },
     get edge() { return HAZE; },         // the colour at the top of the screen
 
-    fit(tall) {
+    * fit(tall) {
       const W = window.innerWidth, H = window.innerHeight, tan = Math.tan(FOV * Math.PI / 360), o = tall ? LOOK.tall : LOOK.wide, hidden = page.hidden, css = getComputedStyle(heading);
       page.hidden = false;               // to measure its words
       const px = parseFloat(css.fontSize), line = parseFloat(css.lineHeight), start = heading.offsetLeft, top = heading.offsetTop, name = names[0].offsetHeight, widths = names.map((b) => b.offsetWidth), long = Math.max(...widths), foot = parseFloat(getComputedStyle(page).getPropertyValue("--foot-room"));
@@ -145,7 +152,8 @@ export default function projects(renderer, list, people) {
         ...at.map(([x, y], i) => [x - widths[i] / 2, y + d * o.under, x + widths[i] / 2, y + d * o.under + name * 1.9])
       ];
       const high = Math.min(...rooms.map((r) => r[1]));
-      around.fit({
+      yield;
+      yield* around.fit({
         W, H, tall, top: tall ? top + line : Math.max(70, high * 0.36), size: 2, road: tall ? 0 : high - H * 0.045, path: H - (tall ? 26 : foot * 0.95),
         on,
         px: (p) => { spot.copy(p).applyMatrix4(cam.matrixWorldInverse); return H / 2 / tan / -spot.z; },
@@ -168,7 +176,6 @@ export default function projects(renderer, list, people) {
 
     enter(i, settled) {
       came = settled ? SETTLED : Infinity;
-      odd = false;                       // new ones at once
       since = 0;
       dot.sink();
       all.forEach((a) => { a.up = a.seen = 0; });
@@ -209,8 +216,6 @@ export default function projects(renderer, list, people) {
         l.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
       });
       around.tick(T, blow, still);
-      odd = !odd;
-      if (odd || still || !dt) key.shadow.needsUpdate = true;
       look(p.x * 0.018, pitch + p.y * 0.015);
     },
 

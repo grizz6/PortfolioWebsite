@@ -15,11 +15,10 @@ const picture = (numbers, w, h) => {
 export function threads(tints, n, round) {
   const many = tints.length, ring = round / 2 + 1, count = many * n * ring, spot = new Float32Array(count * 3), tint = new Float32Array(count), faces = new Uint32Array(many * (n - 1) * (ring - 1) * 6);
   for (let i = 0, v = 0, f = 0; i < many; i++) for (let k = 0; k < n; k++) for (let r = 0; r < ring; r++, v++) {
-    spot.set([k, i, r / round * Math.PI * 2], v * 3);
+    spot[v * 3] = k; spot[v * 3 + 1] = i; spot[v * 3 + 2] = r / round * Math.PI * 2;
     tint[v] = tints[i];
     if (k === n - 1 || r === ring - 1) continue;
-    faces.set([v, v + ring, v + 1, v + 1, v + ring, v + ring + 1], f);
-    f += 6;
+    faces[f++] = v; faces[f++] = v + ring; faces[f++] = v + 1; faces[f++] = v + 1; faces[f++] = v + ring; faces[f++] = v + ring + 1;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(spot, 3));

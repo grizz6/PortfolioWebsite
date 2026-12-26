@@ -99,7 +99,7 @@ function up(e) {
   if (e.type === "pointercancel" || h.control) return;
   if (moving()) { hurry(); return; }
   const hit = probe(e.clientX, e.clientY);
-  if (hit) { tapped = e.timeStamp; DO[hit.kind](hit); } else if (current().miss) current().miss();
+  if (hit) { tapped = e.timeStamp; DO[hit.kind](hit); } else if (current() && current().miss) current().miss();
   redraw();
 }
 

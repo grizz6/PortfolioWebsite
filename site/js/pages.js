@@ -2,7 +2,7 @@
 // or the page of project i, which is a side trip from Projects.
 import { projects } from "../data/projects.js";
 import { SETTLED, calm, root } from "./state.js";
-import { build, compile, have, play, redraw } from "./stage.js";
+import { build, have, play, ready, redraw, wantProject } from "./stage.js";
 import { drop, fly, flying, hurry } from "./flight.js";
 import { carry, copyOf } from "./words.js";
 import { LAST, face, measure } from "./detail.js";
@@ -83,9 +83,10 @@ const wait = (fn) => { later = fn; hurry(); };
 
 // builds the scene of a page and gets its programs ready; fails if its pictures do not load, or not in time
 const TIME = 6000;
-async function built(to, still) {
+async function built(to) {
   let t;
-  try { await Promise.race([build(to.scene, still).then(compile), new Promise((_, no) => { t = setTimeout(no, TIME); })]); } finally { clearTimeout(t); }
+  wantProject(to.i);
+  try { await Promise.race([build(to.scene, true).then((s) => ready(s, to.scene)), new Promise((_, no) => { t = setTimeout(no, TIME); })]); } finally { clearTimeout(t); }
 }
 
 const KIND = { home: 0, projects: 1, about: 2, contact: 3 };                          // the pattern of the blades
@@ -97,7 +98,7 @@ async function ride(to, dir) {
   main.inert = true;
   root.classList.add("flying");
   const there = await fly({
-    from: at.scene, to: to.scene, i: to.i, dir, kind: to.page === "project" ? to.i % 4 : KIND[to.page], ink: inkFor(at, to), built: (still) => built(to, still),
+    from: at.scene, to: to.scene, i: to.i, dir, kind: to.page === "project" ? to.i % 4 : KIND[to.page], ink: inkFor(at, to), built: built(to),
     on: {
       leave() { const c = copyOf(main); main.style.opacity = 0; main.after(copy = c); },
       dress() { dress(to); },

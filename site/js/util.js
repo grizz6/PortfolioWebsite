@@ -15,3 +15,6 @@ export const hash = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const num = (n) => n.toLocaleString("en-US");
 export const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+
+// a job that comes in pieces, a generator, from start to end
+export const whole = (job) => { let r; do r = job.next(); while (!r.done); return r.value; };

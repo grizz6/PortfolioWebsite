@@ -2,7 +2,7 @@
 // stands beside it in letters; a click on it leads back to Projects.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
-import { plates, setLines } from "../gl/letters.js";
+import { forge, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { SETTLED } from "../state.js";
 import { clamp, ease, pop } from "../util.js";
@@ -10,7 +10,7 @@ import { OBJECTS } from "../objects/all.js";
 
 const FLOOR = -0.24, NEAR = 4;           // NEAR: how far in front of the camera the name stands
 
-export default function project(renderer, projects) {
+export default function* project(renderer, projects) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 90), bg = new THREE.Color();
   scene.background = bg;
   scene.fog = new THREE.Fog(bg, 14, 26);
@@ -25,7 +25,10 @@ export default function project(renderer, projects) {
   const plate = new THREE.CylinderGeometry(1.66, 1.7, 0.2, 128), black = lacquer({ roughness: 0.2 });
   const box = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 1.9, 24).translate(0, 0.7, 0), new THREE.MeshBasicMaterial({ visible: false }));
   scene.add(box);
-  const stands = projects.map((p) => {
+  const stands = [];
+  for (const p of projects) {
+    yield;
+    yield* forge(p.lines, { depth: 0.1, fine: false });
     const look = OBJECTS[p.view], o = look.make(), stand = new THREE.Group(), foot = new THREE.Mesh(plate, black);
     foot.castShadow = foot.receiveShadow = true;
     foot.position.y = -0.14;
@@ -33,8 +36,10 @@ export default function project(renderer, projects) {
     stand.add(foot, o.g);
     stand.visible = false;
     scene.add(stand);
-    return { ...o, look, stand, ground: new THREE.Color(p.ground), name: name(p) };
-  });
+    yield;
+    stands.push({ ...o, look, stand, ground: new THREE.Color(p.ground), name: name(p) });
+  }
+  yield;
 
   /* the name, one group for each line; it keeps its place on the screen */
   function name(p) {

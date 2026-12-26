@@ -6,35 +6,39 @@ import { ROOMS } from "./rooms.js";
 
 const INK = "#1d0f12", CREAM = "#f4e8e0", BLUSH = "#e7ab9b", GOLD = "#e59a34", WINE = "#6d0c1b", STEEL = "#cfc3be";
 
+// Boxes, 1 in size: a plain one, and one whose edges can be made round, for its corners are half a box away from the middle and
+// its normals lean outward along the edges.
+const HARD = (() => { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); return [g.attributes.position.array, g.attributes.normal.array]; })();
+const SOFT = (() => {
+  const g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3).toNonIndexed(), p = g.attributes.position.array, n = g.attributes.normal.array;
+  for (let i = 0; i < p.length; i += 3) {
+    const o = [0, 1, 2].map((k) => (Math.abs(p[i + k]) > 0.5 - 1e-6 ? Math.sign(p[i + k]) : 0)), l = Math.hypot(...o);
+    for (let k = 0; k < 3; k++) { p[i + k] = Math.sign(p[i + k]) / 2; n[i + k] = o[k] / l; }
+  }
+  return [p, n];
+})();
+
 // Everything that stands around is one body with many colours. A box has soft edges, r wide.
 export function kit() {
-  const place = [], normal = [], colour = [], c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
-  const add = (g, col, at, turn = [0, 0, 0]) => {
-    const s = g.index ? g.toNonIndexed() : g, p = s.attributes.position, n = s.attributes.normal;
-    m.compose(v.set(...at).clone(), q.setFromEuler(e.set(...turn, "YXZ")), one);
-    if (typeof col === "string") c.set(col); else c.set(col[0]).multiplyScalar(col[1]);       // or [colour, how light]
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(m);
-      place.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(n, i).applyQuaternion(q);
-      normal.push(v.x, v.y, v.z);
-      colour.push(c.r, c.g, c.b);
+  const all = [new Float32Array(9e4), new Float32Array(9e4), new Float32Array(9e4)], tints = {}, c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+  let end = 0;
+  // Takes the points of a shape, moved and turned. Of a box they are given as corners of one that is 1 in size and grows to w, h, d.
+  const take = (p, n, col, at, turn, w = 1, h = 1, d = 1, r = 0) => {
+    const [place, normal, colour] = all.map((a, k) => { if (end + p.length <= a.length) return a; const b = new Float32Array((end + p.length) * 1.6); b.set(a); return (all[k] = b); });
+    const [name, light] = typeof col === "string" ? [col, 1] : col, tint = tints[name] || (tints[name] = c.set(name).toArray()), R = tint[0] * light, G = tint[1] * light, B = tint[2] * light;       // or [colour, how light]
+    const t = m.compose(v.set(at[0], at[1], at[2]), turn ? q.setFromEuler(e.set(turn[0], turn[1], turn[2], "YXZ")) : q.identity(), one).elements;
+    for (let i = 0; i < p.length; i += 3, end += 3) {
+      const a = n[i], b = n[i + 1], f = n[i + 2], x = p[i] * w + a * r, y = p[i + 1] * h + b * r, z = p[i + 2] * d + f * r;
+      place[end] = t[0] * x + t[4] * y + t[8] * z + t[12]; place[end + 1] = t[1] * x + t[5] * y + t[9] * z + t[13]; place[end + 2] = t[2] * x + t[6] * y + t[10] * z + t[14];
+      normal[end] = t[0] * a + t[4] * b + t[8] * f; normal[end + 1] = t[1] * a + t[5] * b + t[9] * f; normal[end + 2] = t[2] * a + t[6] * b + t[10] * f;
+      colour[end] = R; colour[end + 1] = G; colour[end + 2] = B;
     }
   };
-  const box = (w, h, d, col, at, turn, r = 0) => {
-    const g = new THREE.BoxGeometry(w, h, d, ...(r ? [3, 3, 3] : [])), p = g.attributes.position, n = g.attributes.normal, half = [w / 2, h / 2, d / 2];
-    for (let i = 0; r && i < p.count; i++) {
-      const a = [p.getX(i), p.getY(i), p.getZ(i)], b = a.map((x, k) => Math.sign(x) * (Math.abs(x) > half[k] - 1e-6 ? half[k] - r : half[k] - r)), o = a.map((x, k) => (Math.abs(x) > half[k] - 1e-6 ? Math.sign(x) : 0)), l = Math.hypot(...o);
-      p.setXYZ(i, ...b.map((x, k) => x + o[k] / l * r));
-      n.setXYZ(i, ...o.map((x) => x / l));
-    }
-    add(g, col, at, turn);
-  };
+  const add = (g, col, at, turn) => { const s = g.index ? g.toNonIndexed() : g; take(s.attributes.position.array, s.attributes.normal.array, col, at, turn); };
+  const box = (w, h, d, col, at, turn, r = 0) => (r ? take(...SOFT, col, at, turn, w - r * 2, h - r * 2, d - r * 2, r) : take(...HARD, col, at, turn, w, h, d));
   const done = () => {
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(place, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
+    ["position", "normal", "color"].forEach((name, k) => g.setAttribute(name, new THREE.BufferAttribute(all[k].slice(0, end), 3)));
     const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }));
     o.castShadow = o.receiveShadow = true;
     return o;
@@ -157,16 +161,17 @@ export function room(name) {
   return k.done();
 }
 
-// Returns make(name): { g, who, things, step(t, look) } with everything in g; `who` are the people,
+// Returns make(name), which works in pieces: { g, who, things, step(t, look) } with everything in g; `who` are the people,
 // and `look`, 0 to 1, is how much they turn to you.
 export function acts(person) {
-  return (name) => {
-    const a = ACTS[name] || ACTS.callers, g = new THREE.Group();
-    const who = a.people.map(([id, x, z, turn, start, busy]) => {
+  return function* (name) {
+    const a = ACTS[name] || ACTS.callers, g = new THREE.Group(), who = [];
+    for (const [id, x, z, turn, start, busy] of a.people) {
       const m = person(id).place(x, z, turn, start);
       g.add(m);
-      return { m, busy };
-    });
+      who.push({ m, busy });
+      yield;
+    }
     let things = null;
     if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); }
     return { g, who, things, step(t, look = 0) { who.forEach((p) => p.m.step(t, p.busy, look)); } };

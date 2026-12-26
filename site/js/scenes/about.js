@@ -4,7 +4,7 @@
 // other letters turn over.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, reach, lacquer } from "../gl/light.js";
-import { plates, setLines } from "../gl/letters.js";
+import { forge, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
 import { SETTLED, root } from "../state.js";
@@ -115,7 +115,7 @@ function flood(map, high, cut) {
   return m;
 }
 
-export default function about(renderer, pics, stamps) {
+export default function* about(renderer, pics, stamps) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 80);
   scene.background = new THREE.Color("#f1ebe8");
   scene.environment = daylight(renderer);
@@ -155,6 +155,7 @@ export default function about(renderer, pics, stamps) {
   wet.geometry.attributes.color.array.forEach((_, k, c) => { if (k % 4 < 3) c[k] = 0.78; });
 
   /* the heading, and the ball that comes out of one of its letters */
+  yield* forge(["About"], { depth: 0.12, fine: false });
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
   const o = word.find((l) => l.ch === "o"), dot = within(word, 0.1), pads = plates(word, { group: title });
@@ -162,10 +163,13 @@ export default function about(renderer, pics, stamps) {
 
   const white = new THREE.MeshPhysicalMaterial({ color: "#fdf8f4", roughness: 0.6 }), colour = texture(pics.colour), dim = new THREE.ShadowMaterial({ color: "#1a0408", opacity: 0.4 });
   const sets = {};
-  function sheet(tall, type) {
-    return stamps.map((stamp, i) => {
+  function* sheet(tall, type) {
+    const list = [];
+    for (const [i, stamp] of stamps.entries()) {
+      yield;
       const look = tall ? { ...SPOTS[i], ...SPOTS[i].tall } : SPOTS[i], nx = Math.round(look.w / BITE), ny = Math.round(look.h / BITE), w = nx * BITE, hh = ny * BITE;
       const iw = w - BITE * 2, ih = hh - BITE * 2, g = new THREE.Group(), edge = new THREE.Mesh(frame(w * U, hh * U, nx, ny), white);
+      yield;
       const back = new THREE.Mesh(new THREE.PlaneGeometry(iw * U, ih * U), flood(words(stamp, look, iw, ih, type), hh * U));
       const pic = new THREE.Mesh(new THREE.PlaneGeometry(iw * U, ih * U), flood(colour, hh * U, true)), veil = new THREE.Mesh(back.geometry, dim);
       /* the piece of the colour picture that belongs exactly here */
@@ -179,8 +183,9 @@ export default function about(renderer, pics, stamps) {
       box.userData.i = i;
       g.add(edge, back, pic, veil, box);
       scene.add(g);
-      return { g, back, pic, veil, box, up: 0, near: 0, w: w * U, h: hh * U, look };
-    });
+      list.push({ g, back, pic, veil, box, up: 0, near: 0, w: w * U, h: hh * U, look });
+    }
+    return list;
   }
 
   let far = 0, tall = false, front = -1, over = -1, cards = [], base = 0, view = 6, now = 0, came = Infinity;       // came: when a ball went into a letter
@@ -188,14 +193,14 @@ export default function about(renderer, pics, stamps) {
   // bring a stamp to the front; the words make room for it
   const bring = (i) => { front = i; root.classList.toggle("front", i >= 0); };
   // the stamps for this shape of screen
-  function deal(type) {
-    cards = sets[tall] = sets[tall] || sheet(tall, type);
+  function* deal(type) {
+    cards = sets[tall] = sets[tall] || (yield* sheet(tall, type));
     Object.values(sets).forEach((list) => list.forEach((c) => { c.g.visible = list === cards; }));
   }
   return {
     scene, cam, ball: dot,
 
-    fit(t) {
+    * fit(t) {
       tall = t;
       const tan = Math.tan(cam.fov * Math.PI / 360), W = window.innerWidth, H = window.innerHeight, hidden = page.hidden, css = getComputedStyle(heading);
       page.hidden = false;             // to measure its words
@@ -203,7 +208,7 @@ export default function about(renderer, pics, stamps) {
       page.hidden = hidden;
       if (tall) {                      // one U is `u` pixels, as large as the screen allows
         const u = Math.min(W / 42, (H - under - 14) / (RISE + 46 - SINK)), tight = clamp(WIDE - W / u, 0, TIGHT), middle = (WIDE + 2 - tight) / 2;
-        deal([Math.max(2.35, 15.5 / u), clamp(11.5 / u, 1.42, 1.8)]);
+        yield* deal([Math.max(2.35, 15.5 / u), clamp(11.5 / u, 1.42, 1.8)]);
         view = H / u * U;
         far = view / 2 / tan;
         base = -view / 2 - SINK * U;
@@ -211,7 +216,7 @@ export default function about(renderer, pics, stamps) {
         streets.forEach((m, i) => { m.position.set(place[i] * U, floor[i], 0); });
         cards.forEach((c, i) => { const k = Math.min(i, 2); c.x = (place[k] + c.look.x) * U + c.w / 2; c.y = floor[k] + c.look.y * U + c.h / 2; });
       } else {
-        deal([2.2, 1.12]);
+        yield* deal([2.2, 1.12]);
         far = reach(cam, 10.05, H < 480 ? 6.6 : 6.0);
         view = 2 * far * tan;
         base = -view / 2;
