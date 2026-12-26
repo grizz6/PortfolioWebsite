@@ -256,7 +256,7 @@ export function town() {
   // metre of the rooms is. `road` and `path` are how low on the screen those two are.
   g.fit = ({ W, H, top, on, px, free, clear, size, tall, road, path }) => {
     const nt = [0, 0];
-    let nb = 0, nh = 0, ns = 0, nl = 0, ns2 = 0, nf = 0, nu = 0;
+    let nb = 0, nh = 0, ns = 0, nl = 0, seats = 0, nf = 0, nu = 0;
     const taken = [], r = dice(3);
     const ok = (x, y, w, h, gap) => free(x - w / 2, y - h, w, h, y) && taken.every((t) => Math.abs(t[0] - x) > (t[2] + w) / 2 * (t[4] ? 0.8 : gap) || Math.abs(t[1] - y) > Math.max(4, (t[3] + h) * (t[4] ? 0.4 : 0.13)));
     const spot = (p, w, d) => shades.setMatrixAt(ns++, one.compose(v.set(p.x - w * 0.16, 0.012 * size, p.z - d * 0.12), q.identity(), s.set(w, 1, d)));
@@ -272,7 +272,7 @@ export function town() {
     for (let i = 0; i < 90 && nh < (tall ? 3 : MOST.houses); i++) {
       const x = (r() * 1.1 - 0.05) * W, b = r();
       const y = tall ? top + b * (H - top) * 0.8 : road * (0.84 + b * 0.05);
-      const p = on(x, y), k = size * (tall ? 0.6 : 0.62), u = px(p) * k, w = 4.6 * u, h = 3.7 * u;
+      const p = on(x, y), k = size * (tall ? 0.6 : 0.62 - (i % 3) * 0.06), u = px(p) * k, w = 4.6 * u, h = 3.7 * u;      // a smaller one may fit where a large one does not
       if (!free(x - w * 0.36, y - h, w * 0.72, h * 0.9, tall ? 1e9 : y) || !clear(p, 3 * k) || taken.some((t) => Math.abs(t[0] - x) < (t[2] + w) * 0.54 && (road || Math.abs(t[1] - y) < h))) continue;
       taken.push([x, y, w, h, 1]);
       const m = houses[nh++];
@@ -287,13 +287,13 @@ export function town() {
       const x = (i - n + 0.5) * 3.1 + 0.6, p = v.set(x * size, 0, (lane(x) + 1.55) * size).clone(), k = size * 0.95, u = px(p) * k, y = road + 1.55 * k * px(p) * 0.4;
       if (clear(p, 0.3 * k) && free(W / 2 + p.x * px(p) - 0.2 * u, y - 2 * u, 0.4 * u, 2 * u, y)) lamps.setMatrixAt(nl++, at(p, 0, k));
     }
-    for (let i = 0; i < 60 && ns2 < (tall ? 1 : MOST.benches) && path; i++) {
+    for (let i = 0; i < 60 && seats < (tall ? 1 : MOST.benches) && path; i++) {
       const x = (0.06 + r() * 0.88) * W, p = on(x, path), k = size * 0.88;
       p.z = (uPath.value.x + 0.18 * Math.sin(p.x / size * 0.21 + 1) - 0.62) * size;
       const u = px(p) * k, y = path - 0.2 * u;
       if (!ok(x, y, 1.3 * u, 0.9 * u, 3.4) || !clear(p, 0.8 * k)) continue;
-      taken.push([x, y, 1.3 * u, 0.9 * u]);
-      benches.setMatrixAt(ns2++, at(p, (r() - 0.5) * 0.12, k));
+      taken.push([x, y, 1.3 * u, 0.9 * u, 1]);
+      benches.setMatrixAt(seats++, at(p, (r() - 0.5) * 0.12, k));
       spot(p, 1.6 * k, 0.9 * k);
     }
     for (let i = 0; i < 420 && nt[0] + nt[1] < MOST.trees; i++) {
@@ -321,7 +321,7 @@ export function town() {
       else if (nu < MOST.tufts) { tufts.setMatrixAt(nu, at(p, r() * 6.3, k)); tufts.setColorAt(nu++, c.set("#a3ad60").lerp(dry, r())); }
     }
     trees.forEach((m, i) => { m.count = stems[i].count = nt[i]; });
-    bushes.count = nb; shades.count = ns; lamps.count = nl; benches.count = ns2; tufts.count = nu; flowers.count = nf;
+    bushes.count = nb; shades.count = ns; lamps.count = nl; benches.count = seats; tufts.count = nu; flowers.count = nf;
     for (const m of [...trees, ...stems, bushes, shades, lamps, benches, tufts, flowers]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   };
   g.tick = (t, wind, still) => {

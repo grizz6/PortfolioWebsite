@@ -69,7 +69,7 @@ export default function projects(renderer, list, people) {
     return { g, box, act: null, live: null, up: 0, seen: 0, run: i * 1.9, pace: 1, size: 1 };
   });
 
-  const page = document.getElementById("projects"), heading = page.querySelector("h2"), names = [...page.querySelectorAll("button")];
+  const page = document.getElementById("projects"), bar = [...document.querySelectorAll("header .brand, header .links")], heading = page.querySelector("h2"), names = [...page.querySelectorAll("button")];
   const up = new THREE.Vector3(0, 1, 0), eye = new THREE.Vector3(), ray = new THREE.Vector3(), spot = new THREE.Vector3();
   let far = 40, pitch = 0.3, over = -1, now = 0, since = 0, came = Infinity, odd = false;
 
@@ -139,9 +139,9 @@ export default function projects(renderer, list, people) {
       key.shadow.camera.updateProjectionMatrix();
 
       /* the neighbourhood fills what is left: nothing stands in front of a room, or behind words */
-      const air = 7, words = [
+      const air = 7, menu = [[0, 0, W, 16], ...bar.map((e) => e.getBoundingClientRect()).map((r) => [r.left - 12, 0, r.right + 12, r.bottom])], words = [
         [start - 10, top, start + px * 5 + 10, top + line],
-        [0, 0, W, tall ? top : 62], [0, H - foot - 6, start + 110, H],
+        ...(tall ? [[0, 0, W, top]] : menu), [0, H - foot - 6, start + 110, H],
         ...at.map(([x, y], i) => [x - widths[i] / 2, y + d * o.under, x + widths[i] / 2, y + d * o.under + name * 1.9])
       ];
       const high = Math.min(...rooms.map((r) => r[1]));
