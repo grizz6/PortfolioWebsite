@@ -27,6 +27,8 @@ body {
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
 html.js, html.js body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.js { background: #e9dad1; }      /* the wall on Home; from then on js/edges.js */
+html.js body { background: inherit; }
 /* swipes move between pages and turn the table; pinch zoom still works */
 html.js body { touch-action: pinch-zoom; -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }

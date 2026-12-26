@@ -8,6 +8,7 @@ import { beats, bounce, marble } from "../gl/marble.js";
 import { TINT, art, loom, onFace } from "../gl/cat.js";
 import { threads } from "../gl/threads.js";
 import { SPIN, Whirl } from "../gl/whirl.js";
+import { edges } from "../edges.js";
 import { aim, layout, lighten, tint, untint, wear } from "../tint.js";
 import { root, touchUI } from "../state.js";
 import { clamp, ease, pop, smooth } from "../util.js";
@@ -166,6 +167,7 @@ export default function contact(renderer) {
   const s = {
     scene, cam, ball: dot,
     get light() { return world().light; },
+    get edge() { return [world().far]; },
     get heavy() { return whirl.now.go; },
 
     fit(t) {
@@ -270,7 +272,13 @@ export default function contact(renderer) {
       cast();
       cat.moved();
 
-      if (whirl.now.go && !away) tint(whirl, before().type, world().type); else untint();
+      if (whirl.now.go && !away) {
+        tint(whirl, before().type, world().type);
+        edges([H, 0].map((y) => (whirl.reach(W / 2, y) < 0 ? world() : before()).far));
+      } else {
+        untint();
+        if (!away) edges(s.edge);
+      }
 
       eyes.forEach((o) => {
         const wink = t % 4.7, blink = wink < 0.24 && !still ? 1 - (1 - Math.abs(wink / 0.12 - 1)) * seg(o.open, 0.6, 0.95) : 1;
