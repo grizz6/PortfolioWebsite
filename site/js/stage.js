@@ -32,14 +32,24 @@ let kept = false, pilot = null;
 // what two of the scenes have to load first; if that fails it is tried again the next time
 const LOAD = { about: prepare, projects: people }, files = {};
 const load = (name) => (files[name] = files[name] || LOAD[name]().catch((err) => { files[name] = null; throw err; }));
+const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// bring the people of Projects to its scene when they are there, and try again if they do not come
+async function call(s) {
+  for (let i = 1; i < 6; i++) {
+    const p = await load("projects").catch(() => null);
+    if (made.projects !== s) return;
+    if (p) { s.arrive(p); redraw(); return; }
+    await pause(i * 4000);
+  }
+}
 const BUILD = {
   home: () => home(renderer),
   // the page does not wait for its people for long: they can come later
   projects: async (still) => {
-    const them = load("projects").catch(() => null), p = await Promise.race([them, new Promise((ok) => setTimeout(ok, still ? 3500 : 900))]);
+    const p = await Promise.race([load("projects").catch(() => null), pause(still ? 1500 : 900)]);
     await still;
     const s = snow(renderer, projects, p);
-    if (!p) them.then((late) => { if (late && made.projects === s) { s.arrive(late); redraw(); } });
+    if (!p) setTimeout(call, 0, s);
     return s;
   },
   project: () => project(renderer, projects),
