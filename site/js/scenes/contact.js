@@ -86,7 +86,7 @@ export default function contact(renderer) {
   letters.forEach((m, j) => { m.renderOrder = j ? 2 : 1; m.frustumCulled = false; });
   letters[0].onBeforeRender = (r, sc, c, g, m) => { if (m === face) r.clearDepth(); };
 
-  const px2 = new THREE.Vector2(), clear = new THREE.Color();
+  const px2 = new THREE.Vector2(), clear = new THREE.Color(), spot = new THREE.Vector3();
   let W = 1, H = 1, unit = 1, k = 1, size = 1, middle = [0, 0], drop = SIDE, box = [0, 0, 0, 0], tall = false;
   // `who` is the cat to be, `shown` the one that is drawn: a cat that is carried off goes on moving until the
   // new one can be seen, and only then becomes a picture
@@ -327,6 +327,11 @@ export default function contact(renderer) {
 
     over(ray) { return ray.intersectObject(dot.target)[0] ? { kind: "gate" } : { kind: "ink", quiet: true }; },
     press() { if (!first || now > SPIN * 0.8) asked = Math.min(3, asked + 1); },
+    // the ball is about to be drawn by itself, in the middle of a picture: it keeps the one colour it has in its place
+    alone() {
+      const p = dot.getWorldPosition(spot).project(cam);
+      whirl.u.uView.value.set(0, 0, (p.x + 1) / 2 * W, 0, 0, (p.y + 1) / 2 * H, 0, 0, 1);
+    },
     // one small drawing in the middle of a whirl, so that the first real one does not wait for the graphics card
     rehearse() { s.enter(0, false); trial = true; s.update(SPIN / 2, 0, { x: 0, y: 0, tx: 0, ty: 0, over: 0 }, false); }
   };

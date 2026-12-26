@@ -34,7 +34,8 @@ export const SHOWN = 0.78;
 const ALONE = 1, eye = new THREE.PerspectiveCamera(), at = new THREE.Vector3(), by = new THREE.Vector3(), flat = new THREE.Vector3(), clear = new THREE.Color();
 eye.layers.set(ALONE);
 export const portrait = () => { const t = picture({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); t.setSize(512, 512); return t; };
-export function sit(renderer, { scene, cam, ball }, target) {
+export function sit(renderer, { scene, cam, ball, alone }, target) {
+  if (alone) alone();
   scene.traverse((o) => { if (o.isLight) o.layers.enable(ALONE); });
   ball.layers.enable(ALONE);
   flat.copy(ball.scale);
