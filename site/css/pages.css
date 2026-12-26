@@ -6,6 +6,8 @@ h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height:
 
 .js main { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.4s; }
 .js:not(.ready) main { opacity: 0; }
+.js.flying main { transition: none; will-change: transform, opacity; }
+.js.flying main.leaving { z-index: 3; }   /* js/words.js */
 .js main > section > * { position: absolute; z-index: 2; pointer-events: none; }
 .js main button, .js main a { pointer-events: auto; }
 .js main[inert] :is(button, a) { pointer-events: none; }

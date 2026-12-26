@@ -1,9 +1,10 @@
 // Where you are and where you can go. A place is { key, page, scene, i }: one of the four pages,
 // or the page of project i, which is a side trip from Projects.
 import { projects } from "../data/projects.js";
-import { calm, root } from "./state.js";
-import { SETTLED, build, have, play, redraw } from "./stage.js";
-import { drawCurtain, drawn, hurry } from "./curtain.js";
+import { SETTLED, calm, root } from "./state.js";
+import { build, have, play, redraw } from "./stage.js";
+import { drop, fly, flying, hurry } from "./flight.js";
+import { carry, copyOf } from "./words.js";
 import { LAST, face, measure } from "./detail.js";
 import { untint } from "./tint.js";
 
@@ -12,7 +13,7 @@ const NAMES = { home: "Grishma Gajurel", projects: "Projects", about: "About", c
 const OLD = { experience: "about", work: "projects" };     // links to earlier versions of the site
 
 const $ = (q) => document.querySelector(q);
-const live = $("#live"), quiet = document.title;
+const live = $("#live"), quiet = document.title, main = $("main"), sections = document.querySelectorAll("main > section");
 
 const pageAt = (page, i = 0) => ({ key: page, page, scene: page, i });
 const projectAt = (i) => ({ key: projects[i].id, page: "project", scene: "project", i });
@@ -40,18 +41,22 @@ const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "co
 function dress(p) {
   const open = p.page === "project", page = open ? "projects" : p.page;
   if (open) face(p.i);
-  root.dataset.page = p.page;
   if (p.page !== "contact") untint();
   document.querySelectorAll("nav [data-to]").forEach((b) => b.setAttribute("aria-current", b.dataset.to === page && page !== "home" ? "page" : "false"));
-  document.querySelectorAll("main > section").forEach((s) => { s.hidden = s.id !== p.page; });
+  sections.forEach((s) => { s.hidden = s.id !== p.page; });
   if (open) measure();
+}
+// and give the words, the menu and the cue its colours
+function tone(p) {
+  root.dataset.page = p.page;
+  root.classList.toggle("light", light(p));
+  root.classList.toggle("typed", p.page === "contact");
 }
 
 function settle(p, { byKey = false } = {}) {
   const was = at;
   at = p;
-  root.classList.toggle("light", light(p));
-  root.classList.toggle("typed", p.page === "contact");
+  tone(p);
   const name = p.page === "project" ? projects[p.i].title : NAMES[p.page];
   document.title = p.page === "home" ? quiet : `${name} | ${quiet}`;
   live.textContent = name;
@@ -64,45 +69,52 @@ function settle(p, { byKey = false } = {}) {
 }
 
 /* ---------- moving ---------- */
-let later = null;                      // what you asked for on the way: it follows when the curtain is up
-export const moving = () => waiting || drawn();
+let later = null;                      // what you asked for on the way: it follows when the ball has landed
+export const moving = () => waiting || flying();
 const wait = (fn) => { later = fn; hurry(); };
 
-// put up a page, with everything on it in its place. If its pictures do not load, or not in time, you stay where you are.
+// builds the scene of a page; fails if its pictures do not load, or not in time
 const TIME = 6000;
-async function put(to, o) {
+async function built(to) {
   let t;
-  try { await Promise.race([build(to.scene), new Promise((_, no) => { t = setTimeout(no, TIME); })]); } catch (err) { return; } finally { clearTimeout(t); }
-  have(to.scene).enter(to.i, true);
-  play(to.scene, SETTLED);
-  dress(to);
-  settle(to, o);
+  try { await Promise.race([build(to.scene), new Promise((_, no) => { t = setTimeout(no, TIME); })]); } finally { clearTimeout(t); }
 }
 
-// The cloth has the first of these colours that can be told from both pages, or else the one that is furthest from them.
-const CLOTHS = { oxblood: [116, 16, 31], black: [23, 9, 11], red: [165, 24, 45] }, APART = 80;
-const GROUND = { home: "#efe8e4", about: "#f1ebe8", projects: "#74101f", contact: "#efe8e4" };       // Contact always begins on paper
-const ground = (p) => (p.page === "project" ? projects[p.i].ground : p === at && p.page === "contact" ? have("contact").ground : GROUND[p.page]);
-const apart = (cloth, hex) => Math.hypot(...cloth.map((v, i) => v - parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16)));
-function clothFor(from, to) {
-  const all = Object.keys(CLOTHS), far = all.map((n) => Math.min(...[from, to].map((p) => apart(CLOTHS[n], ground(p)))));
-  return all[far.some((v) => v >= APART) ? far.findIndex((v) => v >= APART) : far.indexOf(Math.max(...far))];
+const KIND = { home: 0, projects: 1, about: 2, contact: 3 };                          // the pattern of the blades
+const night = (p) => p.page === "project" && parseInt(projects[p.i].ground.slice(1, 3), 16) < 48;       // as black as the ink
+// where the ball takes you; true if you get there
+async function ride(to, dir) {
+  let copy = null, toned = false;
+  main.inert = true;
+  root.classList.add("flying");
+  const there = await fly({
+    from: at.scene, to: to.scene, i: to.i, dir, kind: to.page === "project" ? to.i % 4 : KIND[to.page], night: night(at) || night(to), built: built(to),
+    on: {
+      leave() { const c = copyOf(main); main.style.opacity = 0; main.after(copy = c); },
+      dress() { dress(to); },
+      go(u, s, w, h) {
+        carry(u, s, w, h, copy, main);
+        if (!toned && s.r > Math.hypot(w * 0.75, h * 0.9)) { toned = true; tone(to); }      // the ring has gone over the menu
+      }
+    }
+  });
+  if (copy) copy.remove();
+  main.style.opacity = main.style.transform = "";
+  main.inert = false;
+  root.classList.remove("flying");
+  return there;
 }
 
 async function travel(to, o = {}) {
   if (moving()) return;
   waiting = true;
   if (o.noted !== false) note(to);                       // at once, so that going back in the browser leads back to here
-  if (calm.matches) await put(to, o);
-  else {
-    const main = $("main");
-    main.inert = true;
-    await drawCurtain({
-      dir: o.dir || 1,
-      text: to.page === "project" ? projects[to.i].lines.join(" ") : NAMES[to.page].split(" ")[0],
-      cloth: clothFor(at, to),
-      swap: () => { main.inert = false; return put(to, o); }
-    });
+  if (!calm.matches) { if (await ride(to, o.dir || 1)) settle(to, o); }
+  else if (await built(to).then(() => true, () => false)) {
+    have(to.scene).enter(to.i, true);
+    play(to.scene, SETTLED);
+    dress(to);
+    settle(to, o);
   }
   waiting = false;
   if (later) { const go = later; later = null; go(); }
@@ -162,5 +174,14 @@ export async function start() {
   dress(p);
   settle(p);
   window.addEventListener("popstate", follow);
-  root.addEventListener("stage", async () => { await build(at.scene); have(at.scene).enter(at.i, true); play(at.scene, SETTLED); dress(at); root.classList.toggle("light", light(at)); });
+  /* the graphics card has lost everything: on the way there you are there at once, and the page is built again */
+  root.addEventListener("stage", async () => {
+    drop();
+    await new Promise((ok) => setTimeout(ok));
+    await build(at.scene);
+    have(at.scene).enter(at.i, true);
+    play(at.scene, SETTLED);
+    dress(at);
+    tone(at);
+  });
 }

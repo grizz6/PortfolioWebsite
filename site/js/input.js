@@ -4,7 +4,7 @@ import { pointer, root, touchUI } from "./state.js";
 import { current, probe, redraw } from "./stage.js";
 import { choose, chooseNext, partName, pickPart } from "./detail.js";
 import { copyEmail } from "./copy.js";
-import { hurry } from "./curtain.js";
+import { hurry } from "./flight.js";
 import { go, here, leave, moving, openProject, step, turn } from "./pages.js";
 
 const tip = document.getElementById("tip");

@@ -28,8 +28,10 @@ document.querySelectorAll("#contact a").forEach((e) => {
 export function layout() {
   const was = page.hidden, h = page.querySelector("h2"), c = page.querySelector(".cat");
   page.hidden = false;
-  const down = main.getBoundingClientRect().top;               // the curtain moves this page while it shows it
-  words.forEach((o) => { const r = o.e.getBoundingClientRect(); o.x = r.left; o.y = r.top - (page.contains(o.e) ? down : 0); o.w = r.width; o.h = r.height; });
+  const moved = main.style.transform;
+  main.style.transform = "";                                   // on the way to this page it is drawn a little larger
+  words.forEach((o) => { const r = o.e.getBoundingClientRect(); o.x = r.left; o.y = r.top; o.w = r.width; o.h = r.height; });
+  main.style.transform = moved;
   const l = { size: parseFloat(getComputedStyle(h).fontSize), x: h.offsetLeft, y: h.offsetTop, w: h.offsetWidth, cat: [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight], h: main.clientHeight };
   page.hidden = was;
   return l;

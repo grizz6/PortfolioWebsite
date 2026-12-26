@@ -1,13 +1,12 @@
 // The stage: one canvas behind the words, the scene that plays on it, and what lies under the pointer.
-// A scene is { scene, cam, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }
+// A scene is { scene, cam, ball, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }
 // and may have draw(target), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
 // needed, or in a quiet moment before.
 import * as THREE from "./vendor/three.module.min.js";
-import { calm, pointer, root } from "./state.js";
+import { SETTLED, calm, pointer, root } from "./state.js";
 import { clamp } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
-import { covers, drawn, rehearse } from "./curtain.js";
 import { paint, picture } from "./gl/screen.js";
 import home from "./scenes/home.js";
 import row from "./scenes/projects.js";
@@ -19,14 +18,13 @@ export const TALL = 0.85;      // narrower than this, width over height, is a ta
 const PIXELS = 4e6;            // the most a frame may have
 const SLOW = 21;               // a frame longer than this, in ms, is too slow: draw fewer pixels
 const LEAST = 0.62, STEP = 0.85; // but never fewer than this share of them, side by side
-export const SETTLED = 12;     // seconds into a scene when everything has arrived
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
 let renderer, photos, made = {}, now = null, clock = 0, last = 0, dirty = true, share = 1, usual = 1 / 60, coarser = false;
 // how long frames take: one count for a scene at rest, one for scenes with a lot going on (`heavy`)
 const counts = [0, 1].map(() => ({ sum: 0, seen: 0, full: 0 }));     // full: the mean with all the pixels
-let kept = false, late = false, skip = false;
+let kept = false, pilot = null;
 
 const BUILD = {
   home: () => home(renderer),
@@ -48,6 +46,9 @@ export async function build(name) {
 }
 export const current = () => now;
 export const redraw = () => { dirty = true; };
+export const time = () => clock;
+// while a pilot is at the controls it draws every frame, see js/flight.js
+export const steer = (fn) => { pilot = fn; };
 
 export function play(name, t = 0) {
   now = made[name];
@@ -76,7 +77,7 @@ function size() {
 
 // what is under a point of the window: { kind, ... } or null
 export function probe(x, y) {
-  if (!now) return null;
+  if (!now || pilot) return null;
   at2.set(x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2);
   ray.setFromCamera(at2, now.cam);
   return now.over(ray);
@@ -85,8 +86,9 @@ export function probe(x, y) {
 // Build every scene in quiet moments, a piece at a time, and have the graphics card get its
 // programs ready, so that no move has to wait for anything.
 const idle = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
-const quiet = async () => { do { await idle(); if (root.classList.contains("flying")) await new Promise((ok) => setTimeout(ok, 300)); } while (root.classList.contains("flying")); };      // never while a page changes
-export async function warm() {
+const quiet = async () => { do { await idle(); if (pilot) await new Promise((ok) => setTimeout(ok, 300)); } while (pilot); };      // never on the way to a page
+// `rehearse` draws the way from page to page once into a small picture
+export async function warm(rehearse) {
   const small = picture();
   small.setSize(48, 32);
   // compiling next to the page needs this extension; without it the first drawing does it
@@ -97,6 +99,8 @@ export async function warm() {
     renderer.setRenderTarget(null);
     await done.catch(() => {});
   };
+  await quiet();
+  rehearse(renderer, now, small);
   for (const name of ["about", "projects", "project", "contact", "home"]) {
     await quiet();
     const fresh = !made[name];
@@ -120,8 +124,6 @@ export async function warm() {
     if (now !== s && s.rehearse) { s.rehearse(); paint(renderer, s, small); s.enter(0, true); }
   }
   small.dispose();
-  await quiet();
-  await rehearse();                      // and the curtain
 }
 
 // A screen that cannot keep up gets fewer pixels, a step at a time. If the fewest are no faster than all of
@@ -142,16 +144,17 @@ function pace(c) {
 
 function frame(ms) {
   requestAnimationFrame(frame);
-  if (coarser && !drawn()) { coarser = false; grain(); }     // not while the curtain runs
-  // a machine that cannot keep up draws every second frame while the curtain runs: the cloth and the name come first
-  if (!drawn()) late = usual * 1000 > SLOW && !kept;         // not one that saves its battery, see pace()
-  else if (late && !dirty && (skip = !skip)) return;
+  if (coarser && !pilot) { coarser = false; grain(); }
   // a late frame moves things on by little more than a usual one, so that nothing jumps
-  const gap = ms - last, real = clamp(gap / 1000, 0, 0.04), dt = Math.min(real, usual * 1.6), still = calm.matches;   // after a stall, carry on from where it was
+  const gap = ms - last, real = clamp(gap / 1000, 0, 0.1), dt = Math.min(real, usual * 1.6), still = calm.matches;   // after a stall, carry on from where it was
   last = ms;
   usual += (real - usual) * 0.12;
-  if (document.hidden || !now || ((still || covers()) && !dirty)) return;     // behind the curtain a new page is drawn once, to be ready
+  if (document.hidden || !now || (still && !dirty && !pilot)) return;
   dirty = false;
+  if (pilot) {
+    pilot(dt, renderer);
+    if (pilot) return;                   // it has landed: go straight on with the page, so that no frame is lost
+  }
 
   const p = pointer, e = 1 - Math.exp(-dt * 3.2);
   if (still) p.x = p.y = p.on = 0;
@@ -163,7 +166,7 @@ function frame(ms) {
   now.update(still ? 6 : clock, dt, p, still);
   paint(renderer, now);
 
-  if (gap > 250 || clock < 3 || drawn()) return;
+  if (gap > 250 || clock < 3) return;
   const c = counts[now.heavy ? 1 : 0];
   c.sum += gap;
   c.seen++;
