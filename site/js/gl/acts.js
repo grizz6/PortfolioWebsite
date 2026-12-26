@@ -2,6 +2,7 @@
 // about 2 wide and 1 deep. To add one, give it people from people.bin and things from the kit below.
 import * as THREE from "../vendor/three.module.min.js";
 import { hash } from "../util.js";
+import { indoors } from "./lamps.js";
 import { ROOMS } from "./rooms.js";
 
 const INK = "#1d0f12", CREAM = "#f4e8e0", BLUSH = "#e7ab9b", GOLD = "#e59a34", WINE = "#6d0c1b", STEEL = "#cfc3be";
@@ -43,7 +44,7 @@ export function kit() {
     o.castShadow = o.receiveShadow = true;
     return o;
   };
-  return { add, box, done };
+  return { add, box, done, count: () => end / 3 };
 }
 
 function desk({ box }, w, d, at, high = 0.74) {
@@ -158,7 +159,9 @@ const ACTS = {
 export function room(name) {
   const k = kit();
   (ROOMS[name] || ROOMS.callers)(k);
-  return k.done();
+  const m = k.done();
+  indoors(m.material, true);
+  return m;
 }
 
 // Returns make(name), which works in pieces: { g, who, things, step(t, look) } with everything in g; `who` are the people,
@@ -173,7 +176,7 @@ export function acts(person) {
       yield;
     }
     let things = null;
-    if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); }
+    if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); indoors(things.material, true); }
     return { g, who, things, step(t, look = 0) { who.forEach((p) => p.m.step(t, p.busy, look)); } };
   };
 }

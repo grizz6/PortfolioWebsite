@@ -1,5 +1,5 @@
-// Projects: a neighbourhood in the morning, and in it a room for each project, open at the front, with people busy with what
-// it is about. Click them to open it. There can be any number of projects: they are spread evenly over the screen first,
+// Projects: a neighbourhood, and in it a room for each project, open at the front, with people busy with what it is about. It
+// has the time of day, the season and the weather of Washington DC, as js/sky.js finds them. Click them to open it. There can be any number of projects: they are spread evenly over the screen first,
 // all of the same size, and then put where the ground lies behind those places.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun } from "../gl/light.js";
@@ -10,11 +10,14 @@ import { gulp, within } from "../gl/marble.js";
 import { crowd } from "../gl/people.js";
 import { ROOM } from "../gl/rooms.js";
 import { town } from "../gl/town.js";
+import { lamps } from "../gl/lamps.js";
+import { drift, feel, mood } from "../gl/mood.js";
+import { look, outside } from "../sky.js";
 import { wind } from "../gl/weather.js";
-import { SETTLED } from "../state.js";
+import { SETTLED, root } from "../state.js";
 import { ease, pop } from "../util.js";
 
-const HAZE = "#f4e7da", FOV = 22;
+const FOV = 22, WINE = new THREE.Color("#5e0917"), CREAM = new THREE.Color("#ffeadb");
 const WIDE = 2.9, HIGH = 2.05, STEP = 0.104;       // about how much room a room takes, in metres, and how high its floor is
 const TURN = 0.24;                       // you look at every room a little from the right
 // How it is seen on a screen that is wide and on one that is tall. In widths of a project: it reaches `over` its middle,
@@ -47,16 +50,18 @@ function spread(n, { left, right, top, bottom }, { over, under, jog }, name, lon
 // `people` is what prepare() in js/gl/people.js brings, or nothing: then they come later, with arrive()
 export default function* projects(renderer, list, people) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 400);
-  scene.background = new THREE.Color(HAZE);
-  scene.fog = new THREE.Fog(HAZE, 50, 100);
+  let sky = outside(), looked = -1e9, was = "", reaches = [50, 100];         // when it last looked out of the window, and how far one can see
+  const air = feel(mood(), sky), next = feel(mood(), sky), haze = new THREE.Color();
+  scene.background = haze;
+  scene.fog = new THREE.Fog("#ffffff", 50, 100);
   scene.environment = studio(renderer, "#ab8b89", [["#fff6f0", 2.4, 9, 6, 6, 9, 6], ["#fffaf8", 0.9, 12, 12, 0, 12, 0]]);
   yield;
-  const key = sun(2.5, [4.5, 7.5, 8], 14), around = yield* town();
-  scene.add(around, key, key.target);
+  const key = sun(2.5, [4.5, 7.5, 8], 14), around = yield* town(sky), glow = new THREE.HemisphereLight("#ffffff", "#3a2c30", 0);
+  scene.add(around, key, key.target, glow);
 
   /* the heading, and the ball that comes out of one of its letters */
   yield* forge(["Projects"], { depth: 0.14 });
-  const title = new THREE.Group(), word = setLines(["Projects"], new THREE.MeshPhysicalMaterial({ color: "#5e0917", roughness: 0.75, clearcoat: 0.12, clearcoatRoughness: 0.5, specularIntensity: 0.3, fog: false }), { depth: 0.14, track: -0.045 });
+  const title = new THREE.Group(), print = new THREE.MeshPhysicalMaterial({ color: WINE, roughness: 0.75, clearcoat: 0.12, clearcoatRoughness: 0.5, specularIntensity: 0.3, fog: false }), word = setLines(["Projects"], print, { depth: 0.14, track: -0.045 });
   const dot = within(word, 0.1), pads = plates(word, { group: title });
   word.forEach((l) => { title.add(l.m); l.m.castShadow = false; });
   scene.add(title);
@@ -74,12 +79,46 @@ export default function* projects(renderer, list, people) {
 
   const page = document.getElementById("projects"), bar = [...document.querySelectorAll("header .brand, header .links")], heading = page.querySelector("h2"), names = [...page.querySelectorAll("button")];
   const up = new THREE.Vector3(0, 1, 0), eye = new THREE.Vector3(), ray = new THREE.Vector3(), spot = new THREE.Vector3();
-  let far = 40, pitch = 0.3, over = -1, now = 0, since = 0, came = Infinity;
+  let far = 40, pitch = 0.3, shown = sky.dark ? 1 : 0, over = -1, now = 0, since = 0, came = Infinity;
 
   // the camera goes round the middle of the page
-  function look(yaw, up) {
+  function turn(yaw, up) {
     cam.position.set(Math.sin(yaw) * Math.cos(up) * far, 1 + Math.sin(up) * far, Math.cos(yaw) * Math.cos(up) * far);
     cam.lookAt(0, 1, 0);
+  }
+
+  // k, 0 to 1: how much of the way it goes from the sky you see to the one there is
+  function shine(k) {
+    drift(air, next, k);
+    haze.copy(air.haze);
+    scene.fog.color.copy(haze);
+    scene.fog.near = reaches[0] * (1 - 0.24 * air.thick);
+    scene.fog.far = reaches[1] * (1 - 0.1 * air.thick);
+    key.color.copy(air.sun);
+    key.intensity = air.power;
+    key.position.copy(air.way);
+    key.shadow.intensity = air.hard;
+    glow.color.copy(air.sky);
+    glow.intensity = air.glow;
+    scene.environmentIntensity = air.panels;
+    lamps.value = air.lamps;
+    around.weather(sky, air, k);
+    shown += ((sky.dark ? 1 : 0) - shown) * k;
+    print.color.copy(WINE).lerp(CREAM, shown);
+    print.emissive.copy(CREAM);
+    print.emissiveIntensity = 0.74 * shown;
+  }
+  // The clock goes on while you are here, and the weather changes. The words and the bar of the browser follow, see js/pages.js.
+  function see(k) {
+    const t = performance.now();
+    if (k === 1 || t - looked > 3000) {
+      looked = t;
+      look();
+      feel(next, (sky = outside()));
+    }
+    shine(k);
+    const is = haze.getHexString() + sky.dark;
+    if (is !== was) { was = is; root.dispatchEvent(new Event("sky")); }
   }
 
   function* bring(data) {
@@ -99,7 +138,8 @@ export default function* projects(renderer, list, people) {
     scene, cam, ball: dot, full: !!people,
     // the people have come: they turn up in their rooms, one after the other
     * arrive(data) { yield* bring(data); since = now; },
-    get edge() { return HAZE; },         // the colour at the top of the screen
+    get edge() { return "#" + haze.getHexString(); },         // the colour at the top of the screen
+    get light() { return sky.dark; },    // whether words on it have to be light
 
     * fit(tall) {
       const W = window.innerWidth, H = window.innerHeight, tan = Math.tan(FOV * Math.PI / 360), o = tall ? LOOK.tall : LOOK.wide, hidden = page.hidden, css = getComputedStyle(heading);
@@ -112,7 +152,7 @@ export default function* projects(renderer, list, people) {
       /* in the middle they have their own size; nearer ones are made smaller, and those farther away larger */
       pitch = o.pitch;
       far = 2 * WIDE / d * H / (2 * tan);
-      look(0, pitch);
+      turn(0, pitch);
       eye.copy(cam.position);
       cam.updateMatrixWorld();
       // what is seen at a pixel, and the pixel at which something is seen
@@ -155,7 +195,7 @@ export default function* projects(renderer, list, people) {
       yield;
       yield* around.fit({
         W, H, tall, top: tall ? top + line : Math.max(70, high * 0.36), size: 2, road: tall ? 0 : high - H * 0.045, path: H - (tall ? 26 : foot * 0.95),
-        on,
+        on, rooms: all.map((a) => ({ p: a.g.position, k: a.size, turn: a.g.rotation.y })),
         px: (p) => { spot.copy(p).applyMatrix4(cam.matrixWorldInverse); return H / 2 / tan / -spot.z; },
         clear: (p, r) => all.every((a) => {
           spot.copy(p).sub(a.g.position).applyAxisAngle(up, -a.g.rotation.y).divideScalar(a.size);
@@ -164,8 +204,8 @@ export default function* projects(renderer, list, people) {
         }),
         free: (x, y, w, h, base) => words.every(([l, t, r, b]) => x + w < l - air || x > r + air || y + h < t - air || y > b + air) && rooms.every(([l, t, r, b, behind]) => base < behind - 4 || x + w < l - air || x > r + air || y > b + air || y + h < t)
       });
-      scene.fog.near = deepest * 1.02;
-      scene.fog.far = Math.min(deepest + far * (tall ? 0.75 : 1), on(W / 2, H * 0.03).distanceTo(eye));       // the top of the screen is all haze
+      reaches = [deepest * 1.02, Math.min(deepest + far * (tall ? 0.75 : 1), on(W / 2, H * 0.03).distanceTo(eye))];       // the top of the screen is all haze
+      see(1);
 
       /* the heading faces you where the page has it */
       const deep = far * 0.8, unit = 2 * deep * tan / H;
@@ -180,6 +220,7 @@ export default function* projects(renderer, list, people) {
       dot.sink();
       all.forEach((a) => { a.up = a.seen = 0; });
       this.hover(null);
+      see(1);
     },
     // where the ink comes from when you leave: out of the room you open, or out of a letter
     pour(project, letter) { if (project >= 0) dot.from(all[project].g, 0.05, 0.95, 0.3, 0.13); else dot.pick(letter); },
@@ -215,8 +256,9 @@ export default function* projects(renderer, list, people) {
         l.m.position.set(l.x, l.y, (1 - born) * -0.4);
         l.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
       });
-      around.tick(T, blow, still);
-      look(p.x * 0.018, pitch + p.y * 0.015);
+      around.tick(T, blow * (0.3 + 1.1 * sky.wind) + 0.25 * sky.wind, still);
+      see(still ? 1 : ease(dt, 0.9));
+      turn(p.x * 0.018, pitch + p.y * 0.015);
     },
 
     over(ray) {

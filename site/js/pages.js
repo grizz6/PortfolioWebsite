@@ -8,6 +8,7 @@ import { carry, copyOf } from "./words.js";
 import { LAST, face, measure } from "./detail.js";
 import { untint } from "./tint.js";
 import { edges } from "./edges.js";
+import { outside } from "./sky.js";
 
 const PAGES = ["home", "about", "projects", "contact"];
 const NAMES = { home: "Grishma Gajurel", projects: "Projects", about: "About", contact: "Contact" };
@@ -35,8 +36,9 @@ function note(p, how = "pushState") {
 }
 
 /* ---------- the words ---------- */
-// light words on a dark ground; Contact changes its ground while you are there, and has its own colours for them
-const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? !!(have("contact") || {}).light : false);
+// light words on a dark ground; Contact changes its ground while you are there, and has its own colours for them, and on Projects
+// it gets dark in the evening
+const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" || p.page === "projects" ? !!(have(p.page) || {}).light : false);
 
 // the colour at the top edge of a page, as it looks in the light of its scene
 const EDGE = { home: "#e9dad1", about: "#f1ebe8" };
@@ -90,7 +92,7 @@ async function built(to) {
 }
 
 const KIND = { home: 0, projects: 1, about: 2, contact: 3 };                          // the pattern of the blades
-const black = (p) => p.page === "project" && parseInt(projects[p.i].ground.slice(1, 3), 16) < 48;       // as black as the ink
+const black = (p) => (p.page === "projects" ? outside().dark : p.page === "project" && parseInt(projects[p.i].ground.slice(1, 3), 16) < 48);       // as black as the ink
 const inkFor = (a, b) => (black(a) ? "pale" : !black(b) ? "black" : light(a) ? "pale" : "red");         // one that stands out from both pages
 // where the ball takes you; true if you get there
 async function ride(to, dir) {
@@ -189,6 +191,12 @@ export async function start() {
   settle(p);
   window.addEventListener("popstate", follow);
   window.addEventListener("resize", () => { if (!moving()) edges(edge(at)); });      // the stage has the new shape by now
+  /* the sky over Projects has changed */
+  root.addEventListener("sky", () => {
+    if (at.page !== "projects" || moving()) return;
+    main.classList.toggle("light", light(at));
+    tone(at);
+  });
   /* the graphics card has lost everything: on the way there you are there at once, and the page is built again */
   root.addEventListener("stage", async () => {
     drop();

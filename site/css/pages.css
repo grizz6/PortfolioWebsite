@@ -31,6 +31,7 @@ main.light .btn { background: var(--on); color: var(--ink); }
 .js #w-list button { position: absolute; padding: 4px 8px; font-weight: 800; font-size: clamp(15px, 1.35vw, 22px); letter-spacing: -0.03em; line-height: 1.2; white-space: nowrap; transform: translateX(-50%); }
 .js #w-list span { position: absolute; left: 50%; top: 100%; width: max-content; max-width: max(var(--wide), 9em); font-size: 0.8em; line-height: 1.15; letter-spacing: -0.02em; text-align: center; text-wrap: balance; white-space: normal; color: var(--accent); text-shadow: 0 0 5px #e6dfae, 0 0 10px #e6dfae; opacity: 0; transform: translateX(-50%); transition: opacity 0.2s; pointer-events: none; }
 .js #w-list .on span { opacity: 1; }
+.js main.light #w-list span { color: var(--gold); text-shadow: 0 0 5px #1d182d, 0 0 10px #1d182d; }
 #w-list button:focus-visible { outline-offset: -1px; }
 
 /* about: the heading holds the place of the one in the scene */

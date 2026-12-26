@@ -3,6 +3,7 @@
 // far every bone has turned from the one it hangs on. people.webp has their clothes and faces on one sheet, so that they all
 // share one material.
 import * as THREE from "../vendor/three.module.min.js";
+import { indoors } from "./lamps.js";
 import { clamp, mod, smooth } from "../util.js";
 
 const HANDS = [10, 14], HEAD = 6;        // which bones those are
@@ -35,6 +36,7 @@ export function crowd({ file, picture }) {
   map.anisotropy = 8;
   map.needsUpdate = true;
   const material = new THREE.MeshStandardMaterial({ map, roughness: 0.82, envMapIntensity: 1.6, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.22, alphaTest: 0.42, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+  indoors(material);
 
   function body(p) {
     const n = p.n, at = (kind, name, count) => new kind(file, start + p[name], count);

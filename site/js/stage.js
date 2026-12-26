@@ -10,6 +10,7 @@ import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
 import { pacer } from "./pace.js";
+import { look } from "./sky.js";
 import { dig, foot } from "./edges.js";
 import home from "./scenes/home.js";
 import neighbourhood from "./scenes/projects.js";
@@ -45,7 +46,8 @@ const BUILD = {
   home: () => home(renderer),
   // the page does not wait for its people for long: they can come later
   projects: async () => {
-    const p = await Promise.race([load("projects").catch(() => null), pause(wanted ? 1500 : 900)]);
+    const sky = look();
+    const p = await Promise.race([load("projects").then((q) => sky.then(() => q)).catch(() => null), pause(wanted ? 1500 : 900)]);
     return neighbourhood(renderer, projects, p);
   },
   project: () => project(renderer, projects),

@@ -2,6 +2,7 @@
 // pages. Where everything is depends on the time alone, so the clock may jump. In metres, in the space of the act in
 // js/gl/acts.js, whose furniture this belongs to.
 import * as THREE from "../vendor/three.module.min.js";
+import { indoors } from "./lamps.js";
 import { RUG } from "./rooms.js";
 import { clamp, hash, lerp, smooth } from "../util.js";
 
@@ -32,6 +33,7 @@ function papers(n, sheet) {
   g.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
   g.setIndex(order);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, envMapIntensity: 1.4, emissive: BLUSH, emissiveIntensity: 0.05 }));       // paper lets some light through
+  indoors(m.material);
   m.castShadow = m.receiveShadow = true;
   m.frustumCulled = false;
   // Puts sheet i at x, y, z. `bend` rolls it up along the way `along`, `wave` lets the ends go opposite ways, and `open`

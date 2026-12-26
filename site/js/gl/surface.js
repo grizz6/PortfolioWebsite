@@ -18,18 +18,18 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(mix(dice(i),dice(i+vec3(1,0,0)),f.x),mix(dice(i+vec3(0,1,0)),dice(i+vec3(1,1,0)),f.x),f.y),mix(mix(dice(i+vec3(0,0,1)),dice(i+vec3(1,0,1)),f.x),mix(dice(i+vec3(0,1,1)),dice(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec3(7.1,3.7,1.3);a*=.5;}return s/.9375;}
 `;
-const kind = (v) => (typeof v === "number" ? "float" : "vec3");
+const kind = (v) => (typeof v === "number" ? "float" : v.isTexture ? "sampler2D" : "vec3");
 
 // A material that `paint` draws: it finds the place on the thing in p and may change the colour c, the roughness r, the
 // height h, which only the light sees, and e, the light it gives off. `shape` moves the points themselves.
-export function painted(color, { paint, shape = "", uniforms = {}, ...rest }) {
+export function painted(color, { paint, shape = "", more = "", uniforms = {}, ...rest }) {
   const m = new THREE.MeshStandardMaterial({ color, ...rest }), ask = Object.entries(uniforms).map(([k, u]) => `uniform ${kind(u.value)} ${k};`).join("");
   m.uniforms = uniforms;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vPlace;${ask}${NOISE}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\nvPlace=position;${shape}`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vPlace;${ask}${NOISE}
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vPlace;${ask}${more}${NOISE}
 vec3 tilt(vec3 q,vec3 n,float h){vec3 sx=dFdx(q),sy=dFdy(q),a=cross(sy,n),b=cross(n,sx);float d=dot(sx,a);return normalize(abs(d)*n-sign(d)*(dFdx(h)*a+dFdy(h)*b));}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\nvec3 p=vPlace,c=diffuseColor.rgb,e=vec3(0.);float r=roughness,h=0.;{${paint}}diffuseColor.rgb=c;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(r,.04,1.);")
