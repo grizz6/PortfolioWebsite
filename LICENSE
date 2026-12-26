@@ -40,3 +40,6 @@ The Inter Tight font files in site/fonts/ are under the SIL Open Font License
 
 three.js in site/js/vendor/ is under the MIT License; see
 site/js/vendor/LICENSE-three.txt.
+
+The people in site/people/ are made from the Microsoft Rocketbox avatar library
+and are under the MIT License; see site/people/LICENSE-rocketbox.txt.
