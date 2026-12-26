@@ -15,13 +15,14 @@ const LEAN = 0.3, SIDE = [0.14, -0.14];  // towards you, and to either side in t
 const UP = 1.85;                         // the edge of the paper is this far above the snow
 // How it is seen on a screen that is wide and on one that is tall. In widths of an umbrella: it reaches `over` its middle,
 // and its name stands `under` that. Every second one stands `jog` of a row lower.
-const LOOK = { wide: { pitch: 0.3, over: 0.33, under: 0.6, jog: 0.2 }, tall: { pitch: 0.62, over: 0.55, under: 0.5, jog: 0.5 } }, FILL = 0.86;
+const LOOK = { wide: { pitch: 0.3, over: 0.33, under: 0.48, jog: 0.2 }, tall: { pitch: 0.62, over: 0.55, under: 0.47, jog: 0.5 } }, FILL = 0.86;
 
 // the outline of one: the edge of its paper, and its tip
 const RIM = Array.from({ length: 32 }, (_, i) => new THREE.Vector3(Math.sin(i / 16 * Math.PI) * WIDE, UP, Math.cos(i / 16 * Math.PI) * WIDE)).concat(new THREE.Vector3(0, UP + 1.3, 0));
 
 // Even places for n umbrellas in a box, in pixels: as large as they can be, in rows or in a zigzag, with room for the
-// names, which are `name` high and `long` wide at most. The last row is in the middle.
+// names, which are `name` high and `long` wide at most, and some air below each, so that it is nearest to its own. The last
+// row is in the middle.
 function spread(n, { left, right, top, bottom }, { over, under, jog }, name, long) {
   let best = { score: -1e9 };
   for (let cols = 1; cols <= n; cols++) {
@@ -30,7 +31,7 @@ function spread(n, { left, right, top, bottom }, { over, under, jog }, name, lon
       const r = Math.floor(i / cols), c = i - r * cols, last = odd && r === rows - 1;
       return [last ? c - (rest - 1) / 2 : c - (cols - 1) / 2, r + (last ? jog : (c % 2) * jog)];
     });
-    const deep = Math.max(...at.map((p) => p[1])), high = bottom - top, d = Math.max(20, Math.min(wide * FILL, (high / (deep + 1) - name) / (over + under), cols > 1 ? 2 * wide - long : 1e4));
+    const deep = Math.max(...at.map((p) => p[1])), high = bottom - top, d = Math.max(20, Math.min(wide * FILL, (high / (deep + 1) - name) / (over + under + 0.12), cols > 1 ? 2 * wide - long : 1e4));
     const score = d * (cols === 2 && jog > 0.4 ? 1.25 : 1) - Math.max(0, cols > 2 ? long - wide * 2 + d : 0);       // a zigzag of two, unless others can be a lot larger
     if (score > best.score) best = { score, d, at, deep, high, wide: Math.min(wide, Math.max(d * 1.7, long + 8)) };
   }
@@ -64,7 +65,7 @@ export default function projects(renderer, list) {
 
   const make = umbrellas(), mound = heap(0.95, 0.15), unseen = new THREE.MeshBasicMaterial({ visible: false }), reach = new THREE.CylinderGeometry(0.5, WIDE, 1.1, 20).translate(0, 0.45, 0);
   const all = list.map((p, i) => {
-    const g = new THREE.Group(), u = make(p.umbrella, i * 3.7 + 1), box = new THREE.Mesh(reach, unseen);
+    const g = new THREE.Group(), u = make(p.umbrella, i * 3.7 + 5), box = new THREE.Mesh(reach, unseen);
     u.position.y = UP;
     box.userData.i = i;
     u.add(box);
@@ -92,7 +93,7 @@ export default function projects(renderer, list) {
       const W = window.innerWidth, H = window.innerHeight, tan = Math.tan(FOV * Math.PI / 360), o = tall ? LOOK.tall : LOOK.wide, hidden = page.hidden, css = getComputedStyle(heading);
       page.hidden = false;               // to measure its words
       const px = parseFloat(css.fontSize), line = parseFloat(css.lineHeight), left = heading.offsetLeft, top = heading.offsetTop, name = names[0].offsetHeight, long = Math.max(...names.map((b) => b.offsetWidth)), foot = parseFloat(getComputedStyle(page).getPropertyValue("--foot-room"));
-      const { d, at } = spread(list.length, { left: left / 2, right: W - left / 2, top: top + line + 6, bottom: H - foot }, o, name, long);
+      const { d, at } = spread(list.length, { left: left / 2, right: W - left / 2, top: top + line + (tall ? 6 : 20), bottom: H - foot }, o, name, long);
       names.forEach((b, i) => { b.style.left = at[i][0].toFixed(1) + "px"; b.style.top = (at[i][1] + d * o.under).toFixed(1) + "px"; b.style.setProperty("--wide", d.toFixed(1) + "px"); });
       page.hidden = hidden;
 
@@ -159,6 +160,7 @@ export default function projects(renderer, list) {
       run = still ? 6 : run + dt * (1 - slow * 0.8);
       all.forEach((a, i) => {
         const born = still ? 1 : pop((t - 0.08 - i * 0.08) / 0.95), wide = Math.max(0.001, born);
+        a.g.visible = born > 0;
         a.up += ((i === over ? 1 : 0) - a.up) * ease(dt, 8, still);
         a.g.position.copy(a.at).setY(a.at.y + a.up * 0.22 * a.size);
         a.g.scale.setScalar(a.size * (1 + a.up * 0.03));
@@ -176,7 +178,7 @@ export default function projects(renderer, list) {
       const wide = still ? 0 : gulp(t - came);
       o.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
       snow.tick(still ? 6 : t);
-      look(p.x * 0.035, pitch + p.y * 0.03);
+      look(p.x * 0.018, pitch + p.y * 0.015);
     },
 
     over(ray) {
