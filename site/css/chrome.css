@@ -21,7 +21,6 @@ nav button:hover, nav [aria-current="page"] { text-decoration: underline; text-d
 /* on About it lies on the dark red of the skyline */
 .js[data-page="about"] .cue { color: #fff; text-shadow: 0 0 3px #4a0a16, 0 0 3px #4a0a16, 0 0 6px #4a0a16, 0 0 12px #4a0a16, 0 0 18px #4a0a16; }
 .js[data-page="about"] .cue svg { filter: drop-shadow(0 0 2px #4a0a16) drop-shadow(0 0 4px #4a0a16); }
-.js[data-page="projects"] .cue { border-radius: 99px; }
 .cue svg { width: 11px; height: 15px; animation: nudge 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 @keyframes nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateY(5px); } }
 .js[data-page="project"] .cue, .js:not(.ready) .cue, html:not(.js) .cue { opacity: 0; visibility: hidden; }

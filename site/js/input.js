@@ -8,28 +8,30 @@ import { hurry } from "./flight.js";
 import { go, here, leave, moving, openProject, step, turn } from "./pages.js";
 
 const tip = document.getElementById("tip");
-const onControl = (e) => e.target.closest && e.target.closest("a, button");
+const onControl = (e) => e.target.closest && e.target.closest("a, button"), onName = (e) => e.target.closest && e.target.closest("#w-list button");
 
 /* ---------- things in the scenes ---------- */
 // what a click on it does
 const poke = (hit) => current().press(hit);
 const DO = {
   gate: () => step(1),
-  block: (hit) => openProject(hit.i),
+  project: (hit) => openProject(hit.i),
   next: () => chooseNext(),
   part: (hit) => pickPart(hit.value),
   letter: poke, dome: poke, stamp: poke, ink: poke
 };
 
-let mouse = null, last = "", held = null;
+let mouse = null, last = "", under = "", held = null, tapped = -1e9;
 function look() {
   requestAnimationFrame(look);
   if (held && held.way === "spin" && moving()) letGo();       // the next page is not what you took hold of
   if (!mouse) return;
-  const hit = mouse.free && !held && !moving() ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
+  const hit = held || moving() ? null : mouse.name && here() === "projects" ? { kind: "project", i: +mouse.name.dataset.i } : mouse.free || mouse.name ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
   root.classList.toggle("can-click", !!hit && !hit.quiet);
   root.classList.toggle("can-drag", !hit && here() === "project" && mouse.free);
   if (current() && current().hover && !focused) current().hover(hit);
+  const on = hit ? hit.kind + hit.i : "";
+  if (on !== under) { under = on; redraw(); }
   if (hit && hit.kind === "part") pickPart(hit.value);
   if (said !== last) { last = said; if (said) tip.textContent = said; tip.classList.toggle("on", !!said); }
   if (said) {
@@ -37,12 +39,12 @@ function look() {
     tip.style.transform = `translate(${mouse.x + (flip ? -16 : 18)}px,${mouse.y + 20}px)${flip ? " translateX(-100%)" : ""}`;
   }
 }
-/* a project's button has the focus: its block rises, the way it does under the pointer */
+/* a project's button has the focus: its umbrella rises, the way it does under the pointer */
 let focused = false;
 function focus(e) {
-  const b = e.type === "focusin" && e.target.closest && e.target.closest("#w-list button");
-  focused = !!b;
-  if (here() === "projects" && current().hover) { current().hover(b ? { kind: "block", i: +b.dataset.i } : null); redraw(); }
+  const b = e.type === "focusin" && onName(e);
+  focused = !!b && b.matches(":focus-visible");
+  if (here() === "projects" && current().hover) { current().hover(focused ? { kind: "project", i: +b.dataset.i } : null); redraw(); }
 }
 
 /* ---------- pointer: click, turn an object, or swipe to the next page ---------- */
@@ -62,7 +64,7 @@ function move(e) {
   pointer.tx = e.clientX / window.innerWidth * 2 - 1;
   pointer.ty = 1 - e.clientY / window.innerHeight * 2;
   pointer.over = e.pointerType === "mouse" ? 1 : 0;
-  if (e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY, free: !onControl(e) };
+  if (e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY, free: !onControl(e), name: onName(e) };
   if (!held || e.pointerId !== held.id) return;
   const h = held, dx = e.clientX - h.x, dy = e.clientY - h.y, W = window.innerWidth;
   if (!h.way && Math.hypot(dx, dy) > (h.touch ? 10 : 9)) {
@@ -97,7 +99,7 @@ function up(e) {
   if (e.type === "pointercancel" || h.control) return;
   if (moving()) { hurry(); return; }
   const hit = probe(e.clientX, e.clientY);
-  if (hit) DO[hit.kind](hit); else if (current().miss) current().miss();
+  if (hit) { tapped = e.timeStamp; DO[hit.kind](hit); } else if (current().miss) current().miss();
   redraw();
 }
 
@@ -146,6 +148,7 @@ function press(e) {
 
 /* ---------- buttons ---------- */
 function click(e) {
+  if (e.detail && e.timeStamp - tapped < 250) { e.preventDefault(); return; }      // the same tap, which has just brought up another page under the finger
   if (e.target.closest("#copy")) { e.preventDefault(); copyEmail(); return; }
   const b = e.target.closest("button");
   if (!b) return;
@@ -166,7 +169,7 @@ export function bindInput() {
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", up);
-  document.documentElement.addEventListener("pointerleave", () => { pointer.over = 0; if (mouse) mouse.free = false; });
+  document.documentElement.addEventListener("pointerleave", () => { pointer.over = 0; if (mouse) mouse.free = mouse.name = false; });
   window.addEventListener("wheel", roll, { passive: false });
   window.addEventListener("keydown", press);
   if (touchUI) document.querySelectorAll(".cue-word").forEach((w) => { w.textContent = "Swipe"; });

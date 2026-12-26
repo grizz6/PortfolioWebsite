@@ -117,7 +117,7 @@ export function brush() {
             }
           }
           c=c*(1.-a.a)+a.rgb;
-          if(open*R>-uPx) c=mix(c,next(q)*mix(.7,1.,smoothstep(0.,.07,open*R)),on(open*R));
+          if(r<1.&&open*R>-uPx) c=mix(c,next(q)*mix(.7,1.,smoothstep(0.,.07,open*R)),on(open*R));
         }
         if(r>.8&&r<1.2&&uGone.x>0.){                                                                          // the ring, from its wet start to its dry end
           float t=fract((uThin.y-atan(v.y,v.x))/TAU), k=uGone.x*1.04, w=(.1+.05*noise(vec2(t*5.,1.)))*(1.-.45*t)+.012*noise(vec2(t*60.,3.)); w*=sqrt(clamp(t/.022,0.,1.));

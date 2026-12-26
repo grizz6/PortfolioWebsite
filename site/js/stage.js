@@ -11,7 +11,7 @@ import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
 import { dig, foot } from "./edges.js";
 import home from "./scenes/home.js";
-import row from "./scenes/projects.js";
+import snow from "./scenes/projects.js";
 import project from "./scenes/project.js";
 import about, { prepare } from "./scenes/about.js";
 import contact from "./scenes/contact.js";
@@ -31,7 +31,7 @@ let kept = false, pilot = null;
 const load = () => (photos = photos || prepare().catch((err) => { photos = null; throw err; }));   // a load that fails is tried again the next time
 const BUILD = {
   home: () => home(renderer),
-  projects: () => row(renderer, projects),
+  projects: () => snow(renderer, projects),
   project: () => project(renderer, projects),
   about: async (still) => {
     const p = await load();
