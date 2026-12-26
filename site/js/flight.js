@@ -5,7 +5,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { SETTLED, pointer } from "./state.js";
 import { SHUT, brush, stroke } from "./gl/brush.js";
 import { paint, photo, portrait, sit } from "./gl/screen.js";
-import { have, play, steer, time } from "./stage.js";
+import { have, play, steer, time, touch } from "./stage.js";
 
 const DUR = 1.25;                      // seconds one way takes
 const HURRY = 2.2;                     // how much faster it goes when you are in a hurry
@@ -39,7 +39,7 @@ const PIECES = [
     const s = have(leg.from);
     from = empty(r, s, from);
     sit(r, s, old);
-    leg.a = spot(s, leg.w, leg.h);
+    leg.seen = { w: leg.w, h: leg.h, a: spot(s, leg.w, leg.h) };
     leg.on.leave();
     return true;
   },
@@ -51,6 +51,7 @@ const PIECES = [
   },
   (r) => {
     const s = have(leg.to);
+    touch(s);
     s.update(SETTLED, 0, pointer, false);
     to = empty(r, s, to);
     leg.b = spot(s, leg.w, leg.h);
@@ -60,6 +61,7 @@ const PIECES = [
 ];
 
 function frame(dt, renderer) {
+  if (!leg.piece && !have(leg.from)) return;                                             // the graphics card has lost it, and it is on its way
   renderer.getDrawingBufferSize(px);
   const m = Math.min(px.x, px.y), w = px.x / m / 2, h = px.y / m / 2;
   if (leg.piece > 2 && (w !== leg.w || h !== leg.h)) leg.piece = 2;                      // the window has changed: draw the next page again
@@ -72,6 +74,10 @@ function frame(dt, renderer) {
   else leg.u = Math.min(was + step / DUR, leg.piece < PIECES.length ? Math.max(SHUT, was) : 1);
   if (leg.u === was) leg.turn += step * 1.6;                                             // the eye is waiting: its blades go on turning
   if (leg.u === (leg.back ? 0 : 1)) { land(); return; }
+  /* the picture of the page you leave fills the window, whatever its shape is now, and the ball sets off from the same place in it */
+  const { seen } = leg, big = Math.max(w / seen.w, h / seen.h);
+  leg.a = { x: seen.a.x * big, y: seen.a.y * big, r: seen.a.r * big };
+  leg.sheet = [seen.w * big, seen.h * big];
   const s = stroke(leg.u, leg.a, leg.b, w, h);
   way.look(from, to || from, old.texture, fresh.texture);
   way.set(s, leg, w, h, 1 / m);
@@ -91,8 +97,8 @@ function land() {
 // `built` says when the scene `to` is ready; if it never will be, you come back to where you were. `on` has
 // leave(), called when there is a picture of the page you leave, dress(), when the next one can have its words, and
 // go(u, s, w, h) in every frame. Resolves when the ball has landed: true on the next page, false on the old one.
-export function fly({ from: a, to: b, i, dir, kind, night, built, on }) {
-  const self = leg = { from: a, to: b, i, dir, kind, night, on, u: 0, pace: 1, goal: 1, turn: 0, piece: 0, back: false, built: false, left: time(), a: null, b: { x: 0, y: 0, r: 0.02 } };
+export function fly({ from: a, to: b, i, dir, kind, ink, built, on }) {
+  const self = leg = { from: a, to: b, i, dir, kind, ink, on, u: 0, pace: 1, goal: 1, turn: 0, piece: 0, back: false, built: false, left: time(), seen: null, a: null, sheet: null, b: { x: 0, y: 0, r: 0.02 } };
   built.then(() => { self.built = true; }, () => { self.back = true; });
   ready();
   return new Promise((end) => { self.end = end; steer(frame); });
@@ -119,6 +125,6 @@ export function rehearse(renderer, s, small) {
   sit(renderer, s, old);
   sit(renderer, s, fresh);
   way.look(old.texture, fresh.texture, old.texture, fresh.texture);
-  way.set(stroke(0.5, at, at, 0.5, 0.5), { kind: 0, night: false, dir: 1, turn: 0 }, 0.5, 0.5, 1 / 32);
+  way.set(stroke(0.5, at, at, 0.5, 0.5), { kind: 0, ink: "black", dir: 1, turn: 0, sheet: [0.5, 0.5] }, 0.5, 0.5, 1 / 32);
   paint(renderer, way, small);
 }

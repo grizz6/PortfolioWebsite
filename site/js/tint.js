@@ -60,4 +60,4 @@ export function tint(whirl, from, to) {
 }
 // the colours of the words from now on: the address wears that of the heading. `light` ones stand on a dark ground.
 export const wear = ([big, , type]) => { root.style.setProperty("--big", big); root.style.setProperty("--type", type); };
-export const lighten = (light) => { root.classList.toggle("light", light); };
+export const lighten = (light) => { [root, main].forEach((e) => e.classList.toggle("light", light)); };

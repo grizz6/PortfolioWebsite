@@ -1,6 +1,6 @@
 // The stage: one canvas behind the words, the scene that plays on it, and what lies under the pointer.
 // A scene is { scene, cam, ball, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }
-// and may have draw(target), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
+// and may have draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
 // needed, or in a quiet moment before.
 import * as THREE from "./vendor/three.module.min.js";
 import { SETTLED, calm, pointer, root } from "./state.js";
@@ -75,6 +75,11 @@ function size() {
   Object.values(made).forEach(fit);
 }
 
+// where the pointer touches the wall of a scene
+export function touch({ cam }) {
+  ray.setFromCamera(at2.set(pointer.x, pointer.y), cam);
+  if (ray.ray.intersectPlane(wall, point)) { pointer.wx = point.x; pointer.wy = point.y; }
+}
 // what is under a point of the window: { kind, ... } or null
 export function probe(x, y) {
   if (!now || pilot) return null;
@@ -160,8 +165,7 @@ function frame(ms) {
   if (still) p.x = p.y = p.on = 0;
   else { p.x += (p.tx - p.x) * e; p.y += (p.ty - p.y) * e; p.on += (p.over - p.on) * e; }
 
-  ray.setFromCamera(at2.set(p.x, p.y), now.cam);
-  if (ray.ray.intersectPlane(wall, point)) { p.wx = point.x; p.wy = point.y; }
+  touch(now);
   clock += dt;
   now.update(still ? 6 : clock, dt, p, still);
   paint(renderer, now);

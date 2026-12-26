@@ -35,19 +35,21 @@ function note(p, how = "pushState") {
 
 /* ---------- the words ---------- */
 // light words on a dark ground; Contact changes its ground while you are there, and has its own colours for them
-const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? have("contact").light : p.page === "projects");
+const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? !!(have("contact") || {}).light : p.page === "projects");
 
 // put up the words of a place
 function dress(p) {
   const open = p.page === "project", page = open ? "projects" : p.page;
   if (open) face(p.i);
-  if (p.page !== "contact") untint();
+  main.classList.toggle("light", light(p));             // the words have their colours at once, long before the menu
+  main.classList.toggle("typed", p.page === "contact");
   document.querySelectorAll("nav [data-to]").forEach((b) => b.setAttribute("aria-current", b.dataset.to === page && page !== "home" ? "page" : "false"));
   sections.forEach((s) => { s.hidden = s.id !== p.page; });
   if (open) measure();
 }
-// and give the words, the menu and the cue its colours
+// and give the menu and the cue its colours; until then they keep those of a whirl on Contact
 function tone(p) {
+  if (p.page !== "contact") untint();
   root.dataset.page = p.page;
   root.classList.toggle("light", light(p));
   root.classList.toggle("typed", p.page === "contact");
@@ -81,14 +83,15 @@ async function built(to) {
 }
 
 const KIND = { home: 0, projects: 1, about: 2, contact: 3 };                          // the pattern of the blades
-const night = (p) => p.page === "project" && parseInt(projects[p.i].ground.slice(1, 3), 16) < 48;       // as black as the ink
+const black = (p) => p.page === "project" && parseInt(projects[p.i].ground.slice(1, 3), 16) < 48;       // as black as the ink
+const inkFor = (a, b) => (black(a) ? "pale" : !black(b) ? "black" : light(a) ? "pale" : "red");         // one that stands out from both pages
 // where the ball takes you; true if you get there
 async function ride(to, dir) {
   let copy = null, toned = false;
   main.inert = true;
   root.classList.add("flying");
   const there = await fly({
-    from: at.scene, to: to.scene, i: to.i, dir, kind: to.page === "project" ? to.i % 4 : KIND[to.page], night: night(at) || night(to), built: built(to),
+    from: at.scene, to: to.scene, i: to.i, dir, kind: to.page === "project" ? to.i % 4 : KIND[to.page], ink: inkFor(at, to), built: built(to),
     on: {
       leave() { const c = copyOf(main); main.style.opacity = 0; main.after(copy = c); },
       dress() { dress(to); },
@@ -100,6 +103,7 @@ async function ride(to, dir) {
   });
   if (copy) copy.remove();
   main.style.opacity = main.style.transform = "";
+  if (!there) getComputedStyle(main).opacity;            // the words are there again at once, they do not fade in
   main.inert = false;
   root.classList.remove("flying");
   return there;

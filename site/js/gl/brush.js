@@ -9,6 +9,7 @@ import { SHOWN } from "./screen.js";
 const EYE = 0.29, WET = 0.9;             // how large the ball gets in the middle, and how far in the ring reaches, in shares of the ring
 const NEARER = 0.2, SETTLING = 0.07;     // how much nearer the page you leave comes, and how much the next one is still to go back
 const PUPIL = 0.052;                     // the ball that falls out of the eye, before it is on its way
+const INKS = { black: [0.102, 0.035, 0.047], pale: [0.949, 0.788, 0.729], red: [0.69, 0.1, 0.18] };
 export const SHUT = 0.42;                // until here the eye is shut, and can wait for the next page
 
 const part = (a, b, u) => clamp((u - a) / (b - a));
@@ -38,7 +39,7 @@ export function stroke(u, a, b, w, h) {
 
 export function brush() {
   const u = {
-    uFrom: { value: null }, uTo: { value: null }, uOld: { value: null }, uNew: { value: null }, uHalf: { value: new THREE.Vector2() }, uPx: { value: 1 }, uKind: { value: 0 }, uInk: { value: new THREE.Vector3() },
+    uFrom: { value: null }, uTo: { value: null }, uOld: { value: null }, uNew: { value: null }, uHalf: { value: new THREE.Vector2() }, uSheet: { value: new THREE.Vector2() }, uPx: { value: 1 }, uKind: { value: 0 }, uInk: { value: new THREE.Vector3() },
     uPage: { value: new THREE.Vector4() }, uEye: { value: new THREE.Vector4() }, uGone: { value: new THREE.Vector4() }, uTail: { value: new THREE.Vector4() }, uThin: { value: new THREE.Vector2() }, uBall: { value: new THREE.Vector3() }
   };
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -47,7 +48,7 @@ export function brush() {
     vertexShader: "in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }",
     fragmentShader: `precision highp float;
       uniform sampler2D uFrom,uTo,uOld,uNew;                           // both pages, and their balls
-      uniform vec2 uHalf; uniform float uPx,uKind; uniform vec3 uInk;
+      uniform vec2 uHalf,uSheet; uniform float uPx,uKind; uniform vec3 uInk;
       uniform vec4 uPage;                                              // still x and y, near and settling of stroke()
       uniform vec4 uEye,uGone,uTail;                                   // x, y, r and iris; painted, laid, turn and open; where the ball set off, bow and tail
       uniform vec2 uThin;                                              // how wide the stroke is at first, and where the ring begins
@@ -77,7 +78,7 @@ export function brush() {
         vec2 q=gl_FragCoord.xy*uPx-uHalf, v=(q-uEye.xy)/uEye.z; float R=uEye.z, r=length(v), open=-1.; vec3 c;
         if(r<.8&&uGone.w>=1.69) c=next(q);                                                                    // nothing but the next page
         else{
-          c=texture(uFrom,(uPage.xy+(q-uPage.xy)/uPage.z)/(2.*uHalf)+.5).rgb;
+          c=texture(uFrom,(uPage.xy+(q-uPage.xy)/uPage.z)/(2.*uSheet)+.5).rgb;
 
           if(uTail.w>0.){                                                                                     // the stroke the ball leaves behind
             float L=length(uTail.xy); vec2 e=-uTail.xy/L, n=e.x>0.?vec2(-e.y,e.x):vec2(e.y,-e.x), m=q-uTail.xy; float s=dot(m,e)/L;
@@ -124,12 +125,14 @@ export function brush() {
     // `from` and `to` are pictures of the pages and `old` and `fresh` of their balls, all textures
     look(from, to, old, fresh) { u.uFrom.value = from; u.uTo.value = to; u.uOld.value = old; u.uNew.value = fresh; },
     // `s` is what stroke() says, `kind` picks the pattern, `turn` is how far the blades have turned on top of
-    // that, and at night the brush paints in blush, for a page that is as black as the ink
-    set(s, { kind, night, dir, turn }, w, h, px) {
+    // that, and `ink` is one of INKS: black, or another where a page is as black as that;
+    // `sheet` is half the size of the picture of the page you leave.
+    set(s, { kind, ink, dir, turn, sheet }, w, h, px) {
       u.uHalf.value.set(w, h);
+      u.uSheet.value.set(...sheet);
       u.uPx.value = px;
       u.uKind.value = kind;
-      u.uInk.value.set(...(night ? [0.949, 0.788, 0.729] : [0.102, 0.035, 0.047]));
+      u.uInk.value.set(...INKS[ink]);
       u.uPage.value.set(s.still.x, s.still.y, s.near, s.settling);
       u.uEye.value.set(s.x, s.y, s.r, s.iris);
       u.uGone.value.set(s.painted, s.laid, -dir * (s.turn + turn), s.open);
