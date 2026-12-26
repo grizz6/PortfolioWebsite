@@ -43,7 +43,7 @@ export default function home(renderer) {
 
   let now = 0, landed = NEVER, beat = -1, pressed = NEVER, far = 0, aim = [0, 0, 0];
   return {
-    scene, cam,
+    scene, cam, ball: dot,
 
     // the clock starts again on every visit, so nothing may be left over from the last one
     enter() { landed = pressed = NEVER; beat = -1; letters.forEach((l) => { l.lift = 0; l.spun = NEVER; }); },

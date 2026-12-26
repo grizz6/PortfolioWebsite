@@ -1,9 +1,10 @@
 // About: four stamps cut into an engraved skyline. Each one's colour picture lies exactly over the
 // engraving behind it, so the buildings run on through its frame. Click one and it comes to the front.
-// The o of the heading leads on, and the other letters turn over.
+// The ball in the o of the heading leads on, and the other letters turn over.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, reach, lacquer } from "../gl/light.js";
-import { setLines, plates } from "../gl/letters.js";
+import { hole, plates, setLines } from "../gl/letters.js";
+import { inmate } from "../gl/marble.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
 import { root } from "../state.js";
 
@@ -124,10 +125,11 @@ export default function about(renderer, pics, stamps) {
   const key = sun(2.7, [-5, 7, 10], 6.4);
   scene.add(sky, set, shade, key, key.target);
 
-  /* the heading */
+  /* the heading, and the ball in its o */
   const ink = lacquer({ color: "#7d1022", roughness: 0.25 }), title = new THREE.Group(), word = setLines(["About"], ink, { depth: 0.12, fine: false, track: 0.004 });
   word.forEach((l) => { l.spun = NEVER; title.add(l.m); });
-  const o = word.find((l) => l.ch === "o"), pads = plates(word, { group: title });
+  const o = word.find((l) => l.ch === "o"), dot = inmate(hole("o"), 0.1), pads = plates(word, { group: title });
+  o.m.add(dot);
   scene.add(title);
 
   const white = new THREE.MeshPhysicalMaterial({ color: "#fdf8f4", roughness: 0.6 }), colour = texture(pics.colour), dim = new THREE.ShadowMaterial({ color: "#1a0408", opacity: 0.4 });
@@ -158,7 +160,7 @@ export default function about(renderer, pics, stamps) {
   // bring a stamp to the front; the words make room for it
   const bring = (i) => { front = i; root.classList.toggle("front", i >= 0); };
   return {
-    scene, cam,
+    scene, cam, ball: dot,
 
     fit(t) {
       tall = t;
@@ -226,6 +228,7 @@ export default function about(renderer, pics, stamps) {
         l.m.position.set(l.x, l.y, 0.02 - (1 - born) * 0.4 + Math.sin(Math.PI * turn) * 0.4);
         l.m.rotation.x = -smooth(turn) * Math.PI * 2;
       });
+      dot.live(t, still);
 
       /* The camera slides sideways but the wall stays exactly where it is, level and in line with the words;
          only what stands off it moves. */

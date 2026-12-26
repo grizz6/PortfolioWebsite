@@ -4,7 +4,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, lacquer, paper } from "../gl/light.js";
 import { setLines } from "../gl/letters.js";
-import { marble, bounce } from "../gl/marble.js";
+import { beats, bounce, marble } from "../gl/marble.js";
 import { TINT, art, loom, onFace } from "../gl/cat.js";
 import { threads } from "../gl/threads.js";
 import { SPIN, Whirl } from "../gl/whirl.js";
@@ -129,7 +129,7 @@ export default function contact(renderer) {
     }
   };
 
-  // the view may have moved, on the way out through the dot: this takes a point of the screen back to where it was
+  // the view may have moved: this takes a point of the screen back to where it was
   const A = new THREE.Matrix3(), B = new THREE.Matrix3(), P = new THREE.Matrix4();
   const onWall = (c, m) => {
     const e = P.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).elements;
@@ -163,7 +163,7 @@ export default function contact(renderer) {
   };
 
   const s = {
-    scene, cam,
+    scene, cam, ball: dot,
     get light() { return world().light; },
     get ground() { return world().wall; },
     get heavy() { return whirl.now.go; },
@@ -289,7 +289,7 @@ export default function contact(renderer) {
         o.m.scale.setScalar(Math.max(0.001, pop(a)));
         o.m.position.z = (1 - smooth(a)) * 0.8;
       });
-      const j = still ? { up: 0, flat: 0 } : bounce(Math.max(0, t - 1.1), 1.35);
+      const j = still ? { up: 0, flat: 0 } : bounce(beats(t, 1.35), 1.35);
       dot.position.set(i.m.position.x, i.m.position.y + 0.39 + j.up * (tall ? 0.2 : 0.62), 0.085);
       dot.scale.set(1 + j.flat * 0.6, 1 - j.flat, 1).multiplyScalar(Math.max(0.001, still ? 1 : pop(seg(t, 0.8, 1.2))));
     },
