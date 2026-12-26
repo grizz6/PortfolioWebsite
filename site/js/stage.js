@@ -16,6 +16,7 @@ import project from "./scenes/project.js";
 import about, { prepare } from "./scenes/about.js";
 import { prepare as people } from "./gl/people.js";
 import contact from "./scenes/contact.js";
+import { prepare as cats } from "./gl/cats.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
 const PIXELS = 4e6;            // the most a frame may have
@@ -29,8 +30,8 @@ let renderer, made = {}, now = null, clock = 0, last = 0, dirty = true, share = 
 const counts = [0, 1].map(() => ({ sum: 0, seen: 0, full: 0 }));     // full: the mean with all the pixels
 let kept = false, pilot = null;
 
-// what two of the scenes have to load first; if that fails it is tried again the next time
-const LOAD = { about: prepare, projects: people }, files = {};
+// what three of the scenes have to load first; if that fails it is tried again the next time
+const LOAD = { about: prepare, projects: people, contact: cats }, files = {};
 const load = (name) => (files[name] = files[name] || LOAD[name]().catch((err) => { files[name] = null; throw err; }));
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // bring the people of Projects to its scene when they are there, and try again if they do not come
@@ -58,7 +59,11 @@ const BUILD = {
     await still;
     return about(renderer, p, stamps);
   },
-  contact: () => contact(renderer)
+  contact: async (still) => {
+    await load("contact");
+    await still;
+    return contact(renderer);
+  }
 };
 export const have = (name) => made[name];
 // what the graphics card has not drawn before takes it a while

@@ -40,7 +40,7 @@ main.light .btn { background: var(--on); color: var(--ink); }
 .lead { left: var(--gx); top: calc(var(--top) + 8px + 1.02 * var(--word)); max-width: min(25em, 33vw, 58vh); font-size: clamp(15px, min(1.3vw, 2.2vh), 20px); line-height: 1.38; text-wrap: pretty; transition: opacity 0.3s; }
 .front .lead { opacity: 0; }
 
-/* contact: the heading holds the place of the one in the scene, and .cat is the box the cat sits in */
+/* contact: the heading holds the place of the one in the scene, and .cat is the room for the cat tree */
 .js #contact h2 { opacity: 0; }
 #contact { --u: min(1vw, 1.7143vh); --s: clamp(14px, calc(var(--u) * 1.6), 22px); }
 #contact h2 { right: max(var(--gx), calc(var(--u) * 6)); top: calc(12% + 1vh); font-size: calc(var(--u) * 11); line-height: 0.87; white-space: nowrap; }
