@@ -18,6 +18,7 @@ import project from "./scenes/project.js";
 import about, { prepare } from "./scenes/about.js";
 import { prepare as people } from "./gl/people.js";
 import contact from "./scenes/contact.js";
+import { prepare as cats } from "./gl/cats.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
 const PIXELS = 3.2e6;          // the most a frame may have
@@ -28,8 +29,8 @@ const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0
 let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, usual = 1 / 60, coarser = false, pilot = null;
 let wanted = "", since = 0, worked = 0;   // the page you wait for and since when, and when a piece of one was last made
 
-// what two of the scenes have to load first; if that fails it is tried again the next time
-const LOAD = { about: prepare, projects: people }, files = {};
+// what three of the scenes have to load first; if that fails it is tried again the next time
+const LOAD = { about: prepare, projects: people, contact: cats }, files = {};
 const load = (name) => (files[name] = files[name] || LOAD[name]().catch((err) => { files[name] = null; throw err; }));
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // bring the people of Projects to its scene when they are there, and try again if they do not come
@@ -52,7 +53,10 @@ const BUILD = {
   },
   project: () => project(renderer, projects),
   about: async () => about(renderer, await load("about"), stamps),
-  contact: () => contact(renderer)
+  contact: async () => {
+    await load("contact");
+    return contact(renderer);
+  }
 };
 const door = new MessageChannel(), queue = [];
 door.port1.onmessage = () => queue.shift()();
