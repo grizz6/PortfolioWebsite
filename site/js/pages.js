@@ -7,6 +7,7 @@ import { drop, fly, flying, hurry } from "./flight.js";
 import { carry, copyOf } from "./words.js";
 import { LAST, face, measure } from "./detail.js";
 import { untint } from "./tint.js";
+import { edges } from "./edges.js";
 
 const PAGES = ["home", "about", "projects", "contact"];
 const NAMES = { home: "Grishma Gajurel", projects: "Projects", about: "About", contact: "Contact" };
@@ -37,6 +38,10 @@ function note(p, how = "pushState") {
 // light words on a dark ground; Contact changes its ground while you are there, and has its own colours for them
 const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" ? !!(have("contact") || {}).light : p.page === "projects");
 
+// the colours at the top and the bottom edge of a page, as they look in the light of its scene
+const EDGE = { home: ["#e9dad1"], about: ["#f1ebe8", "#a0686d"], projects: ["#6f0b18", "#440208"] };
+const edge = (p) => (p.page === "project" ? [projects[p.i].ground, projects[p.i].floor] : p.page === "contact" ? have("contact").edge : EDGE[p.page]);
+
 // put up the words of a place
 function dress(p) {
   const open = p.page === "project", page = open ? "projects" : p.page;
@@ -50,6 +55,7 @@ function dress(p) {
 // and give the menu and the cue its colours; until then they keep those of a whirl on Contact
 function tone(p) {
   if (p.page !== "contact") untint();
+  edges(edge(p));
   root.dataset.page = p.page;
   root.classList.toggle("light", light(p));
   root.classList.toggle("typed", p.page === "contact");
