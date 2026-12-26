@@ -2,6 +2,7 @@
 // pages. Where everything is depends on the time alone, so the clock may jump. In metres, in the space of the act in
 // js/gl/acts.js, whose furniture this belongs to.
 import * as THREE from "../vendor/three.module.min.js";
+import { RUG } from "./rooms.js";
 import { clamp, hash, lerp, smooth } from "../util.js";
 
 const INK = "#1d0f12", CREAM = "#f4e8e0", BLUSH = "#e7ab9b", GOLD = "#e59a34", WINE = "#6d0c1b", PRINT = "#a08d88";
@@ -72,7 +73,7 @@ function envelope(i) {
     [base, -1, flap], [i % 4 === 1 ? CREAM : BLUSH, 1, flap], [WINE, -1, seal], [WINE, 1, seal]
   ];
 }
-// it is a little darker than the snow it falls on
+// it is a little darker than the walls it passes
 function page(i) {
   const [w, h] = PAGE, gold = 4 + i % 3 * 2, white = "#f1dccf";
   return [1, -1].flatMap((side) => grid(w, h, [-0.5, -0.36, 0.08, 0.24, 0.36, 0.5], [-0.5, -0.38, -0.34, -0.25, -0.21, -0.12, -0.08, 0.01, 0.05, 0.14, 0.18, 0.28, 0.36, 0.5], side, (x, y) => {
@@ -85,7 +86,7 @@ function page(i) {
 /* light and smoke */
 
 // Soft shapes, n of them in one draw call: a glow, a pane, a beam, a puff of smoke and rings. They are laid over the picture
-// like a film of colour, because light that is only added cannot be seen on snow. With `on` they show only on what stands in
+// like a film of colour, because light that is only added cannot be seen on a bright floor. With `on` they show only on what stands in
 // front of them: light that falls on people. The number of a kind may have a part after the point, up to 0.95: which puff it
 // is, or how softly a beam begins.
 const GLOW = 0, PANE = 1, BEAM = 2, SMOKE = 3, RINGS = 4;
@@ -103,7 +104,7 @@ function soft(n, on) {
         vTint=tint; vOwn=own;
         vec4 v=modelViewMatrix*vec4(position,1.);
         gl_Position=projectionMatrix*v;
-        vec4 near=projectionMatrix*vec4(v.xyz*(1.-(own.z>3.&&own.z<4.?0.:own.w)/length(v.xyz)),1.);       // a little nearer, so that the snow does not cut it
+        vec4 near=projectionMatrix*vec4(v.xyz*(1.-(own.z>3.&&own.z<4.?0.:own.w)/length(v.xyz)),1.);       // a little nearer, so that the ground does not cut it
         gl_Position.z=near.z/near.w*gl_Position.w;
       }`,
     fragmentShader: `uniform float uT; varying vec4 vTint,vOwn;
@@ -160,17 +161,17 @@ function along(way, u, k) {
 }
 
 const ALIVE = {
-  // what they say goes out over the snow in rings
+  // what they say goes out over the rug in rings
   callers() {
     const m = soft(1);
     m.tint(0, WINE, 0.6);
-    m.put(0, RINGS, 0, 0.02, 0.12, 1.4, 0, 0, 0, 0, -1.4, 0.1);
+    m.put(0, RINGS, 0.05, 0.022, RUG, 0.8, 0, 0, 0, 0, -0.8, 0.05);
     return { parts: [m], step: m.done };
   },
   // letters come out of the crate one after the other, turn over and go off with the wind
   mail() {
     const N = 8, LIFE = 8.4, m = papers(N, envelope), c = Math.cos(0.15), s = Math.sin(0.15);
-    const way = [[0, 0.1, 0], [0.09, 0.56, 0.08], [0.26, 1.06, 0.12], [0.34, 1.6, 0.02], [0.44, 2.08, -0.3], [0.8, 2.42, -0.85], [1.4, 2.64, -1.6], [2.2, 2.8, -2.6]];       // past the one who stands behind it
+    const way = [[0, 0.1, 0], [0.09, 0.56, 0.08], [0.26, 1.06, 0.12], [0.34, 1.6, 0.02], [0.4, 2.08, -0.35], [0.4, 2.45, -1.05], [0.35, 2.72, -2.1], [0.2, 2.95, -3.4]];       // past the one who stands behind it
     return { parts: [m], step(t, wind) {
       for (let i = 0; i < N; i++) {
         const at = t / LIFE + i / N, n = Math.floor(at), id = i + n * N, a = Math.max(0, (at - n) * LIFE - hash(id) * 0.5), u = clamp(a / (LIFE - 0.5)), row = (hash(id, 1) - 0.5) * 0.18, free = smooth((a - 0.5) / 1.6), off = smooth((u - 0.45) / 0.55);
@@ -182,11 +183,11 @@ const ALIVE = {
     } };
   },
 
-  // loose pages leave the tall pile: they flutter down to the snow, or go off over it
+  // loose pages leave the tall pile: they flutter down to the floor, or go off over the wall
   readers() {
     const N = 5, MORE = 3, EACH = 2.8, LIFE = N * EACH, m = papers(N + MORE, page), X = -0.05 + (hash(14, 3) - 0.5) * 0.03, Z = 0.12 + (hash(14, 4) - 0.5) * 0.03, YAW = (hash(14, 2) - 0.5) * 0.5, UP = -Math.PI / 2;
     const HIGH = 0.022 + Array.from({ length: 15 }, (_, i) => 0.036 + hash(i, 1) * 0.035).reduce((a, b) => a + b);
-    const way = [[0, 0, 0], [0.05, 0.2, -0.1], [0.2, 0.36, -0.48], [0.56, 0.36, -0.95], [0.98, 0.14, -1.45], [1.4, -0.16, -2.05], [1.85, -0.2, -2.8], [2.35, 0.1, -3.7]], land = [[0.24, 0.46], [0.66, 0.42], [-0.34, 0.47]];
+    const way = [[0, 0, 0], [0.04, 0.3, 0.1], [0.1, 0.72, 0.14], [0.2, 1.14, 0], [0.42, 1.5, -0.4], [0.8, 1.72, -1.05], [1.35, 1.8, -1.9], [2.1, 1.9, -3]], land = [[0.24, 0.46], [0.66, 0.42], [-0.34, 0.47]];
     const lucky = Array(MORE).fill(0), was = Array(MORE).fill(NaN), self = { parts: [m], floor: () => 0, step(t, wind) {
       const rest = 0.4 + wind;
       for (let i = 0; i < N + MORE; i++) {
@@ -201,7 +202,7 @@ const ALIVE = {
           const u = clamp(a / 8.5), free = smooth(a / 1.2), over = TAU * (1.6 + hash(id, 1)) * smooth(u * 1.02), out = smooth((u - 0.2) / 0.8), wide = hash(id, 2) - 0.5;
           m.put(i, X + along(way, u, 0) + out * wind * 0.2, HIGH + along(way, u, 1) + free * 0.05 * sway(a * 3, id) + out * wide * 0.4, Z + along(way, u, 2) + out * wide * 0.6,
             UP - over, YAW + free * (1.1 * smooth(u * 2) + 0.4 * sway(a * 1.3, id + 1)), free * 0.6 * sway(a * 1.7, id + 2), 1 - smooth((u - 0.62) / 0.38), lerp(roll, rest * (1.2 + 1.6 * sway(a * 5, id)), free), lerp(wave, 6 * sway(a * 6, id + 3), free), 0.7);
-        } else {                                               // down: it slides from side to side, lies there, and the snow takes it
+        } else {                                               // down: it slides from side to side, lies there, and is gone
           const u = clamp(a / 4.6), to = land[Math.floor(hash(id, 3) * 3)], lx = to[0], lz = to[1], x = X + (lx - X) * smooth(u), z = Z + (lz - Z) * smooth(u * 1.3), low = self.floor(lx, lz) + 0.018, side = 1.3 + hash(id, 4) * 0.5;
           const start = smooth(a / 0.8), free = start * (1 - smooth((u - 0.82) / 0.18)), s = Math.sin(u * TAU * 1.75) * free, lift = 1 - smooth((u - 0.88) / 0.12), gone = smooth((a - 8.8) / 1.8);
           m.put(i, x - Math.sin(side) * 0.17 * s, HIGH + 1.3 * u - (1.3 + HIGH - low) * u ** 1.8 + 0.07 * s * s - gone * 0.07, z - Math.cos(side) * 0.17 * s,
@@ -229,7 +230,7 @@ const ALIVE = {
     };
     return { parts: [m, on], step(t) {
       const turn = t * TAU / 3.7, x = Math.sin(turn), z = Math.cos(turn), near = Math.max(0, Math.cos(turn - HER));
-      m.put(0, BEAM + 0.3, X + x * 0.58, 0.03, Z + z * 0.58, z * 0.56, 0, -x * 0.56, x * 0.58, 0, z * 0.58, 0.3);          // on the snow
+      m.put(0, BEAM + 0.3, X + x * 0.58, 0.03, Z + z * 0.58, z * 0.56, 0, -x * 0.56, x * 0.58, 0, z * 0.58, 0.3);          // on the floor
       beam(1, x, z, 0.95, 0.42);
       beam(2, x, z, 0.6, 0.13);
       m.face(3, GLOW, X + x * 0.052, Y - 0.005, Z + z * 0.052, 0.05, 0.05);
@@ -243,7 +244,7 @@ const ALIVE = {
   // smoke from the chimney, and a fire behind the windows
   home() {
     const PUFFS = 14, LIFE = 6.5, m = soft(12 + PUFFS), c = Math.cos(-0.12), s = Math.sin(-0.12), at = (a, y, b) => [0.25 + a * c + b * s, y, -a * s + b * c];
-    m.put(0, GLOW, ...at(-0.12, 0.03, 0.5), 0.5 * c, 0, -0.5 * s, 0.4 * s, 0, 0.4 * c, 0.2);         // on the snow in front of it
+    m.put(0, GLOW, ...at(-0.12, 0.03, 0.5), 0.5 * c, 0, -0.5 * s, 0.4 * s, 0, 0.4 * c, 0.2);         // on the grass in front of it
     [[-0.14, 0.25, 0.17], [0, 0.56, 0.12]].forEach(([a, y, w], i) => {
       m.put(1 + i, GLOW, ...at(a, y, 0.262), w * 1.25 * c, 0, w * -1.25 * s, 0, w * 1.25, 0);
       for (let k = 0; k < 4; k++) {
@@ -273,7 +274,7 @@ const ALIVE = {
 };
 
 // Returns alive(name): { g, step(t, wind, still) } or null. `g` belongs next to the act and as high as its furniture; `wind`
-// is how strong it blows, from 0 to 1. `floor`, which may be set, is the height of the snow at x, z, for the pages.
+// is how strong it blows, from 0 to 1. `floor`, which may be set, is the height of the ground at x, z, for the pages.
 export function alive() {
   return (name) => {
     if (!ALIVE[name]) return null;

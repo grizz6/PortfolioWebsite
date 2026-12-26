@@ -2,16 +2,17 @@
 // about 2 wide and 1 deep. To add one, give it people from people.bin and things from the kit below.
 import * as THREE from "../vendor/three.module.min.js";
 import { hash } from "../util.js";
+import { ROOMS } from "./rooms.js";
 
 const INK = "#1d0f12", CREAM = "#f4e8e0", BLUSH = "#e7ab9b", GOLD = "#e59a34", WINE = "#6d0c1b", STEEL = "#cfc3be";
 
 // Everything that stands around is one body with many colours. A box has soft edges, r wide.
-function kit() {
+export function kit() {
   const place = [], normal = [], colour = [], c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
   const add = (g, col, at, turn = [0, 0, 0]) => {
     const s = g.index ? g.toNonIndexed() : g, p = s.attributes.position, n = s.attributes.normal;
     m.compose(v.set(...at).clone(), q.setFromEuler(e.set(...turn, "YXZ")), one);
-    c.set(col);
+    if (typeof col === "string") c.set(col); else c.set(col[0]).multiplyScalar(col[1]);       // or [colour, how light]
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(m);
       place.push(v.x, v.y, v.z);
@@ -90,7 +91,7 @@ function screen({ box }, [x, y, z], turn) {
   box(0.5, 0.31, 0.022, INK, [x, y + 0.27, z], [0, turn, 0], 0.008);
   box(0.475, 0.285, 0.003, WINE, [x + s * 0.012, y + 0.27, z + c * 0.012], [0, turn, 0]);
 }
-// a house as high as a child, with snow on its roof and light in its windows
+// a house as high as a child, with light in its windows
 function house({ box, add }, [x, z], turn) {
   const s = Math.sin(turn), c = Math.cos(turn), at = (a, y, b) => [x + a * c + b * s, y, z - a * s + b * c], set = [0, turn, 0];
   const w = 0.62, h = 0.46, d = 0.5, up = 0.34, end = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h], [0, h + up], [-w / 2, h]].map((p) => new THREE.Vector2(...p)));
@@ -99,10 +100,13 @@ function house({ box, add }, [x, z], turn) {
   for (const t of [-1, 1]) {
     const mid = (lift) => at(t * (w / 4 + 0.02 + Math.sin(a) * lift), h + up / 2 - 0.02 + Math.cos(a) * lift, 0);
     box(long, 0.035, d + 0.1, WINE, mid(0.018), [0, turn, -t * a], 0.006);
-    box(long - 0.05, 0.05, d + 0.06, "#fbf7f5", mid(0.05), [0, turn, -t * a], 0.022);
+    for (let i = 0; i < 6; i++) {                          // rows of tiles
+      const u = (i - 2.5) * long / 6.2, m = mid(0.043);
+      box(long / 5.6, 0.014, d + 0.11, ["#7d1424", "#6a0d1c"][i % 2], [m[0] + t * u * Math.cos(a) * c, m[1] - u * Math.sin(a), m[2] - t * u * Math.cos(a) * s], [0, turn, -t * (a - 0.07)], 0.004);
+    }
   }
   box(0.09, 0.24, 0.09, WINE, at(-0.17, h + 0.27, -0.08), set);
-  box(0.11, 0.04, 0.11, "#fbf7f5", at(-0.17, h + 0.4, -0.08), set, 0.015);
+  box(0.11, 0.03, 0.11, INK, at(-0.17, h + 0.4, -0.08), set, 0.006);
   box(0.14, 0.27, 0.02, WINE, at(0.12, 0.135, d / 2 + 0.004), set, 0.006);
   box(0.02, 0.02, 0.02, GOLD, at(0.165, 0.14, d / 2 + 0.02), set, 0.006);
   for (const [a2, y, b] of [[-0.14, 0.25, 0.17], [0, h + 0.1, 0.12]]) { box(b + 0.03, b + 0.03, 0.016, WINE, at(a2, y, d / 2 + 0.002), set); box(b, b, 0.012, GOLD, at(a2, y, d / 2 + 0.008), set); box(b, 0.012, 0.01, WINE, at(a2, y, d / 2 + 0.013), set); box(0.012, b, 0.01, WINE, at(a2, y, d / 2 + 0.013), set); }
@@ -146,7 +150,7 @@ const ACTS = {
   readers: { people: [["reader1", -0.55, 0, 0.25, 3.2], ["reader2", 0.48, 0.05, -0.3, 0]], things(k) { reports(k, 15, [-0.05, 0, 0.12], 1); reports(k, 7, [-0.98, 0, 0.1], 5); reports(k, 4, [0.88, 0, 0.12], 9); } }
 };
 
-// Returns make(name): { g, who, things, step(t, look) } with everything in g; `who` are the people, to put each on the snow,
+// Returns make(name): { g, who, things, step(t, look) } with everything in g; `who` are the people,
 // and `look`, 0 to 1, is how much they turn to you.
 export function acts(person) {
   return (name) => {
@@ -156,8 +160,11 @@ export function acts(person) {
       g.add(m);
       return { m, busy };
     });
-    let things = null;
-    if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); }
+    const k = kit();
+    (ROOMS[name] || ROOMS.callers)(k);
+    if (a.things) a.things(k);
+    const things = k.done();
+    g.add(things);
     return { g, who, things, step(t, look = 0) { who.forEach((p) => p.m.step(t, p.busy, look)); } };
   };
 }
