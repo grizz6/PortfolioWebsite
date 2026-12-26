@@ -7,7 +7,7 @@
 //   say      one short line for its page
 //   view     its object on the table (js/objects) and what you can do with it (js/views.js)
 //   ground   the colour of its page, and `dark` whether that is dark enough for light text
-//   umbrella its umbrella on Projects: the paper, the dye, and the pattern (js/gl/umbrella.js)
+//   act      the people that stand for it on Projects (js/gl/acts.js)
 //   links    where to see the real thing
 export const projects = [
   {
@@ -17,7 +17,7 @@ export const projects = [
     figure: "0.726", caption: "Macro F1, the best of five classifiers",
     say: "The biggest pile isn’t always the biggest problem.",
     tags: ["Python", "AWS", "FastAPI", "React", "Tableau"],
-    umbrella: ["#8a1428", "#f6e8da", "eye"],
+    act: "callers",
     links: [
       { label: "Open the live site", href: "https://complaint-radar-site.onrender.com" },
       { label: "See the dashboard", href: "https://public.tableau.com/views/ComplaintRadar_17972048001850/Theradar" }
@@ -30,7 +30,7 @@ export const projects = [
     figure: "92.5%", caption: "of tests found the right passage",
     say: "Every answer points to the line it came from.",
     tags: ["Python", "FastAPI", "Postgres", "pgvector", "Gemini", "Streamlit"],
-    umbrella: ["#a01c30", "#5c0b18", "plain"],
+    act: "readers",
     links: [{ label: "Try the live app", href: "https://filings.streamlit.app" }]
   },
   {
@@ -40,7 +40,7 @@ export const projects = [
     figure: "0.84 to 0.90", caption: "AUC across four models",
     say: "Speak up a little sooner, catch a lot more.",
     tags: ["Machine learning", "Finance"],
-    umbrella: ["#8a1428", "#f0a53a", "ring"],
+    act: "home",
     links: [{ label: "Read the report", href: "files/mortgage-payback.pdf" }]
   },
   {
@@ -50,7 +50,7 @@ export const projects = [
     figure: "0.92", caption: "Test AUC for predicting who buys",
     say: "Mail fewer people, and the right ones.",
     tags: ["Clustering", "Classification"],
-    umbrella: ["#6d0c1b", "#f2b8a8", "rim"],
+    act: "mail",
     links: [{ label: "Read the report", href: "files/software-mailing.pdf" }]
   },
   {
@@ -60,7 +60,7 @@ export const projects = [
     figure: "49%", caption: "of 99,492 calls were EMS",
     say: "Ambulances at noon, traffic at five, in Montgomery County, Pennsylvania.",
     tags: ["Python", "pandas"],
-    umbrella: ["#a01c30", "#f6e8da", "star"],
+    act: "dispatch",
     links: []
   }
 ];

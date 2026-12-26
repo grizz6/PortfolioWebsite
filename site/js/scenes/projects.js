@@ -1,26 +1,29 @@
-// Projects: the first snow, and a paper umbrella standing in it for each project. Click one to open it. There can be
-// any number of them: they are spread evenly over the screen first, all of the same size, and then planted where the
-// snow lies behind those places.
+// Projects: the first snow, and out in it a few people for each project, busy with what it is about. Click them to open
+// it. There can be any number of projects: they are spread evenly over the screen first, all of the same size, and then
+// put where the snow lies behind those places.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun } from "../gl/light.js";
+import { acts } from "../gl/acts.js";
+import { alive } from "../gl/alive.js";
 import { hole, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
-import { field, flakes, heap, level } from "../gl/snow.js";
-import { WIDE, umbrellas } from "../gl/umbrella.js";
+import { crowd } from "../gl/people.js";
+import { field, flakes, level, prints } from "../gl/snow.js";
+import { breath, wind } from "../gl/weather.js";
 import { SETTLED } from "../state.js";
-import { ease, pop } from "../util.js";
+import { ease, mod, pop, smooth } from "../util.js";
 
 const SKY = ["#ebe2de", "#f7f0ed"], FOV = 22;
-const LEAN = 0.3, SIDE = [0.14, -0.14];  // towards you, and to either side in turn
-const UP = 1.85;                         // the edge of the paper is this far above the snow
-// How it is seen on a screen that is wide and on one that is tall. In widths of an umbrella: it reaches `over` its middle,
+const WIDE = 2.3, HIGH = 1.86, DEEP = 0.4;    // the room a project has, in metres
+const DRIFT = 0.45;                      // how high the snow lies, next to how it does elsewhere: people stand on it, and a table
+// How it is seen on a screen that is wide and on one that is tall. In widths of a project: it reaches `over` its middle,
 // and its name stands `under` that. Every second one stands `jog` of a row lower.
-const LOOK = { wide: { pitch: 0.3, over: 0.33, under: 0.48, jog: 0.2 }, tall: { pitch: 0.62, over: 0.55, under: 0.47, jog: 0.5 } }, FILL = 0.86;
+const LOOK = { wide: { pitch: 0.29, over: 0.44, under: 0.47, jog: 0.16 }, tall: { pitch: 0.42, over: 0.44, under: 0.47, jog: 0.5 } }, FILL = 0.97;
 
-// the outline of one: the edge of its paper, and its tip
-const RIM = Array.from({ length: 32 }, (_, i) => new THREE.Vector3(Math.sin(i / 16 * Math.PI) * WIDE, UP, Math.cos(i / 16 * Math.PI) * WIDE)).concat(new THREE.Vector3(0, UP + 1.3, 0));
+// the corners of that room
+const RIM = [-1, 1].flatMap((x) => [0, HIGH].flatMap((y) => [-1, 1].map((z) => new THREE.Vector3(x * WIDE / 2, y, z * DEEP))));
 
-// Even places for n umbrellas in a box, in pixels: as large as they can be, in rows or in a zigzag, with room for the
+// Even places for n projects in a box, in pixels: as large as they can be, in rows or in a zigzag, with room for the
 // names, which are `name` high and `long` wide at most, and some air below each, so that it is nearest to its own. The last
 // row is in the middle.
 function spread(n, { left, right, top, bottom }, { over, under, jog }, name, long) {
@@ -39,7 +42,8 @@ function spread(n, { left, right, top, bottom }, { over, under, jog }, name, lon
   return { d, at: at.map(([c, r]) => [(left + right) / 2 + c * wide, from + d * over + r * row]) };
 }
 
-export default function projects(renderer, list) {
+// `people` is what prepare() in js/gl/people.js brings, or nothing: then they come later, with arrive()
+export default function projects(renderer, list, people) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 260);
   const c = document.createElement("canvas"), x = c.getContext("2d"), sky = x.createLinearGradient(0, 0, 0, 90);
   c.width = 4;
@@ -51,33 +55,28 @@ export default function projects(renderer, list) {
   scene.background.colorSpace = THREE.SRGBColorSpace;
   scene.fog = new THREE.FogExp2(SKY[1], 0.006);
   scene.environment = studio(renderer, "#ab8b89", [["#fff6f0", 2.4, 9, 6, -6, 9, 6], ["#fffaf8", 0.9, 12, 12, 0, 12, 0]]);
-  const key = sun(2.3, [-9, 8, 5], 14), ground = field(), snow = flakes(420, [34, 14, 26], 0.16);
-  key.shadow.mapSize.set(1024, 1024);
-  snow.position.set(0, 6, 1);
+  const key = sun(2.5, [-5, 6.5, 9], 14), ground = field(), snow = flakes();
   scene.add(ground, snow, key, key.target);
 
   /* the heading, and the ball that comes out of its o */
-  const title = new THREE.Group(), word = setLines(["Projects"], new THREE.MeshPhysicalMaterial({ color: "#6d0c1b", roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4, fog: false }), { depth: 0.14, track: -0.045 });
+  const title = new THREE.Group(), word = setLines(["Projects"], new THREE.MeshPhysicalMaterial({ color: "#5e0917", roughness: 0.75, clearcoat: 0.12, clearcoatRoughness: 0.5, specularIntensity: 0.3, fog: false }), { depth: 0.14, track: -0.045 });
   const o = word.find((l) => l.ch === "o"), dot = within(hole("o"), 0.1), pad = plates([o], { group: title })[0];
   word.forEach((l) => { title.add(l.m); l.m.castShadow = false; });
   o.m.add(dot);
   scene.add(title);
 
-  const make = umbrellas(), mound = heap(0.95, 0.15), unseen = new THREE.MeshBasicMaterial({ visible: false }), reach = new THREE.CylinderGeometry(0.5, WIDE, 1.1, 20).translate(0, 0.45, 0);
+  const unseen = new THREE.MeshBasicMaterial({ visible: false }), reach = new THREE.BoxGeometry(WIDE * 0.92, HIGH, DEEP * 2).translate(0, HIGH / 2, 0);
   const all = list.map((p, i) => {
-    const g = new THREE.Group(), u = make(p.umbrella, i * 3.7 + 5), box = new THREE.Mesh(reach, unseen);
-    u.position.y = UP;
+    const g = new THREE.Group(), box = new THREE.Mesh(reach, unseen);
     box.userData.i = i;
-    u.add(box);
-    g.add(u);
-    const foot = mound.clone();
-    scene.add(g, foot);
-    return { g, u, box, foot, up: 0, lean: SIDE[i % 2], glow: u.paper.material.uniforms.uGlow, at: new THREE.Vector3() };
+    g.add(box);
+    scene.add(g);
+    return { g, box, act: null, live: null, up: 0, seen: 0, run: i * 1.9, pace: 1, at: new THREE.Vector3(), size: 1 };
   });
 
   const page = document.getElementById("projects"), heading = page.querySelector("h2"), names = [...page.querySelectorAll("button")];
-  const eye = new THREE.Vector3(), ray = new THREE.Vector3(), spot = new THREE.Vector3(), turn = new THREE.Euler();
-  let far = 40, pitch = 0.3, over = -1, now = 0, slow = 0, run = 0, came = Infinity;
+  const eye = new THREE.Vector3(), ray = new THREE.Vector3(), spot = new THREE.Vector3(), front = new THREE.Vector3();
+  let far = 40, pitch = 0.3, over = -1, now = 0, since = 0, came = Infinity, k = 1, air = null, marks = null;
 
   // the camera goes round the middle of the page
   function look(yaw, up) {
@@ -85,8 +84,53 @@ export default function projects(renderer, list) {
     cam.lookAt(0, 1, 0);
   }
 
+  // everyone stands on the snow, wherever it is just there
+  const ground0 = (x, z) => level(x / k, z / k) * k * DRIFT;
+  function stand() {
+    all.forEach((a) => {
+      const { g, act, live, at, size } = a;
+      if (!act) return;
+      const s = Math.sin(g.rotation.y), c = Math.cos(g.rotation.y), high = a.high = (x, z) => (ground0(at.x + (x * c + z * s) * size, at.z + (z * c - x * s) * size) - at.y) / size;
+      act.who.forEach(({ m }) => { m.position.y = high(m.position.x, m.position.z); });
+      const low = Math.min(...[-0.9, 0, 0.9].flatMap((x) => [-0.3, 0.4].map((z) => high(x, z))));       // of what stands around, no leg hangs in the air
+      if (act.things) act.things.position.y = low;
+      if (live) { live.g.position.y = act.things ? low : 0; live.floor = (x, z) => high(x, z) - live.g.position.y; }
+    });
+  }
+  function bring(data) {
+    const make = acts(crowd(data)), stir = alive();
+    all.forEach((a, i) => {
+      a.g.add((a.act = make(list[i].act)).g);
+      if ((a.live = stir(list[i].act))) a.g.add(a.live.g);
+    });
+    const who = all.flatMap((a) => a.act.who);
+    air = breath(who.length);
+    marks = prints(who.reduce((n, { m }) => n + m.steps.length * 2, 0));
+    scene.add(air, marks);
+    // which foot it is: the one on that side of the body
+    for (const p of who) p.right = p.m.steps.map(([x, z, turn, t]) => { p.m.step(t); return (x - p.m.position.x) * -Math.cos(turn) + (z - p.m.position.z) * Math.sin(turn) > 0 ? 1 : 0; });
+  }
+  // What a group leaves in the air and on the snow: breath, and the marks of those who walk, which the snow fills again.
+  // `n` and `f` are the places of its first person among all the people, and of its first mark among all the marks.
+  function traces({ g, act, run }, n, f, still, born) {
+    const s = g.scale.x, sin = Math.sin(g.rotation.y), cos = Math.cos(g.rotation.y);
+    for (const { m, right } of act.who) {
+      g.updateMatrix();
+      air.put(n++, spot.copy(m.mouth).applyMatrix4(g.matrix), front.copy(m.front).applyEuler(g.rotation), g.visible ? s : 0);
+      m.steps.forEach(([x, z, turn, t], i) => {
+        const age = mod((still ? 6 : run) - t, m.long), X = g.position.x + (x * cos + z * sin) * s, Z = g.position.z + (z * cos - x * sin) * s;
+        marks.put((f + i) * 2 + right[i], X, ground0(X, Z), Z, turn + g.rotation.y, s, g.visible ? Math.min(1, born) ** 4 * (1 - smooth((age - 2) / (m.long - 3))) : 0);
+      });
+      f += m.steps.length;
+    }
+    return [n, f];
+  }
+  if (people) bring(people);
+
   return {
     scene, cam, ball: dot,
+    // the people have come: they turn up one after the other
+    arrive(data) { bring(data); stand(); since = now; },
     get edge() { return pitch === LOOK.tall.pitch ? "#f1e7e3" : SKY[0]; },       // the colour at the top of the screen: snow, or the sky
 
     fit(tall) {
@@ -97,28 +141,31 @@ export default function projects(renderer, list) {
       names.forEach((b, i) => { b.style.left = at[i][0].toFixed(1) + "px"; b.style.top = (at[i][1] + d * o.under).toFixed(1) + "px"; b.style.setProperty("--wide", d.toFixed(1) + "px"); });
       page.hidden = hidden;
 
-      /* in the middle an umbrella has its own size; nearer ones are made smaller, and those farther away larger */
+      /* in the middle they have their own size; nearer ones are made smaller, and those farther away larger */
       pitch = o.pitch;
       far = 2 * WIDE / d * H / (2 * tan);
-      const k = far / 38;                // the ground is as wide as what you see of it
-      ground.scale.set(k, 1, k);
+      k = far / 38;                // the ground is as wide as what you see of it
+      ground.scale.set(k, k * DRIFT, k);
       scene.fog.density = 0.26 / far;
       look(0, pitch);
+      snow.fit(cam, far);
+      ground.fit(far);
       eye.copy(cam.position);
       cam.updateMatrixWorld();
       let wide = 0;
       all.forEach((a, i) => {
         let [x, y] = at[i], size = 1;
-        turn.set(LEAN, 0, a.lean);
         for (let n = 0, s = far; n < 24; n++) {      // the way along the ray at which it stands on the snow
           ray.set((x * 2 - W) / H * tan, (1 - y * 2 / H) * tan, -1).applyQuaternion(cam.quaternion);
           a.size = s / far * size;
-          a.at.copy(eye).addScaledVector(ray, s).sub(spot.set(0, UP, 0).applyEuler(turn).multiplyScalar(a.size));
-          s += (a.at.y - level(a.at.x / k, a.at.z / k)) / -ray.y * 0.9;
+          a.at.copy(eye).addScaledVector(ray, s);
+          a.at.y -= HIGH / 2 * a.size;
+          s += (a.at.y - ground0(a.at.x, a.at.z)) / -ray.y * 0.9;
           if (n % 8 !== 7) continue;
+          a.g.rotation.y = Math.atan2(eye.x - a.at.x, eye.z - a.at.z);
           let l = 1e9, r = -1e9, t = 1e9, b = -1e9;  // what you see of it is a little off: put that right
           for (const q of RIM) {
-            spot.copy(q).applyEuler(turn).multiplyScalar(a.size).add(a.at).applyMatrix4(cam.matrixWorldInverse);
+            spot.copy(q).applyEuler(a.g.rotation).multiplyScalar(a.size).add(a.at).applyMatrix4(cam.matrixWorldInverse);
             const u = W / 2 - spot.x / spot.z / tan * H / 2, v = H / 2 + spot.y / spot.z / tan * H / 2;
             l = Math.min(l, u); r = Math.max(r, u); t = Math.min(t, v); b = Math.max(b, v);
           }
@@ -126,11 +173,11 @@ export default function projects(renderer, list) {
           y += at[i][1] - (t + b) / 2;
           size *= d / (r - l);
         }
-        a.foot.position.copy(a.at);
-        a.foot.scale.setScalar(a.size);
+        a.g.position.copy(a.at);
         wide = Math.max(wide, Math.abs(a.at.x), Math.abs(a.at.z) * 0.9);
       });
-      wide += 3.5;
+      stand();
+      wide += 2.5;
       Object.assign(key.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide, near: -40 });
       key.shadow.camera.updateProjectionMatrix();
 
@@ -143,10 +190,11 @@ export default function projects(renderer, list) {
 
     enter(i, settled) {
       came = settled ? SETTLED : Infinity;
-      all.forEach((a) => { a.up = 0; });
+      since = 0;
+      all.forEach((a) => { a.up = a.seen = 0; });
       this.hover(null);
     },
-    // an umbrella rises under the pointer, and its question comes up below its name
+    // the people you point at come a little closer and the others take their time; the question comes up below the name
     hover(hit) {
       const i = hit && hit.kind === "project" ? hit.i : -1;
       if (i === over) return;
@@ -155,29 +203,36 @@ export default function projects(renderer, list) {
     },
 
     update(t, dt, p, still) {
+      const T = still ? 6 : t, blow = wind(T);
       now = t;
-      slow += ((over >= 0 ? 1 : 0) - slow) * ease(dt, 6, still);
-      run = still ? 6 : run + dt * (1 - slow * 0.8);
+      let n = 0, f = 0;
       all.forEach((a, i) => {
-        const born = still ? 1 : pop((t - 0.08 - i * 0.08) / 0.95), wide = Math.max(0.001, born);
+        const born = still ? 1 : pop((t - since - 0.08 - i * 0.08) / 0.95), pace = over < 0 || i === over ? 1 : 0.2;
         a.g.visible = born > 0;
         a.up += ((i === over ? 1 : 0) - a.up) * ease(dt, 8, still);
-        a.g.position.copy(a.at).setY(a.at.y + a.up * 0.22 * a.size);
-        a.g.scale.setScalar(a.size * (1 + a.up * 0.03));
-        a.g.rotation.set(LEAN + Math.sin(run * 0.5 + i * 1.7) * 0.02, 0, a.lean + Math.sin(run * 0.4 + i) * 0.025);
-        a.u.rotation.y = Math.sin(run * 0.2 + i) * 0.35 + i;
-        a.u.scale.set(wide, 1, wide);
-        a.glow.value = a.up;
-        a.box.position.y = a.up * -0.3;      // what you point at stays where it was, and a little larger, or it would slip away and come back
-        a.box.scale.setScalar(1 + a.up * 0.08);
+        a.seen += ((i === over ? 1 : 0) - a.seen) * ease(dt, 4, still);
+        a.pace += (pace - a.pace) * ease(dt, 5, still);
+        a.run += dt * a.pace;
+        a.g.scale.setScalar(a.size * (1 + a.up * 0.07) * Math.max(0.001, born));
+        a.box.scale.setScalar(1 / (1 + a.up * 0.05));      // what you point at stays about where it was, or it would slip away and come back
+        if (!a.act) return;
+        if (a.g.visible) {
+          a.act.step(still ? 6 : a.run, a.seen);          // they look up at you when you point at them
+          for (const { m } of a.act.who) if (m.steps.length) m.position.y = a.high(m.position.x, m.position.z);
+          if (a.live) a.live.step(still ? 6 : a.run, blow, still);
+        }
+        [n, f] = traces(a, n, f, still, born);
       });
+      if (air) air.tick(T);
       word.forEach((l, i) => {
         const born = still ? 1 : pop((t - 0.05 - i * 0.07) / 0.9);
         l.m.position.set(l.x, l.y, (1 - born) * -0.4);
       });
       const wide = still ? 0 : gulp(t - came);
       o.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
-      snow.tick(still ? 6 : t);
+      ground.tick(T);
+      snow.tick(T);
+      snow.air(p.wx, p.wy, 0, p.on);
       look(p.x * 0.018, pitch + p.y * 0.015);
     },
 
