@@ -51,7 +51,7 @@ export default function project(renderer, projects) {
     o.m.add(dot);
     g.visible = false;
     scene.add(g);
-    return { g, rows, all, dot, pads: all.map((l) => l.pad), spots: null };
+    return { g, rows, all, dot, pads: all.map((l) => l.pad), spots: rows.map(() => ({ x: 200, y: 200, size: 20 })) };   // somewhere on the screen until the page is measured, so that warm() gets the letters ready
   }
 
   let front = 0, over = -1, tall = false, side = -1.05, close = 0, spin = 0, drag = null, slide = 0;   // slide: the speed it is let go with
