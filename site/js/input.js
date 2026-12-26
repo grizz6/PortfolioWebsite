@@ -24,6 +24,7 @@ const DO = {
 let mouse = null, last = "", held = null;
 function look() {
   requestAnimationFrame(look);
+  if (held && held.way === "spin" && moving()) letGo();       // the next page is not what you took hold of
   if (!mouse) return;
   const hit = mouse.free && !held && !moving() ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
   root.classList.toggle("can-click", !!hit && !hit.quiet);
