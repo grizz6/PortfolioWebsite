@@ -11,6 +11,7 @@ const NEARER = 0.2, SETTLING = 0.07;     // how much nearer the page you leave c
 const PUPIL = 0.052;                     // the ball that falls out of the eye, before it is on its way
 const INKS = { black: [0.102, 0.035, 0.047], pale: [0.949, 0.788, 0.729], red: [0.69, 0.1, 0.18] };
 export const SHUT = 0.42;                // until here the eye is shut, and can wait for the next page
+export const TURNING = 2.8;              // how fast the blades turn there, for every 1 of u
 
 const part = (a, b, u) => clamp((u - a) / (b - a));
 const soon = (x) => 1 - Math.pow(1 - x, 3);
@@ -24,16 +25,18 @@ export function stroke(u, a, b, w, h) {
   const k = smooth(part(0, 0.36, u)), long = Math.hypot(a.x, a.y), last = Math.hypot(w, h) / WET + 0.03;
   const bow = Math.min(0.11, long * 0.32), side = a.x > 0 ? -1 : 1, up = 4 * bow * k * (1 - k);          // it jumps in a bow, upwards
   const size = grow(a.r, EYE, smooth(part(0.01, 0.4, u))) / WET, out = Math.pow(part(0.4, 0.93, u), 2.1);
-  /* from the middle the other one hops, falls, and is as fast as a ball that bounces when it touches down */
   /* the ring begins where the stroke gets to it, so that both are one line */
   const q = clamp(1 - EYE / WET / (long || 1)), rise = 4 * bow * q * (1 - q), joinX = a.x * (1 - q) + (long ? a.y / long * side * rise : 0), joinY = a.y * (1 - q) + (long ? Math.abs(a.x) / long : 1) * rise;
-  const s = part(0.55, 1, u), f = Math.pow(s, 1.55), hop = Math.max(0.09, b.y * 0.25 + 0.07);
+  /* the other one falls out of the middle; sideways it has come to rest when it touches down */
+  const s = part(0.55, 1, u), g = smooth(s), f = Math.pow(s, 1.55), hop = Math.max(0.09, b.y * 0.25 + 0.07);
+  /* the ball does not stop dead when it sets off: for a moment it goes on the way it went */
+  const on = u * Math.pow(1 - part(0, 0.2, u), 2), vx = on * (a.vx || 0), vy = on * (a.vy || 0);
   return {
-    x: a.x * (1 - k) + (long ? a.y / long * side * up : 0), y: a.y * (1 - k) + (long ? Math.abs(a.x) / long * up : up), r: lerp(size, last, out),
+    x: a.x * (1 - k) + (long ? a.y / long * side * up : 0) + vx, y: a.y * (1 - k) + (long ? Math.abs(a.x) / long * up : up) + vy, r: lerp(size, last, out),
     iris: smooth(part(0.17, 0.4, u)), painted: smooth(part(0.2, 0.44, u)), laid: soon(part(0.19, 0.46, u)), turn: 1.9 * soon(part(0.12, 0.96, u)),
     open: 1.7 * Math.pow(part(SHUT, 0.82, u), 1.45), bow, tail: long > 0.32 ? k : 0, start: long > 0.32 ? Math.atan2(joinY, joinX) : 1.75,
     near: 1 + NEARER * Math.pow(part(0, 0.9, u), 1.4), still: a, settling: 1 + SETTLING * Math.pow(1 - part(SHUT, 1, u), 3),
-    ball: { x: b.x * f, y: b.y * f + 4 * hop * f * (1 - f), r: grow(PUPIL * soon(part(SHUT, 0.56, u)) + 0.0001, b.r, smooth(s)) }
+    ball: { x: b.x * g, y: b.y * f + 4 * hop * f * (1 - f), r: grow(PUPIL * soon(part(SHUT, 0.56, u)) + 0.0001, b.r, smooth(s)) }
   };
 }
 

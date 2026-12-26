@@ -26,20 +26,25 @@ let renderer, photos, made = {}, now = null, clock = 0, last = 0, dirty = true, 
 const counts = [0, 1].map(() => ({ sum: 0, seen: 0, full: 0 }));     // full: the mean with all the pixels
 let kept = false, pilot = null;
 
+const load = () => (photos = photos || prepare().catch((err) => { photos = null; throw err; }));   // a load that fails is tried again the next time
 const BUILD = {
   home: () => home(renderer),
   projects: () => row(renderer, projects),
   project: () => project(renderer, projects),
-  about: async () => {
-    photos = photos || prepare().catch((err) => { photos = null; throw err; });   // a load that fails is tried again the next time
-    return about(renderer, await photos, stamps);
+  about: async (still) => {
+    const p = await load();
+    await still;
+    return about(renderer, p, stamps);
   },
   contact: () => contact(renderer)
 };
 export const have = (name) => made[name];
-export async function build(name) {
+// what the graphics card has not drawn before takes it a while
+export const cold = (name) => !made[name] || !made[name].drawn;
+// `still`: a scene that has to load something first is not put together before then, for that takes a moment
+export async function build(name, still) {
   if (!made[name]) {
-    const s = await BUILD[name]();
+    const s = await BUILD[name](still);
     if (!made[name]) { made[name] = s; fit(s); }
   }
   return made[name];
@@ -52,6 +57,7 @@ export const steer = (fn) => { pilot = fn; };
 
 export function play(name, t = 0) {
   now = made[name];
+  now.drawn = true;
   clock = t;
   dirty = true;
   counts[0].sum = counts[0].seen = 0;
@@ -88,6 +94,13 @@ export function probe(x, y) {
   return now.over(ray);
 }
 
+// Have the graphics card get the programs of a scene ready next to the page. That needs this extension; without
+// it the first drawing does it.
+export function compile(s) {
+  if (!s.ready) s.ready = renderer.extensions.has("KHR_parallel_shader_compile") ? renderer.compileAsync(s.scene, s.cam).catch(() => {}) : Promise.resolve();
+  return s.ready;
+}
+
 // Build every scene in quiet moments, a piece at a time, and have the graphics card get its
 // programs ready, so that no move has to wait for anything.
 const idle = () => new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: 700 }));
@@ -96,21 +109,12 @@ const quiet = async () => { do { await idle(); if (pilot) await new Promise((ok)
 export async function warm(rehearse) {
   const small = picture();
   small.setSize(48, 32);
-  // compiling next to the page needs this extension; without it the first drawing does it
-  const compile = async (s) => {
-    if (!renderer.extensions.has("KHR_parallel_shader_compile")) return;
-    renderer.setRenderTarget(small);
-    const done = renderer.compileAsync(s.scene, s.cam);
-    renderer.setRenderTarget(null);
-    await done.catch(() => {});
-  };
   await quiet();
   rehearse(renderer, now, small);
   for (const name of ["about", "projects", "project", "contact", "home"]) {
+    if (name === "about") await load().catch(() => {});
     await quiet();
-    const fresh = !made[name];
     try { await build(name); } catch (err) { continue; }
-    if (!fresh || now === made[name]) continue;
     const s = made[name];
     await quiet();
     if (now === s) continue;
@@ -118,7 +122,7 @@ export async function warm(rehearse) {
     s.update(SETTLED, 0, pointer, false);
     await compile(s);
     await quiet();
-    if (now !== s) paint(renderer, s, small);
+    if (now !== s) { paint(renderer, s, small); s.drawn = true; }
     for (let i = 1; name === "project" && i < projects.length; i++) {       // each project has an object of its own
       await quiet();
       if (now === s) break;

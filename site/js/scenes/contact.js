@@ -81,7 +81,8 @@ export default function contact(renderer) {
 
   // In a picture the letters only throw their shadow and wear nothing. On the page they lie on top of the rest.
   const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), letters = [...l.map((o) => o.m), dot];
-  const inked = (on) => { l.forEach((o) => { o.m.material = on ? (o.row ? loud : type) : none; }); dot.material = on ? glass : none; };
+  let worn = glass;                      // js/flight.js may have taken the glass off the ball
+  const inked = (on) => { l.forEach((o) => { o.m.material = on ? (o.row ? loud : type) : none; }); if (!on) worn = dot.material; dot.material = on ? worn : none; };
   const show = (on) => { wall.visible = cat.mesh.visible = disc.visible = on; };
   letters.forEach((m, j) => { m.renderOrder = j ? 2 : 1; m.frustumCulled = false; });
   letters[0].onBeforeRender = (r, sc, c, g, m) => { if (m === face) r.clearDepth(); };
