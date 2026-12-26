@@ -13,8 +13,8 @@ My portfolio website: my work, experience and a way to get in touch.
 - `site/data`: the words, projects and numbers
 - `site/js/scenes`: one 3D scene for each page, and one for the page of a project
 - `site/js/flight.js`: how the ball takes you from page to page, with `gl/brush.js` for the ink
-- `site/js/objects`: the five objects on Projects, each built from its project's numbers
-- `site/js/gl`: letters, glass, light, the marble that bounces, and the wet ink the cats on Contact are drawn with
+- `site/js/objects`: the five objects on the pages of the projects, each built from its project's numbers
+- `site/js/gl`: letters, glass, light, the marble that bounces, the snow and the paper umbrellas on Projects, and the wet ink the cats on Contact are drawn with
 
 There is no build step. Serve `site/` with any static server to run it.
 
