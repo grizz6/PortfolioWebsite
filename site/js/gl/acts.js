@@ -1,0 +1,164 @@
+// The little scenes on Projects: who is in each, and what stands around them. In metres; they face you, and each is
+// about 2 wide and 1 deep. To add one, give it people from people.bin and things from the kit below.
+import * as THREE from "../vendor/three.module.min.js";
+import { hash } from "../util.js";
+
+const INK = "#1d0f12", CREAM = "#f4e8e0", BLUSH = "#e7ab9b", GOLD = "#e59a34", WINE = "#6d0c1b", STEEL = "#cfc3be";
+
+// Everything that stands around is one body with many colours. A box has soft edges, r wide.
+function kit() {
+  const place = [], normal = [], colour = [], c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+  const add = (g, col, at, turn = [0, 0, 0]) => {
+    const s = g.index ? g.toNonIndexed() : g, p = s.attributes.position, n = s.attributes.normal;
+    m.compose(v.set(...at).clone(), q.setFromEuler(e.set(...turn, "YXZ")), one);
+    c.set(col);
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(m);
+      place.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(n, i).applyQuaternion(q);
+      normal.push(v.x, v.y, v.z);
+      colour.push(c.r, c.g, c.b);
+    }
+  };
+  const box = (w, h, d, col, at, turn, r = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d, ...(r ? [3, 3, 3] : [])), p = g.attributes.position, n = g.attributes.normal, half = [w / 2, h / 2, d / 2];
+    for (let i = 0; r && i < p.count; i++) {
+      const a = [p.getX(i), p.getY(i), p.getZ(i)], b = a.map((x, k) => Math.sign(x) * (Math.abs(x) > half[k] - 1e-6 ? half[k] - r : half[k] - r)), o = a.map((x, k) => (Math.abs(x) > half[k] - 1e-6 ? Math.sign(x) : 0)), l = Math.hypot(...o);
+      p.setXYZ(i, ...b.map((x, k) => x + o[k] / l * r));
+      n.setXYZ(i, ...o.map((x) => x / l));
+    }
+    add(g, col, at, turn);
+  };
+  const done = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(place, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
+    const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }));
+    o.castShadow = o.receiveShadow = true;
+    return o;
+  };
+  return { add, box, done };
+}
+
+function desk({ box }, w, d, at, high = 0.74) {
+  const [x, z] = at;
+  box(w, 0.045, d, WINE, [x, high - 0.022, z], undefined, 0.012);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) box(0.045, high - 0.04, 0.045, INK, [x + s * (w / 2 - 0.05), (high - 0.04) / 2, z + t * (d / 2 - 0.05)], undefined, 0.01);
+}
+function chair({ box }, at) {
+  const [x, z] = at;
+  box(0.44, 0.06, 0.42, INK, [x, 0.44, z], undefined, 0.02);
+  box(0.42, 0.42, 0.05, INK, [x, 0.8, z - 0.24], [-0.12, 0, 0], 0.02);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) box(0.035, 0.44, 0.035, INK, [x + s * 0.18, 0.21, z + t * 0.17], undefined, 0.008);
+}
+// a pile of letters, not quite straight
+function letters({ box }, n, at, k, w = 0.24, d = 0.13) {
+  for (let i = 0; i < n; i++) box(w, 0.013, d, [CREAM, CREAM, BLUSH, CREAM, GOLD][Math.floor(hash(i, k) * 5)], [at[0] + (hash(i, k + 1) - 0.5) * 0.02, at[1] + 0.008 + i * 0.0145, at[2] + (hash(i, k + 2) - 0.5) * 0.02], [0, (hash(i, k + 3) - 0.5) * 0.25, 0]);
+  const top = at[1] + n * 0.0145 + 0.002;
+  box(0.03, 0.002, 0.036, WINE, [at[0] + w * 0.36, top, at[2] - d * 0.24]);
+}
+// a pile of thick reports
+function reports({ box }, n, at, k) {
+  for (let i = 0, y = at[1]; i < n; i++) {
+    const h = 0.03 + hash(i, k) * 0.035, turn = [0, (hash(i, k + 1) - 0.5) * 0.5, 0], x = at[0] + (hash(i, k + 2) - 0.5) * 0.03, z = at[2] + (hash(i, k + 3) - 0.5) * 0.03, col = [WINE, GOLD, BLUSH, INK, WINE][Math.floor(hash(i, k + 4) * 5)];
+    box(0.225, h, 0.305, CREAM, [x, y + h / 2, z], turn);
+    box(0.235, 0.006, 0.315, col, [x, y + h, z], turn);
+    y += h + 0.006;
+  }
+}
+
+// a laptop, seen by who sits at z and by you from behind; on its lid is a letter
+function laptop({ box }, [x, y, z]) {
+  box(0.36, 0.016, 0.24, STEEL, [x, y + 0.009, z], undefined, 0.006);
+  box(0.36, 0.235, 0.012, CREAM, [x, y + 0.125, z + 0.155], [0.25, 0, 0], 0.005);
+  const lid = (w, h, col, up, out, tilt = 0) => box(w, h, 0.003, col, [x, y + 0.125 + up * 0.97 - out * 0.25, z + 0.155 + up * 0.25 + out], [0.25, 0, tilt]);
+  lid(0.13, 0.085, WINE, 0, 0.007);
+  for (const s of [-1, 1]) box(0.075, 0.006, 0.003, CREAM, [x + s * 0.031, y + 0.137, z + 0.168], [0.25, 0, s * 0.55]);
+}
+function crate(k, [x, z], turn, seed) {
+  const c = Math.cos(turn), s = Math.sin(turn), at = (a, y, b) => [x + a * c + b * s, y, z - a * s + b * c];
+  k.box(0.46, 0.02, 0.32, GOLD, at(0, 0.01, 0), [0, turn, 0]);
+  for (const t of [-1, 1]) { k.box(0.46, 0.22, 0.018, GOLD, at(0, 0.11, t * 0.151), [0, turn, 0], 0.006); k.box(0.018, 0.22, 0.32, GOLD, at(t * 0.221, 0.11, 0), [0, turn, 0], 0.006); }
+  for (let i = 0; i < 11; i++) k.box(0.3 + hash(i, seed) * 0.08, 0.25, 0.012, i % 4 === 1 ? BLUSH : CREAM, at((hash(i, seed + 1) - 0.5) * 0.05, 0.15 + hash(i, seed + 2) * 0.05, -0.12 + i * 0.024), [(hash(i, seed + 3) - 0.5) * 0.12, turn, (hash(i, seed + 4) - 0.5) * 0.1]);
+}
+// a screen on its foot; `turn` is where it faces
+function screen({ box }, [x, y, z], turn) {
+  const s = Math.sin(turn), c = Math.cos(turn);
+  box(0.2, 0.012, 0.15, INK, [x, y + 0.006, z], [0, turn, 0], 0.004);
+  box(0.035, 0.16, 0.025, INK, [x - s * 0.03, y + 0.08, z - c * 0.03], [0, turn, 0], 0.006);
+  box(0.5, 0.31, 0.022, INK, [x, y + 0.27, z], [0, turn, 0], 0.008);
+  box(0.475, 0.285, 0.003, WINE, [x + s * 0.012, y + 0.27, z + c * 0.012], [0, turn, 0]);
+}
+// a house as high as a child, with snow on its roof and light in its windows
+function house({ box, add }, [x, z], turn) {
+  const s = Math.sin(turn), c = Math.cos(turn), at = (a, y, b) => [x + a * c + b * s, y, z - a * s + b * c], set = [0, turn, 0];
+  const w = 0.62, h = 0.46, d = 0.5, up = 0.34, end = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h], [0, h + up], [-w / 2, h]].map((p) => new THREE.Vector2(...p)));
+  add(new THREE.ExtrudeGeometry(end, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), CREAM, at(0, 0, 0), set);
+  const a = Math.atan2(up, w / 2), long = Math.hypot(up, w / 2) + 0.07;
+  for (const t of [-1, 1]) {
+    const mid = (lift) => at(t * (w / 4 + 0.02 + Math.sin(a) * lift), h + up / 2 - 0.02 + Math.cos(a) * lift, 0);
+    box(long, 0.035, d + 0.1, WINE, mid(0.018), [0, turn, -t * a], 0.006);
+    box(long - 0.05, 0.05, d + 0.06, "#fbf7f5", mid(0.05), [0, turn, -t * a], 0.022);
+  }
+  box(0.09, 0.24, 0.09, WINE, at(-0.17, h + 0.27, -0.08), set);
+  box(0.11, 0.04, 0.11, "#fbf7f5", at(-0.17, h + 0.4, -0.08), set, 0.015);
+  box(0.14, 0.27, 0.02, WINE, at(0.12, 0.135, d / 2 + 0.004), set, 0.006);
+  box(0.02, 0.02, 0.02, GOLD, at(0.165, 0.14, d / 2 + 0.02), set, 0.006);
+  for (const [a2, y, b] of [[-0.14, 0.25, 0.17], [0, h + 0.1, 0.12]]) { box(b + 0.03, b + 0.03, 0.016, WINE, at(a2, y, d / 2 + 0.002), set); box(b, b, 0.012, GOLD, at(a2, y, d / 2 + 0.008), set); box(b, 0.012, 0.01, WINE, at(a2, y, d / 2 + 0.013), set); box(0.012, b, 0.01, WINE, at(a2, y, d / 2 + 0.013), set); }
+}
+// the lamp of an ambulance
+function lamp({ box, add }, [x, y, z]) {
+  box(0.13, 0.03, 0.13, INK, [x, y + 0.015, z], undefined, 0.008);
+  add(new THREE.CylinderGeometry(0.05, 0.055, 0.075, 20), "#d3182f", [x, y + 0.066, z]);
+  add(new THREE.SphereGeometry(0.05, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#d3182f", [x, y + 0.103, z]);
+}
+
+// each: people [name, x, z, turn, start, busy] and what stands around
+const ACTS = {
+  // three people complain on the phone
+  callers: { people: [["caller1", -0.72, 0, 0.15, 0], ["caller2", 0.02, 0.18, 0.45, 2.4], ["caller3", 0.7, 0.02, -0.35, 1]] },
+  // mail goes out: one writes, one packs, one looks at a letter
+  mail: {
+    people: [["typist", -0.52, -0.3, 0, 0, 0.012], ["packer", 0.25, -0.35, 0.05, 1], ["poster", 0.86, -0.05, -0.45, 0.6]],
+    things(k) {
+      desk(k, 1.25, 0.56, [-0.28, 0.24]);
+      chair(k, [-0.5, -0.38]);
+      laptop(k, [-0.485, 0.74, 0.1]);
+      letters(k, 11, [0.12, 0.74, 0.02], 3);
+      letters(k, 7, [0.12, 0.74, 0.3], 7);
+      crate(k, [0.55, 0.3], -0.25, 2);
+    }
+  },
+  // the one who answers, and the one who goes out
+  dispatch: {
+    people: [["dispatcher", -0.42, -0.25, 0.35, 0, 0.01], ["paramedic", 0.72, 0.05, -0.3, 1.5]],
+    things(k) {
+      desk(k, 1.3, 0.56, [-0.28, 0.26]);
+      chair(k, [-0.42, -0.33]);
+      screen(k, [0.16, 0.74, 0.24], -2.2);
+      lamp(k, [-0.78, 0.74, 0.36]);
+    }
+  },
+  // a couple, a house, and the papers for it
+  home: { people: [["buyer1", -0.9, -0.05, 0.4, 0], ["buyer2", -0.42, 0.18, 0.35, 2], ["banker", 0.8, 0.05, -0.5, 1]], things(k) { house(k, [0.18, 0], -0.12); } },
+  // two people read what companies have to say, and there is a lot of it
+  readers: { people: [["reader1", -0.48, 0, 0.25, 0], ["reader2", 0.5, 0.05, -0.3, 1.3]], things(k) { reports(k, 15, [0.02, 0, 0.12], 1); reports(k, 7, [-0.92, 0, 0.1], 5); reports(k, 4, [0.95, 0, 0.12], 9); } }
+};
+
+// Returns make(name): { g, who, things, step(t) } with everything in g; `who` are the people, to put each on the snow.
+export function acts(person) {
+  return (name) => {
+    const a = ACTS[name] || ACTS.callers, g = new THREE.Group();
+    const who = a.people.map(([id, x, z, turn, start, busy]) => {
+      const m = person(id);
+      m.position.set(x, 0, z);
+      m.rotation.y = turn;
+      g.add(m);
+      return { m, start, busy };
+    });
+    let things = null;
+    if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); }
+    return { g, who, things, step(t) { who.forEach((p) => p.m.step(t + p.start, p.busy)); } };
+  };
+}
