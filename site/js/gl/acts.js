@@ -150,6 +150,13 @@ const ACTS = {
   readers: { people: [["reader1", -0.55, 0, 0.25, 3.2], ["reader2", 0.48, 0.05, -0.3, 0]], things(k) { reports(k, 15, [-0.05, 0, 0.12], 1); reports(k, 7, [-0.98, 0, 0.1], 5); reports(k, 4, [0.88, 0, 0.12], 9); } }
 };
 
+// The room one of them is in, which is there before they are
+export function room(name) {
+  const k = kit();
+  (ROOMS[name] || ROOMS.callers)(k);
+  return k.done();
+}
+
 // Returns make(name): { g, who, things, step(t, look) } with everything in g; `who` are the people,
 // and `look`, 0 to 1, is how much they turn to you.
 export function acts(person) {
@@ -160,11 +167,8 @@ export function acts(person) {
       g.add(m);
       return { m, busy };
     });
-    const k = kit();
-    (ROOMS[name] || ROOMS.callers)(k);
-    if (a.things) a.things(k);
-    const things = k.done();
-    g.add(things);
+    let things = null;
+    if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); }
     return { g, who, things, step(t, look = 0) { who.forEach((p) => p.m.step(t, p.busy, look)); } };
   };
 }

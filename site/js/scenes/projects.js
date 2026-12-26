@@ -3,7 +3,7 @@
 // all of the same size, and then put where the ground lies behind those places.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun } from "../gl/light.js";
-import { acts } from "../gl/acts.js";
+import { acts, room } from "../gl/acts.js";
 import { alive } from "../gl/alive.js";
 import { plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
@@ -19,11 +19,11 @@ const WIDE = 2.9, HIGH = 2.05, STEP = 0.104;       // about how much room a room
 const TURN = 0.24;                       // you look at every room a little from the right
 // How it is seen on a screen that is wide and on one that is tall. In widths of a project: it reaches `over` its middle,
 // and its name stands `under` that. Every second one stands `jog` of a row lower.
-const LOOK = { wide: { pitch: 0.36, over: 0.44, under: 0.45, jog: 0.24 }, tall: { pitch: 0.42, over: 0.45, under: 0.46, jog: 0.5 } }, FILL = 0.97;
+const LOOK = { wide: { pitch: 0.36, over: 0.44, under: 0.475, jog: 0.24 }, tall: { pitch: 0.42, over: 0.45, under: 0.485, jog: 0.5 } }, FILL = 0.95;
 
 // the corners of a room: of its floor, and the upper ends of its walls
 const { left, right, back, front, high } = ROOM;
-const RIM = [[left, -STEP, back], [right, -STEP, back], [left, -STEP, front], [right, -STEP, front], [left, high, back], [right, high, back], [left, high, front]].map((p) => new THREE.Vector3(...p));
+const L = left - 0.08, R = right + 0.04, F = front + 0.04, RIM = [[L, -STEP, back], [R, -STEP, back], [L, -STEP, F], [R, -STEP, F], [L, high, back], [R, high, back], [L, high, F]].map((p) => new THREE.Vector3(...p));
 
 // Even places for n projects in a box, in pixels: as large as they can be, in rows or in a zigzag, with room for the
 // names, which are `name` high and `long` wide at most, and some air below each, so that it is nearest to its own. The last
@@ -64,7 +64,7 @@ export default function projects(renderer, list, people) {
   const all = list.map((p, i) => {
     const g = new THREE.Group(), box = new THREE.Mesh(reach, unseen);
     box.userData.i = i;
-    g.add(box);
+    g.add(box, room(p.act));
     scene.add(g);
     return { g, box, act: null, live: null, up: 0, seen: 0, run: i * 1.9, pace: 1, size: 1 };
   });
@@ -90,7 +90,7 @@ export default function projects(renderer, list, people) {
 
   return {
     scene, cam, ball: dot,
-    // the people have come: they turn up one after the other
+    // the people have come: they turn up in their rooms, one after the other
     arrive(data) { bring(data); since = now; },
     get edge() { return HAZE; },         // the colour at the top of the screen
 
@@ -188,7 +188,7 @@ export default function projects(renderer, list, people) {
       const T = still ? 6 : t, blow = wind(T);
       now = t;
       all.forEach((a, i) => {
-        const born = still ? 1 : pop((t - since - 0.08 - i * 0.08) / 0.95), pace = over < 0 || i === over ? 1 : 0.2;
+        const turn = 0.08 + i * 0.08, born = still ? 1 : pop((t - turn) / 0.95), late = still || !since ? 1 : pop((t - since - turn) / 0.95), pace = over < 0 || i === over ? 1 : 0.2;
         a.g.visible = born > 0;
         a.up += ((i === over ? 1 : 0) - a.up) * ease(dt, 8, still);
         a.seen += ((i === over ? 1 : 0) - a.seen) * ease(dt, 4, still);
@@ -197,6 +197,9 @@ export default function projects(renderer, list, people) {
         a.g.scale.setScalar(a.size * (1 + a.up * 0.05) * Math.max(0.001, born));
         a.box.scale.setScalar(1 / (1 + a.up * 0.05));      // what you point at stays about where it was, or it would slip away and come back
         if (!a.act || !a.g.visible) return;
+        a.act.g.visible = late > 0;
+        a.act.g.scale.setScalar(Math.max(0.001, late));
+        if (a.live) a.live.g.visible = late > 0.9;
         a.act.step(still ? 6 : a.run, a.seen);             // they look up at you when you point at them
         if (a.live) a.live.step(still ? 6 : a.run, blow, still);
       });
