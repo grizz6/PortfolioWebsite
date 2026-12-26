@@ -180,8 +180,7 @@ export default function projects(renderer, list, people) {
         a.up += ((i === over ? 1 : 0) - a.up) * ease(dt, 8, still);
         a.pace += (pace - a.pace) * ease(dt, 5, still);
         a.run += dt * a.pace;
-        const size = a.size * (1 + a.up * 0.07);
-        a.g.scale.set(size, size * Math.max(0.001, born), size);
+        a.g.scale.setScalar(a.size * (1 + a.up * 0.07) * Math.max(0.001, born));
         a.box.scale.setScalar(1 / (1 + a.up * 0.05));      // what you point at stays about where it was, or it would slip away and come back
         if (a.act && a.g.visible) a.act.step(still ? 6 : a.run);
       });
