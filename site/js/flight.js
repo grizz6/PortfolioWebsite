@@ -6,6 +6,7 @@ import { SETTLED, pointer } from "./state.js";
 import { SHUT, TURNING, brush, stroke } from "./gl/brush.js";
 import { paint, photo, portrait, sit } from "./gl/screen.js";
 import { cold, have, play, steer, time, touch } from "./stage.js";
+import { foot } from "./edges.js";
 
 const DUR = 1.25;                      // seconds one way takes
 const HURRY = 2.2;                     // how much faster it goes when you are in a hurry
@@ -19,11 +20,11 @@ export const hurry = () => { if (leg) leg.goal = HURRY; };
 
 // where a ball is on the screen and how large, in short sides of it, from the middle; when it is out of
 // sight, the place on the edge nearest to it
-function spot({ ball, cam }, w, h) {
+function spot({ ball, cam }, { w, h, foot: f }) {
   ball.updateWorldMatrix(true, false);
-  const r = ball.r * ball.getWorldScale(S).z / ball.getWorldPosition(P).distanceTo(cam.position) / Math.tan(cam.fov * Math.PI / 360) * h;
+  const half = h + f / 2, r = ball.r * ball.getWorldScale(S).z / ball.getWorldPosition(P).distanceTo(cam.position) * cam.projectionMatrix.elements[5] * half;
   P.project(cam);
-  return { x: Math.max(-1, Math.min(1, P.x)) * w, y: Math.max(-1, Math.min(1, P.y)) * h, r, within: ball.within };
+  return { x: Math.max(-1, Math.min(1, P.x)) * w, y: Math.max(-h, Math.min(h, P.y * half - f / 2)), r, within: ball.within };
 }
 // A photo of a page without its ball, whose shadow stays. The ball wears something plain meanwhile: its own
 // material without colour would be a new one for the graphics card, which takes a moment to get ready.
@@ -39,11 +40,11 @@ function empty(renderer, s, was, target) {
 // The heavy work, one piece a frame, while the ball sets off. Each returns whether it is done.
 const PIECES = [
   (r, dt) => {
-    const s = have(leg.from), was = spot(s, leg.w, leg.h);
+    const s = have(leg.from), was = spot(s, leg);
     s.update(leg.left += dt, dt, pointer, false);                                        // one more frame of the page, which also says how fast its ball is
     from = empty(r, s, from);
     sit(r, s, old);
-    leg.seen = { w: leg.w, h: leg.h, a: spot(s, leg.w, leg.h) };
+    leg.seen = { w: leg.w, h: leg.h, foot: leg.foot, a: spot(s, leg) };
     leg.seen.a.vx = dt && (leg.seen.a.x - was.x) / dt * DUR;
     leg.seen.a.vy = dt && (leg.seen.a.y - was.y) / dt * DUR;
     leg.on.leave();
@@ -65,7 +66,7 @@ const PIECES = [
     touch(s);
     s.update(SETTLED, 0, pointer, false);
     to = empty(r, s, to);
-    leg.b = spot(s, leg.w, leg.h);
+    leg.b = spot(s, leg);
     return true;
   },
   (r) => { sit(r, have(leg.to), fresh); return true; }
@@ -74,10 +75,11 @@ const PIECES = [
 function frame(dt, renderer) {
   if (!leg.piece && !have(leg.from)) return;                                             // the graphics card has lost it, and it is on its way
   renderer.getDrawingBufferSize(px);
-  const m = Math.min(px.x, px.y), w = px.x / m / 2, h = px.y / m / 2;
+  const part = window.innerHeight / (window.innerHeight + foot()), m = Math.min(px.x, px.y * part), w = px.x / m / 2, h = px.y * part / m / 2;
   if (leg.piece > 2 && (w !== leg.w || h !== leg.h)) leg.piece = 2;                      // the window has changed: draw the next page again
   leg.w = w;
   leg.h = h;
+  leg.foot = px.y / m - 2 * h;
   leg.pace += (leg.goal - leg.pace) * (1 - Math.exp(-dt * SOFT));
   const was = leg.u, all = leg.seen ? dt * leg.pace / DUR : 0, late = leg.piece < PIECES.length;
   if (late && PIECES[leg.piece](renderer, dt)) leg.piece++;
@@ -92,10 +94,10 @@ function frame(dt, renderer) {
   /* the picture of the page you leave fills the window, whatever its shape is now, and the ball sets off from the same place in it */
   const { seen } = leg, big = Math.max(w / seen.w, h / seen.h);
   leg.a = { x: seen.a.x * big, y: seen.a.y * big, r: seen.a.r * big, within: seen.a.within, vx: seen.a.vx * big, vy: seen.a.vy * big };
-  leg.sheet = [seen.w * big, seen.h * big];
-  const s = stroke(leg.u, leg.a, leg.b, w, h);
+  leg.sheet = [seen.w * big, (seen.h + seen.foot / 2) * big];
+  const s = stroke(leg.u, leg.a, leg.b, w, h, leg.foot);
   way.look(from, to || from, old.texture, fresh.texture);
-  way.set(s, leg, w, h, 1 / m);
+  way.set(s, leg, w, h, 1 / m, leg.foot);
   renderer.render(way.scene, way.cam);
   leg.on.go(leg.u, s, w, h);
 }

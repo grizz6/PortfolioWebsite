@@ -30,9 +30,9 @@ export class Lens {
     this.size = new THREE.Vector2();
   }
 
-  // how large the glass looks on screen, as a share of its height
+  // how large the glass looks, as a share of the height of the picture
   measure(cam, at, radius) {
-    this.u.uSize.value = radius / cam.position.distanceTo(at) / (2 * Math.tan(cam.fov * Math.PI / 360));
+    this.u.uSize.value = radius / cam.position.distanceTo(at) * cam.projectionMatrix.elements[5] / 2;
   }
 
   // inside(true) dresses the scene for the view through the glass, inside(false) puts it back

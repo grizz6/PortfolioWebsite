@@ -19,10 +19,11 @@ const grow = (a, b, k) => a * Math.pow(b / a, k);      // looks even, from howev
 
 // Where everything is at u, which runs from 0 to 1. Places are from the middle of the screen, up is positive,
 // and the short side of the screen is 1. `a` is the ball you leave with and `b` the one that waits on the next
-// page, both { x, y, r }, and `within` if it comes out of a letter; w and h are half the screen. Each part starts before the one before it has come to
+// page, both { x, y, r }, and `within` if it comes out of a letter; w and h are half the screen, and the picture goes on
+// below it by `foot`. Each part starts before the one before it has come to
 // rest, so that something always moves and nothing jerks.
-export function stroke(u, a, b, w, h) {
-  const k = smooth(part(a.within ? 0.05 : 0, 0.36, u)), long = Math.hypot(a.x, a.y), last = Math.hypot(w, h) / WET + 0.03;
+export function stroke(u, a, b, w, h, foot = 0) {
+  const k = smooth(part(a.within ? 0.05 : 0, 0.36, u)), long = Math.hypot(a.x, a.y), last = Math.hypot(w, h + foot) / WET + 0.03;
   const bow = Math.min(0.11, long * 0.32), side = a.x > 0 ? -1 : 1, up = 4 * bow * k * (1 - k);          // it jumps in a bow, upwards
   const size = grow(a.r, EYE, smooth(part(0.01, 0.4, u))) * (a.within ? soon(part(0, 0.1, u)) : 1) / WET, out = Math.pow(part(0.4, 0.93, u), 2.1);
   /* the ring begins where the stroke gets to it, so that both are one line */
@@ -43,7 +44,7 @@ export function stroke(u, a, b, w, h) {
 
 export function brush() {
   const u = {
-    uFrom: { value: null }, uTo: { value: null }, uOld: { value: null }, uNew: { value: null }, uHalf: { value: new THREE.Vector2() }, uSheet: { value: new THREE.Vector2() }, uPx: { value: 1 }, uKind: { value: 0 }, uInk: { value: new THREE.Vector3() },
+    uFrom: { value: null }, uTo: { value: null }, uOld: { value: null }, uNew: { value: null }, uHalf: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector2() }, uSheet: { value: new THREE.Vector2() }, uPx: { value: 1 }, uKind: { value: 0 }, uInk: { value: new THREE.Vector3() },
     uPage: { value: new THREE.Vector4() }, uEye: { value: new THREE.Vector4() }, uGone: { value: new THREE.Vector4() }, uTail: { value: new THREE.Vector4() }, uThin: { value: new THREE.Vector2() }, uBall: { value: new THREE.Vector3() }
   };
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -52,7 +53,8 @@ export function brush() {
     vertexShader: "in vec3 position; void main(){ gl_Position=vec4(position.xy,0.,1.); }",
     fragmentShader: `precision highp float;
       uniform sampler2D uFrom,uTo,uOld,uNew;                           // both pages, and their balls
-      uniform vec2 uHalf,uSheet; uniform float uPx,uKind; uniform vec3 uInk;
+      uniform vec2 uHalf,uMid,uSheet; uniform float uPx,uKind;                // half the picture, and where in it the middle of the screen is, from 0 to 1
+      uniform vec3 uInk;
       uniform vec4 uPage;                                              // still x and y, near and settling of stroke()
       uniform vec4 uEye,uGone,uTail;                                   // x, y, r and iris; painted, laid, turn and open; where the ball set off, bow and tail
       uniform vec2 uThin;                                              // how wide the stroke is at first, and where the ring begins
@@ -76,10 +78,10 @@ export function brush() {
       }
       /* how much ink the hairs of the brush leave; "dry" runs from 0 to 1 */
       float hairs(vec2 along,vec2 fine,float dry){ return smoothstep(.1+.38*dry,.2+.38*dry,noise(along)*.65+noise(fine)*.35+.06); }
-      vec3 next(vec2 q){ return texture(uTo,q/uPage.w/(2.*uHalf)+.5).rgb; }
+      vec3 next(vec2 q){ return texture(uTo,q/uPage.w/(2.*uHalf)+uMid).rgb; }
 
       void main(){
-        vec2 q=gl_FragCoord.xy*uPx-uHalf, v=(q-uEye.xy)/uEye.z; float R=uEye.z, r=length(v), m=min(r/WET,1.), open=-1., d=0.; vec2 z=vec2(0.); vec3 c;
+        vec2 q=gl_FragCoord.xy*uPx-2.*uHalf*uMid, v=(q-uEye.xy)/uEye.z; float R=uEye.z, r=length(v), m=min(r/WET,1.), open=-1., d=0.; vec2 z=vec2(0.); vec3 c;
         if(r<.8&&uGone.w>=1.69) open=1.;                                                                      // wide open
         else if(r<1.&&(uEye.w>0.||uGone.w>0.)){                                                               // where the blades are, and how far open
           z=rot(uGone.z)*v/WET; z*=mix(1.,asin(m)/1.5708/max(m,.001),(1.-smoothstep(0.,.5,uGone.w))*.8);
@@ -104,7 +106,7 @@ export function brush() {
           }
           c=vec3(0.);
           if(a.a<1.){                                                                                         // the page you leave, where the ball does not hide it
-            c=texture(uFrom,(uPage.xy+(q-uPage.xy)/uPage.z)/(2.*uSheet)+.5).rgb;
+            c=texture(uFrom,(uPage.xy+(q-uPage.xy)/uPage.z)/(2.*uSheet)+uMid).rgb;
             if(uTail.w>0.){                                                                                   // the stroke the ball leaves behind
               float L=length(uTail.xy); vec2 e=-uTail.xy/L, n=e.x>0.?vec2(-e.y,e.x):vec2(e.y,-e.x), m=q-uTail.xy; float s=dot(m,e)/L;
               if(s>-.04&&s<uTail.w){
@@ -137,8 +139,9 @@ export function brush() {
     // `s` is what stroke() says, `kind` picks the pattern, `turn` is how far the blades have turned on top of
     // that, and `ink` is one of INKS: black, or another where a page is as black as that;
     // `sheet` is half the size of the picture of the page you leave.
-    set(s, { kind, ink, dir, turn, sheet }, w, h, px) {
-      u.uHalf.value.set(w, h);
+    set(s, { kind, ink, dir, turn, sheet }, w, h, px, foot = 0) {
+      u.uHalf.value.set(w, h + foot / 2);
+      u.uMid.value.set(0.5, (h + foot) / (2 * h + foot));
       u.uSheet.value.set(...sheet);
       u.uPx.value = px;
       u.uKind.value = kind;

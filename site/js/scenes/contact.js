@@ -8,7 +8,7 @@ import { beats, bounce, marble } from "../gl/marble.js";
 import { TINT, art, loom, onFace } from "../gl/cat.js";
 import { threads } from "../gl/threads.js";
 import { SPIN, Whirl } from "../gl/whirl.js";
-import { edges } from "../edges.js";
+import { edges, foot } from "../edges.js";
 import { aim, layout, lighten, tint, untint, wear } from "../tint.js";
 import { root, touchUI } from "../state.js";
 import { clamp, ease, pop, smooth } from "../util.js";
@@ -165,17 +165,17 @@ export default function contact(renderer) {
   };
 
   const s = {
-    scene, cam, ball: dot,
+    scene, cam, ball: dot, whole: true,
     get light() { return world().light; },
-    get edge() { return [world().far]; },
+    get edge() { return world().far; },
     get heavy() { return whirl.now.go; },
 
     fit(t) {
-      const d = layout(), turned = Math.abs(Math.log(window.innerWidth / window.innerHeight / (W / H))) > 0.25;
+      const d = layout(), high = window.innerHeight + foot(), turned = Math.abs(Math.log(window.innerWidth / high / (W / H))) > 0.25;
       if (turned && whirl.now.go) { spun = NEVER; came = now; shown = who; }     // the old picture does not fit a screen that was turned
       tall = t;
       W = window.innerWidth;
-      H = window.innerHeight;
+      H = high;
       unit = HIGH / H;
       const at = (x, y) => [(x - W / 2) * unit, (H / 2 - y) * unit];
       box = d.cat;
@@ -254,7 +254,7 @@ export default function contact(renderer) {
       }
 
       /* the cat looks at the link you point at, or at the pointer, or just around */
-      const e = ease(dt, 4.5, still), px = (p.tx + 1) / 2 * W, py = (1 - p.ty) / 2 * H, over = !away && p.over && px > box[0] && px < box[0] + box[2] && py > box[1] && py < box[1] + box[3];
+      const e = ease(dt, 4.5, still), px = (p.tx + 1) / 2 * W, py = (1 - p.ty) / 2 * window.innerHeight, over = !away && p.over && px > box[0] && px < box[0] + box[2] && py > box[1] && py < box[1] + box[3];
       look += ((still ? 0 : aim.on ? 1 : p.over ? p.tx : Math.sin(t * 0.5) * 0.3) - look) * e;
       nod += ((still ? 0 : -(aim.on ? aim.y : p.over ? p.ty : 0)) - nod) * e;
       near += ((over ? 1 : 0) - near) * ease(dt, 7, still);
@@ -274,7 +274,7 @@ export default function contact(renderer) {
 
       if (whirl.now.go && !away) {
         tint(whirl, before().type, world().type);
-        edges([H, 0].map((y) => (whirl.reach(W / 2, y) < 0 ? world() : before()).far));
+        edges((whirl.reach(W / 2, H) < 0 ? world() : before()).far);
       } else {
         untint();
         if (!away) edges(s.edge);
