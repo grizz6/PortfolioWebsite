@@ -29,8 +29,9 @@ const paint = (dye) => `
   c*=1.-.3*smoothstep(.012,.0,abs(l-.975));
   e=c*uGlow*.2;
   float s=${SNOW}*step(0.,out_);
-  c=mix(c,vec3(.93,.9,.89),s);
-  e*=1.-s;
+  float lies=smoothstep(0.,.35,s);                       // it covers the paper before it is at its full height
+  c=mix(c,vec3(.93,.9,.89),lies);
+  e*=1.-lies;
   h=mix(k*.012*out_+f*.002,s*.022+vn(p*24.)*.004,s);
   r=mix(r,.95,s);`;
 
