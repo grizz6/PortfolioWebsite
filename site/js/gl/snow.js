@@ -1,53 +1,144 @@
-// Snow: the ground, and the flakes that come down.
+// Snow: the ground, the flakes that come down, and the marks of feet.
 import * as THREE from "../vendor/three.module.min.js";
 import { bumps, painted, sheet } from "./surface.js";
-import { smooth } from "../util.js";
+import { blown, spindrift } from "./weather.js";
+import { hash, smooth } from "../util.js";
 
 // how high it lies: almost level where things stand, and in drifts farther back
 export const level = (x, z) => bumps(x * 0.11 + 3, z * 0.13 + 7) * 1.1 - 0.55 + smooth((-z - 12) / 24) * bumps(x * 0.05 + 11, z * 0.06) * 2.6;
 
-const white = (more) => painted("#f4f1f1", { roughness: 0.95, paint: "float a=vn(p*vec3(.45,1.,.8)),b=vn(p*vec3(1.3,2.,2.1));c*=.97+a*.05;h=a*.16+b*.035+vn(p*28.)*.003;", ...more });
+// what the wind has made of the ground: long drifts across the light, which comes from the left, small ripples on them here
+// and there, and the shade of clouds that go over very slowly
+const DRIFTS = `vec2 q=vec2(dot(p.xz,vec2(.9,.43)),dot(p.xz,vec2(-.43,.9)));
+  q.y+=(vn(p*vec3(.17,0.,.2))-.5)*4.;
+  float a=vn(vec3(q.x*.17,3.,q.y*.5)),b=vn(vec3(q.x*.5,8.,q.y*1.6)),some=smoothstep(.35,.7,vn(p*vec3(.13,0.,.21)+5.));
+  float cloud=smoothstep(.42,.8,vn(vec3(p.x*.07-uT*.022,uT*.008,p.z*.12+2.)));
+  c*=mix(vec3(.93,.895,.89),vec3(1.),a*.7+b*.3)*(1.-cloud*vec3(.085,.1,.095));
+  h=a*.3+b*(.03+.07*some)+vn(p*28.)*.003;`;
 // the ground, 130 wide, from 37 behind the middle to 25 in front of it
 export function field() {
   const g = sheet(140, 90, (u, v, out) => { out[0] = (u - 0.5) * 130; out[2] = v * 62 - 37; out[1] = level(out[0], out[2]); });
-  const m = new THREE.Mesh(g, white());
+  const uT = { value: 0 }, m = new THREE.Mesh(g, painted("#f4f1f1", { roughness: 0.95, uniforms: { uT }, paint: DRIFTS })), low = spindrift(g);
   m.receiveShadow = true;
-  return m;
-}
-// what has gathered at the foot of something that stands in it; it fades into the snow around it
-export function heap(r, high) {
-  const n = 40, rows = 12, g = sheet(n, rows, (u, v, out) => { const a = u * Math.PI * 2, s = v * r * (1 + 0.12 * Math.sin(a * 2 + 1) + 0.06 * Math.sin(a * 5)); out[0] = Math.sin(a) * s; out[2] = Math.cos(a) * s; out[1] = high * (1 - smooth(v)); }, true);
-  g.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: (n + 1) * (rows + 1) }, (_, i) => [1, 1, 1, 1 - smooth((Math.floor(i / (n + 1)) / rows - 0.25) / 0.7)]).flat(), 4));
-  const m = new THREE.Mesh(g, white({ vertexColors: true, transparent: true, depthWrite: false }));
-  m.receiveShadow = true;
+  m.add(low);                            // what blows over it
+  m.fit = low.fit;
+  m.tick = (t) => { uT.value = t; low.tick(t); };
   return m;
 }
 
-// n flakes in a box; each has its own size, speed and way of swaying. .tick(t) moves them.
-export function flakes(n, [w, h, d], size) {
-  const g = new THREE.BufferGeometry(), any = (k) => Float32Array.from({ length: n * k }, Math.random), uT = { value: 0 }, uHigh = { value: 1 }, view = new THREE.Vector4();
-  g.setAttribute("position", new THREE.BufferAttribute(any(3), 3));
-  g.setAttribute("own", new THREE.BufferAttribute(any(4), 4));
-  const m = new THREE.Points(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
-    uniforms: { uT, uHigh, uBox: { value: new THREE.Vector3(w, h, d) }, uSize: { value: size } },
-    vertexShader: `attribute vec4 own; uniform float uT,uHigh,uSize; uniform vec3 uBox; varying float vSeen;
+// Falling snow: n flakes in all that the camera sees, from far behind the people to close to the lens, where they are large
+// and out of focus. A flake stays as far away as it is, and comes in again on the other side of the view.
+export function flakes(n = 2600) {
+  const g = new THREE.InstancedBufferGeometry(), place = new Float32Array(n * 3), own = new Float32Array(n * 4), view = new THREE.Vector4(), at = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const u = hash(i, 3), r = hash(i, 4);
+    place[i * 3] = hash(i, 1);
+    place[i * 3 + 1] = hash(i, 2);
+    place[i * 3 + 2] = u < 0.62 ? 0.6 + r * 0.8 : u < 0.985 ? 0.24 + r * 0.36 : 0.075 + r * 0.11;       // how far away, next to the middle of the page
+    for (let k = 0; k < 4; k++) own[i * 4 + k] = hash(i, 5 + k);
+  }
+  g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3));
+  g.setIndex([0, 1, 2, 2, 1, 3]);
+  g.setAttribute("place", new THREE.InstancedBufferAttribute(place, 3));
+  g.setAttribute("own", new THREE.InstancedBufferAttribute(own, 4));
+  g.instanceCount = n;
+  const u = { uT: { value: 0 }, uGone: { value: 0 }, uFar: { value: 20 }, uHigh: { value: 1 }, uView: { value: new THREE.Vector4() }, uAir: { value: new THREE.Vector3() } };
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: u,
+    vertexShader: `attribute vec3 place; attribute vec4 own; uniform float uT,uGone,uFar,uHigh; uniform vec4 uView; uniform vec3 uAir; varying vec2 vQ; varying vec4 vTurn; varying vec3 vLook;
       void main(){
-        float big=.4+.6*own.x;
-        vec3 p=fract(position+vec3(.28,-.7,0.)*uT*(.5+big*.5)/uBox)*uBox-uBox*.5;
-        vec3 far=abs(p)/(uBox*.5);                       // gone before they start again on the other side
-        p+=.5*vec3(sin(uT*.5*big+own.y*6.3),sin(uT*.4*big+own.z*6.3),cos(uT*.45*big+own.w*6.3));
-        vSeen=1.-smoothstep(.75,1.,max(far.x,max(far.y,far.z)));
-        vec4 v=modelViewMatrix*vec4(p,1.);
+        float s=place.z,big=.55+.45*own.x,near=1.-smoothstep(.16,.24,s);
+        vec2 room=uView.zw*s*1.2;                         // what is seen at that distance, and some more
+        float quick=pow(s,.7);                            // near ones would rush past
+        vec2 go=vec2(.012*uT+.075*uGone*(.8+.4*own.y),-(.034+.026*own.z)*uT+.018*uGone)*quick;
+        vec2 p=(fract(place.xy+go/room)-.5)*room;
+        float slow=uT*(.5+.6*own.w);
+        p+=quick*vec2(.0075*sin(slow*1.7+own.y*40.)+.012*sin(slow*.6+own.x*40.),.004*sin(slow*2.1+own.z*40.));      // each sways
+        p+=quick*.014*vec2(sin(p.y/quick*21.+uT*.45),cos(p.x/quick*17.-uT*.38));           // and eddies take them along together
+        p+=(uView.xy+uView.zw*.5)*s;
+        vec2 off=p/s-uAir.xy;
+        p+=off*s*uAir.z*exp(-dot(off,off)/.0045);         // the air around the pointer
+        float size=mix(.0021,.0034,near)*big,px=size/s*projectionMatrix[1][1]*uHigh*.5;       // how wide, and that in pixels
+        vec4 v=vec4(p*uFar,-s*uFar,1.);
+        v=mix(v,modelViewMatrix*v,mix(.15,1.,smoothstep(.1,.8,s)));                  // the near ones go along with the camera, or it would leave them behind
+        v.xy+=position.xy*size*uFar*.5*max(1.,2./px);
         gl_Position=projectionMatrix*v;
-        gl_PointSize=max(1.2,uSize*big*projectionMatrix[1][1]*uHigh*.5/-v.z);
+        vQ=position.xy;
+        float a=own.w*6.3+uT*(own.y-.5)*2.4,thin=mix(.79+.21*sin(uT*(.6+own.x)+own.z*6.3),1.,near);
+        vTurn=vec4(cos(a),sin(a),-sin(a)/thin,cos(a)/thin);
+        vLook=vec3(near,min(px/2.,1.)*mix(1.,.55,smoothstep(.8,1.5,s)),own.z*6.3);
       }`,
-    fragmentShader: `varying float vSeen;
-      void main(){ float a=max(1.-length(gl_PointCoord-.5)*2.,0.); gl_FragColor=vec4(1.,1.,1.,a*a*vSeen); }`
+    fragmentShader: `varying vec2 vQ; varying vec4 vTurn; varying vec3 vLook;
+      void main(){
+        vec2 q=vQ,f=vec2(dot(q,vTurn.xy),dot(q,vTurn.zw));
+        vec2 e=vec2(cos(vLook.z),sin(vLook.z))*.27;       // a few crystals that hang together
+        float lump=exp(-dot(f,f)*5.)+.8*exp(-dot(f-e,f-e)*9.)+.7*exp(-dot(f+e.yx*vec2(1.,-.8),f+e.yx*vec2(1.,-.8))*11.);
+        float r=length(q),soft=(1.-smoothstep(.35,1.,r))*.5,up=dot(q,vec2(-.55,.8));        // the light comes from the upper left
+        float a=mix(smoothstep(.17,.8,lump),soft,vLook.x);
+        vec3 c=mix(vec3(.78,.70,.695),vec3(1.),smoothstep(-.7,.05,up));
+        gl_FragColor=vec4(c,a*vLook.y);
+      }`
   }));
-  m.onBeforeRender = (r) => { uHigh.value = r.getCurrentViewport(view).w; };
+  m.onBeforeRender = (r, _, cam) => {
+    const e = cam.projectionMatrix.elements;
+    u.uHigh.value = r.getCurrentViewport(view).w;
+    u.uView.value.set((e[8] - 1) / e[0], (e[9] - 1) / e[5], 2 / e[0], 2 / e[5]);
+  };
   m.frustumCulled = false;
-  m.renderOrder = 3;
-  m.tick = (t) => { uT.value = t; };
+  m.renderOrder = 4;
+  // where the camera is at rest, and how far from the middle of the page: all of it scales with that. A narrow screen gets
+  // fewer, so that they are as close together as on a wide one
+  m.fit = (cam, far) => {
+    m.position.copy(cam.position);
+    m.quaternion.copy(cam.quaternion);
+    m.updateMatrixWorld();
+    u.uFar.value = far;
+    g.instanceCount = Math.round(n * Math.min(1, 0.14 + window.innerWidth / window.innerHeight * 0.52));
+  };
+  // the pointer is at x, y, z in the world: flakes make way for it, as if it moved the air. `power` from 0 to 1
+  m.air = (x, y, z, power) => { m.worldToLocal(at.set(x, y, z)); u.uAir.value.set(at.x / -at.z, at.y / -at.z, power * 1.2); };
+  m.tick = (t) => { u.uT.value = t; u.uGone.value = blown(t); };
+  return m;
+}
+
+// The marks n feet leave in the snow. Nothing is dug: each is a small picture of a dent, dark towards the light and bright
+// on the other side.
+export function prints(n) {
+  const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), deep = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), one = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
+  deep.setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute("deep", deep);
+  const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: `attribute float deep; varying vec2 vQ,vSun; varying float vDeep;
+      void main(){
+        vQ=position.xz; vDeep=deep;
+        vSun=vec2(dot(instanceMatrix[0].xz,vec2(-.49,.87))/dot(instanceMatrix[0].xz,instanceMatrix[0].xz),dot(instanceMatrix[2].xz,vec2(-.49,.87))/dot(instanceMatrix[2].xz,instanceMatrix[2].xz));
+        vec4 v=modelViewMatrix*instanceMatrix*vec4(position,1.);
+        v.xyz*=1.-.09/length(v.xyz);                      // the ground is not quite as smooth as it is said to be: stay in front of it
+        gl_Position=deep>0.?projectionMatrix*v:vec4(0.,0.,2.,1.);
+      }`,
+    fragmentShader: `varying vec2 vQ,vSun; varying float vDeep;
+      // how deep it is there: the sole and the heel, and not much between them
+      float dent(vec2 q){
+        float sole=length((q-vec2(.015,.15))/vec2(.135+.05*smoothstep(-.12,.1,q.y),.3)),heel=length((q-vec2(0.,-.31))/vec2(.135,.155));
+        return max(1.-smoothstep(.72,1.,min(sole,heel)),.45*(1.-smoothstep(.5,1.,length((q-vec2(.03,-.12))/vec2(.1,.2)))));
+      }
+      void main(){
+        float d=dent(vQ),e=dent(vQ+vSun*.03)-dent(vQ-vSun*.03);
+        float dark=d*.6+max(-e,0.)*.3,light=max(e,0.)*.8*(1.-d*.8);
+        float a=max(dark,light)*vDeep;
+        gl_FragColor=vec4(mix(vec3(.52,.36,.36),vec3(1.,.99,.985),light/(dark+light+1e-4)),a);
+      }`
+  }), n);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.frustumCulled = false;
+  m.renderOrder = 1;
+  // print i lies at x, y, z on the snow, its tip towards `turn` as a person is turned; every second one is a right foot.
+  // `size` is that of the person, `strength` goes from 1, just made, to 0, full of snow again
+  m.put = (i, x, y, z, turn, size, strength = 1) => {
+    m.setMatrixAt(i, one.compose(p.set(x, y, z), q.setFromAxisAngle(up, turn), s.set(i % 2 ? 0.38 : -0.38, 1, 0.38).multiplyScalar(size)));
+    deep.array[i] = strength;
+    deep.needsUpdate = m.instanceMatrix.needsUpdate = true;
+  };
   return m;
 }

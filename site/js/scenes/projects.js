@@ -4,10 +4,12 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun } from "../gl/light.js";
 import { acts } from "../gl/acts.js";
+import { alive } from "../gl/alive.js";
 import { hole, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { crowd } from "../gl/people.js";
 import { field, flakes, level } from "../gl/snow.js";
+import { wind } from "../gl/weather.js";
 import { SETTLED } from "../state.js";
 import { ease, pop } from "../util.js";
 
@@ -53,8 +55,7 @@ export default function projects(renderer, list, people) {
   scene.background.colorSpace = THREE.SRGBColorSpace;
   scene.fog = new THREE.FogExp2(SKY[1], 0.006);
   scene.environment = studio(renderer, "#ab8b89", [["#fff6f0", 2.4, 9, 6, -6, 9, 6], ["#fffaf8", 0.9, 12, 12, 0, 12, 0]]);
-  const key = sun(2.5, [-5, 6.5, 9], 14), ground = field(), snow = flakes(420, [34, 14, 26], 0.16);
-  snow.position.set(0, 6, 1);
+  const key = sun(2.5, [-5, 6.5, 9], 14), ground = field(), snow = flakes();
   scene.add(ground, snow, key, key.target);
 
   /* the heading, and the ball that comes out of its o */
@@ -70,7 +71,7 @@ export default function projects(renderer, list, people) {
     box.userData.i = i;
     g.add(box);
     scene.add(g);
-    return { g, box, act: null, up: 0, run: i * 1.9, pace: 1, at: new THREE.Vector3(), size: 1 };
+    return { g, box, act: null, live: null, up: 0, run: i * 1.9, pace: 1, at: new THREE.Vector3(), size: 1 };
   });
 
   const page = document.getElementById("projects"), heading = page.querySelector("h2"), names = [...page.querySelectorAll("button")];
@@ -86,16 +87,21 @@ export default function projects(renderer, list, people) {
   // everyone stands on the snow, wherever it is just there
   const ground0 = (x, z) => level(x / k, z / k) * k * DRIFT;
   function stand() {
-    all.forEach(({ g, act, at, size }) => {
+    all.forEach(({ g, act, live, at, size }) => {
       if (!act) return;
       const s = Math.sin(g.rotation.y), c = Math.cos(g.rotation.y), high = (x, z) => (ground0(at.x + (x * c + z * s) * size, at.z + (z * c - x * s) * size) - at.y) / size;
       act.who.forEach(({ m }) => { m.position.y = high(m.position.x, m.position.z); });
-      if (act.things) act.things.position.y = Math.min(...[-0.9, 0, 0.9].flatMap((x) => [-0.3, 0.4].map((z) => high(x, z))));
+      const low = Math.min(...[-0.9, 0, 0.9].flatMap((x) => [-0.3, 0.4].map((z) => high(x, z))));       // of what stands around, no leg hangs in the air
+      if (act.things) act.things.position.y = low;
+      if (live) { live.g.position.y = act.things ? low : 0; live.floor = (x, z) => high(x, z) - live.g.position.y; }
     });
   }
   function bring(data) {
-    const make = acts(crowd(data));
-    all.forEach((a, i) => { a.act = make(list[i].act); a.g.add(a.act.g); });
+    const make = acts(crowd(data)), stir = alive();
+    all.forEach((a, i) => {
+      a.g.add((a.act = make(list[i].act)).g);
+      if ((a.live = stir(list[i].act))) a.g.add(a.live.g);
+    });
   }
   if (people) bring(people);
 
@@ -120,6 +126,8 @@ export default function projects(renderer, list, people) {
       ground.scale.set(k, k * DRIFT, k);
       scene.fog.density = 0.26 / far;
       look(0, pitch);
+      snow.fit(cam, far);
+      ground.fit(far);
       eye.copy(cam.position);
       cam.updateMatrixWorld();
       let wide = 0;
@@ -173,6 +181,7 @@ export default function projects(renderer, list, people) {
     },
 
     update(t, dt, p, still) {
+      const T = still ? 6 : t, blow = wind(T);
       now = t;
       all.forEach((a, i) => {
         const born = still ? 1 : pop((t - since - 0.08 - i * 0.08) / 0.95), pace = over < 0 || i === over ? 1 : 0.2;
@@ -182,7 +191,9 @@ export default function projects(renderer, list, people) {
         a.run += dt * a.pace;
         a.g.scale.setScalar(a.size * (1 + a.up * 0.07) * Math.max(0.001, born));
         a.box.scale.setScalar(1 / (1 + a.up * 0.05));      // what you point at stays about where it was, or it would slip away and come back
-        if (a.act && a.g.visible) a.act.step(still ? 6 : a.run);
+        if (!a.act || !a.g.visible) return;
+        a.act.step(still ? 6 : a.run);
+        if (a.live) a.live.step(still ? 6 : a.run, blow, still);
       });
       word.forEach((l, i) => {
         const born = still ? 1 : pop((t - 0.05 - i * 0.07) / 0.9);
@@ -190,7 +201,9 @@ export default function projects(renderer, list, people) {
       });
       const wide = still ? 0 : gulp(t - came);
       o.m.scale.set(1 + wide, 1 - wide * 0.8, 1);
-      snow.tick(still ? 6 : t);
+      ground.tick(T);
+      snow.tick(T);
+      snow.air(p.wx, p.wy, 0, p.on);
       look(p.x * 0.018, pitch + p.y * 0.015);
     },
 
