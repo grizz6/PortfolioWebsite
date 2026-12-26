@@ -120,30 +120,30 @@ const ACTS = {
   callers: { people: [["caller1", -0.72, 0, 0.15, 0], ["caller2", 0.02, 0.18, 0.45, 2.4], ["caller3", 0.7, 0.02, -0.35, 1]] },
   // mail goes out: one writes, one packs, one looks at a letter
   mail: {
-    people: [["typist", -0.52, -0.3, 0, 0, 0.012], ["packer", 0.25, -0.35, 0.05, 1], ["poster", 0.86, -0.05, -0.45, 0.6]],
+    people: [["typist", -0.6, -0.45, 0, 0, 0.012], ["packer", 0.2, -0.5, 0.05, 1], ["poster", 0.89, -0.2, -0.45, 0.6]],
     things(k) {
-      desk(k, 1.25, 0.56, [-0.28, 0.24]);
-      chair(k, [-0.5, -0.38]);
-      laptop(k, [-0.485, 0.74, 0.1]);
-      letters(k, 11, [0.12, 0.74, 0.02], 3);
-      letters(k, 7, [0.12, 0.74, 0.3], 7);
-      crate(k, [0.55, 0.3], -0.25, 2);
+      desk(k, 1.4, 0.56, [-0.36, 0.09]);
+      chair(k, [-0.58, -0.53]);
+      laptop(k, [-0.565, 0.74, -0.05]);
+      letters(k, 11, [0.07, 0.74, -0.13], 3);
+      letters(k, 7, [0.07, 0.74, 0.15], 7);
+      crate(k, [0.6, 0.14], -0.25, 2);
     }
   },
   // the one who answers, and the one who goes out
   dispatch: {
-    people: [["dispatcher", -0.42, -0.25, 0.35, 0, 0.01], ["paramedic", 0.72, 0.05, -0.3, 1.5]],
+    people: [["dispatcher", -0.44, -0.25, 0.35, 0, 0.01], ["paramedic", 0.82, 0.05, -0.3, 1.5]],
     things(k) {
-      desk(k, 1.3, 0.56, [-0.28, 0.26]);
-      chair(k, [-0.42, -0.33]);
-      screen(k, [0.16, 0.74, 0.24], -2.2);
-      lamp(k, [-0.78, 0.74, 0.36]);
+      desk(k, 1.4, 0.56, [-0.34, 0.26]);
+      chair(k, [-0.44, -0.33]);
+      screen(k, [0.14, 0.74, 0.24], -2.2);
+      lamp(k, [-0.87, 0.74, 0.36]);
     }
   },
   // a couple, a house, and the papers for it
-  home: { people: [["buyer1", -0.9, -0.05, 0.4, 0], ["buyer2", -0.42, 0.18, 0.35, 2], ["banker", 0.8, 0.05, -0.5, 1]], things(k) { house(k, [0.18, 0], -0.12); } },
+  home: { people: [["buyer1", -0.83, -0.05, 0.4, 0], ["buyer2", -0.35, 0.18, 0.35, 2], ["banker", 0.87, 0.05, -0.5, 1]], things(k) { house(k, [0.25, 0], -0.12); } },
   // two people read what companies have to say, and there is a lot of it
-  readers: { people: [["reader1", -0.48, 0, 0.25, 0], ["reader2", 0.5, 0.05, -0.3, 1.3]], things(k) { reports(k, 15, [0.02, 0, 0.12], 1); reports(k, 7, [-0.92, 0, 0.1], 5); reports(k, 4, [0.95, 0, 0.12], 9); } }
+  readers: { people: [["reader1", -0.55, 0, 0.25, 0], ["reader2", 0.43, 0.05, -0.3, 1.3]], things(k) { reports(k, 15, [-0.05, 0, 0.12], 1); reports(k, 7, [-0.98, 0, 0.1], 5); reports(k, 4, [0.88, 0, 0.12], 9); } }
 };
 
 // Returns make(name): { g, who, things, step(t) } with everything in g; `who` are the people, to put each on the snow.
