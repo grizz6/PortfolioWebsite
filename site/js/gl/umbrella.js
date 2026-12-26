@@ -5,21 +5,25 @@ import { painted, sheet } from "./surface.js";
 const RIBS = 32, TAU = Math.PI * 2;
 export const WIDE = 2.1;                 // how far the paper reaches
 const TOP = 0.9, SLOPE = Math.atan2(TOP, WIDE), RIB = Math.hypot(TOP, WIDE);
-export const STICK = 2.5;                // how long the stick is below the edge of the paper
+const STICK = 2.5;                // how long the stick is below the edge of the paper
 
-// What is dyed: w is 1 where the second colour goes, l the way from the middle to the edge, a the turn
+// What is dyed: w is 1 where the second colour goes, l the way from the middle to the edge, a the turn. A line between
+// two colours is as soft as a pixel is wide.
+const from = (at) => `smoothstep(-px_,px_,l-(${at}))`, band = (a, b) => `${from(a)}*(1.-${from(b)})`;
 const DYE = {
-  eye: "w=smoothstep(.6,.605,l)*smoothstep(.85,.845,l);",
-  ring: "w=smoothstep(.29,.295,l)*smoothstep(.43,.425,l)+smoothstep(.935,.94,l);",
-  star: "w=smoothstep(.0,.015,l-(.55+.12*sin(a*7.)))*smoothstep(.925,.92,l);",
-  rim: "w=max(smoothstep(.8,.805,l),smoothstep(.74,.745,l)*smoothstep(.765,.76,l));",
-  plain: "w=smoothstep(.96,.965,l);"
+  eye: `w=${band(".6", ".85")};`,
+  ring: `w=${band(".29", ".43")}+${from(".935")};`,
+  star: `w=${band(".55+.12*sin(a*7.)", ".925")};`,
+  rim: `w=max(${from(".8")},${band(".74", ".765")});`,
+  plain: `w=${from(".96")};`
 };
 const SNOW = "smoothstep(.5,.6,fb(vec3(p.xz*1.25,uSeed))+(.5-length(p.xz)/2.1)*.62)";
 const paint = (dye) => `
-  float a=atan(p.x,p.z),l=length(p.xz)/${WIDE.toFixed(1)},w=0.,out_=gl_FrontFacing?1.:-1.;${DYE[dye]}
+  float a=atan(p.x,p.z),l=length(p.xz)/${WIDE.toFixed(1)},w=0.,out_=gl_FrontFacing?1.:-1.,px_=max(.0025,length(fwidth(p.xz))/3.2);${DYE[dye]}
   c=mix(c,uDye,clamp(w,0.,1.));
-  float z=max(l,.12),k=smoothstep(1.-.04/z,1.-.014/z,abs(fract(a*${RIBS}./6.28318)-.5)*2.),f=vn(p*vec3(46.,16.,46.));       // k: along a rib, f: the fibres of the paper
+  float f=vn(p*vec3(46.,16.,46.));                       // the fibres of the paper
+  float z=max(l,.12),line=px_*${(RIBS * 3.2 / Math.PI / WIDE).toFixed(2)}/max(l,.1);      // how wide a pixel is there
+  float k=smoothstep(1.-.027/z-line,1.-.027/z+line,abs(fract(a*${RIBS}./6.28318)-.5)*2.)*min(1.,.04/z/line);     // along a rib; never thinner than a pixel, but fainter
   c*=(.94+.1*fb(p*4.))*(.96+.07*f);
   c=mix(c,c*.58,k*.6*step(0.,out_));
   c*=1.-.3*smoothstep(.012,.0,abs(l-.975));
@@ -27,7 +31,7 @@ const paint = (dye) => `
   float s=${SNOW}*step(0.,out_);
   c=mix(c,vec3(.93,.9,.89),s);
   e*=1.-s;
-  h=mix(k*.012*out_+f*.002,s*.03+vn(p*24.)*.004,s);
+  h=mix(k*.012*out_+f*.002,s*.022+vn(p*24.)*.004,s);
   r=mix(r,.95,s);`;
 
 // the paper hangs in a fold from rib to rib
