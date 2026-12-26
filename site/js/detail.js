@@ -46,7 +46,7 @@ function tell() {
 // tell the scene how much of the screen the words leave free, and where the name stands
 export function measure() {
   const h = window.innerHeight, a = el.out, b = el.foot;
-  if (!scene() || !a.offsetHeight || !b.offsetHeight) return;
+  if (!scene() || !el.text.offsetHeight) return;             // the page is not up; what is said about the object can be squeezed to nothing on a short screen
   const top = $("project").firstElementChild.offsetTop;
   const box = $("project").firstElementChild, size = parseFloat(getComputedStyle(el.text.firstElementChild).fontSize);
   const spots = [...el.text.querySelectorAll("h2 span")].map((l) => ({ x: box.offsetLeft + l.offsetLeft, y: top + l.offsetTop + l.offsetHeight / 2 + size * 0.363, size }));
