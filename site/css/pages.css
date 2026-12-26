@@ -5,7 +5,7 @@ ul { padding: 0; list-style: none; }
 h2, .role, .ask, .fig { font-weight: 900; letter-spacing: -0.045em; line-height: 0.95; text-wrap: balance; }
 
 .js main { position: fixed; inset: 0; z-index: 2; pointer-events: none; transition: opacity 0.4s; }
-.js.deep main { position: absolute; }     /* see js/edges.js */
+.js.deep main { position: absolute; overflow: clip; }     /* see js/edges.js */
 .js:not(.ready) main { opacity: 0; }
 .js.flying main { transition: none; will-change: transform, opacity; }
 .js.flying main.leaving { z-index: 3; }   /* js/words.js */
@@ -27,10 +27,10 @@ main.light .btn { background: var(--on); color: var(--ink); }
 /* projects: the heading holds the place of the one in the scene, which puts each name below its umbrella */
 .js #projects h2 { opacity: 0; }
 #projects { --word: clamp(56px, min(8vw, 14.5vh), 150px); --foot-room: 58; }
-#projects h2 { left: var(--gx); top: calc(var(--top) - 2px); font-size: var(--word); letter-spacing: -0.06em; }
-#w-list button { position: absolute; padding: 4px 8px; font-weight: 800; font-size: clamp(15px, 1.35vw, 22px); letter-spacing: -0.03em; line-height: 1.2; white-space: nowrap; transform: translateX(-50%); }
-#w-list span { position: absolute; left: 50%; top: 100%; width: max-content; max-width: max(var(--wide), 9em); font-size: 0.8em; line-height: 1.15; letter-spacing: -0.02em; text-align: center; text-wrap: balance; white-space: normal; color: var(--accent); text-shadow: 0 0 4px #f4eae6, 0 0 8px #f4eae6, 0 0 14px #f4eae6; opacity: 0; transform: translateX(-50%); transition: opacity 0.2s; pointer-events: none; }
-#w-list .on span { opacity: 1; }
+.js #projects h2 { left: var(--gx); top: calc(var(--top) - 2px); font-size: var(--word); letter-spacing: -0.06em; }
+.js #w-list button { position: absolute; padding: 4px 8px; font-weight: 800; font-size: clamp(15px, 1.35vw, 22px); letter-spacing: -0.03em; line-height: 1.2; white-space: nowrap; transform: translateX(-50%); }
+.js #w-list span { position: absolute; left: 50%; top: 100%; width: max-content; max-width: max(var(--wide), 9em); font-size: 0.8em; line-height: 1.15; letter-spacing: -0.02em; text-align: center; text-wrap: balance; white-space: normal; color: var(--accent); text-shadow: 0 0 4px #f4eae6, 0 0 8px #f4eae6, 0 0 14px #f4eae6; opacity: 0; transform: translateX(-50%); transition: opacity 0.2s; pointer-events: none; }
+.js #w-list .on span { opacity: 1; }
 #w-list button:focus-visible { outline-offset: -1px; }
 
 /* about: the heading holds the place of the one in the scene */
@@ -73,6 +73,7 @@ html:not(.js) :is(nav, .links) { display: flex; flex-wrap: wrap; gap: 4px 20px; 
 html:not(.js) section { padding-top: 56px; }
 html:not(.js) :is(h1, h2) { margin-bottom: 0.3em; font-size: clamp(44px, 9vw, 84px); font-weight: 900; line-height: 0.95; letter-spacing: -0.05em; }
 html:not(.js) article { padding: 14px 0; }
+html:not(.js) #w-list span { display: block; }
 html:not(.js) .more { display: block; max-width: none; margin-top: 1em; }
 html:not(.js) .lead { width: auto; max-width: none; }
 html:not(.js) #contact h2 { font-size: clamp(44px, 9vw, 84px); color: var(--accent); }

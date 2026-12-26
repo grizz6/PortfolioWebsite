@@ -32,7 +32,7 @@
   #p-foot .say + .tags { margin-top: 0; }
 
   #projects { --word: clamp(56px, min(21.5vw, 12vh), 160px); --foot-room: 54; }
-  #w-list button { font-size: clamp(14px, 3.7vw, 22px); }
+  .js #w-list button { font-size: clamp(14px, 3.7vw, 22px); }
 
   #about { --word: clamp(50px, min(16.4vw, 9vh), 110px); }
   #about h2 { top: var(--top); }
@@ -118,8 +118,7 @@
   .turns { margin-top: 0; }
   .turns button { min-height: 36px; font-size: 14px; }
   #projects { --word: 46px; --foot-room: 30; }
-  #projects h2 { top: calc(var(--top) - 2px); }
-  #w-list button { font-size: 14px; }
+  .js #w-list button { font-size: 14px; }
   #about { --word: 30px; }
   #about h2 { top: calc(var(--top) - 6px); }
   .lead { top: calc(var(--top) + 26px); max-width: 33vw; font-size: 11.5px; line-height: 1.25; }
