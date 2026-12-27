@@ -136,12 +136,12 @@ export default function* contact(renderer) {
 
   // the words rise beside the cats that speak on this side of the tree, and stay in the part of the page where the tree is clear to see
   const speak = () => says.children.forEach((m) => {
-    const p = m.cat, q = p.mouth, f = (FAR - q.z) / FAR, y = H / 2 - q.y / f / unit, on = !p.far && p.act === "meow" && q.z > tree.group.position.z && y > room[0] && y < room[1];
+    const p = m.cat, q = p.mouth, f = (FAR - q.z) / FAR, up = q.y + k * (1.1 + p.since * 0.35), y = H / 2 - up / f / unit, on = !p.far && p.act === "meow" && q.z > tree.group.position.z && y > room[0] && y < room[1];
     m.visible = on;
     if (!on) return;
     const h = Math.max(24, Math.min(H * 0.052, 46)) * unit * f, side = q.x / f < middle[0] ? -1 : 1, half = h * WORD / 2, edge = (W / 2 - 8) * unit * f - half;
     m.scale.set(h * WORD, h, 1);
-    m.position.set(clamp(q.x + side * (half * 0.8 + k * 0.4), -edge, edge), q.y + k * (1.1 + p.since * 0.35), Math.max(q.z, 1));
+    m.position.set(clamp(q.x + side * (half * 0.8 + k * 0.4), -edge, edge), up, Math.max(q.z, 1));
     m.material.opacity = p.say;
   });
 
@@ -189,7 +189,7 @@ export default function* contact(renderer) {
       tree.group.scale.setScalar(k);
       tree.reach = (tall ? (box[3] / 2 + 80) * unit : HIGH / 2) / k0 + 2.8;
       const mz = 3.4, mf = (FAR - mz) / FAR, top = tall ? box[1] - 34 : 0, under = tall ? box[1] + box[3] + 66 : H;
-      room = tall ? [top + 90, under - 70] : [H * 0.14, H * 0.92];
+      room = tall ? [top + 60, under - 70] : [Math.max(80, H * 0.12), H * 0.92];
       mist.position.set(0, 0, mz);
       mist.scale.set(W * unit * mf * 1.3, HIGH * mf, 1);
       mist.material.uniforms.a.value.set(...(tall ? [1 - under / H, 1 - (under - 90) / H, 1 - (top + 80) / H, 1 - (top + 6) / H] : [0.0, 0.12, 0.84, 0.97]));
