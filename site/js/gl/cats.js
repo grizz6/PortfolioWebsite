@@ -40,7 +40,10 @@ const looks = () => Object.values(KINDS).flatMap(({ form, coat, mark, eyes, dark
 });
 
 /* ---------- how they move: seen from the side, x to the nose, y up; every bone is put where it belongs ---------- */
+export const LOW = new Set(["lie", "lounge", "curl", "doze"]);
+const ONCE = new Set(["leap", "stretch"]);       // these have an end
 const FPS = 24, B = 29, NECK = [1.72, 2.72, 0];
+const LIMB = [/^(lumbar|thorax|neck|head|scap|arm|fore|hand|ftoe)/, /^(thorax|neck|head|scap|arm|fore|hand|ftoe)/, /^(neck|head)/, /^head/];      // what moves with each part of the back
 const FAT = { pelvis: 1.12, lumbar: 1.22, thorax: 1.14, neck: 1.12, thighL: 1.1, thighR: 1.1, armL: 1.1, armR: 1.1 };
 function rig() {
   const Bn = data.head.bones, rest = {}, bones = Array.from({ length: B }, () => new THREE.Matrix4()), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3();
@@ -54,8 +57,9 @@ function rig() {
   // hind, fore: for left and right [x, y of the paw, how the foot above it stands, how the toes lie]
   const pose = (o) => {
     plump = o.fat;
-    let p = put("pelvis", o.at, o.p);
-    p = put("lumbar", p, o.l); p = put("thorax", p, o.t); p = put("neck", p, o.n); put("head", p, o.h || 0);
+    const joint = [put("pelvis", o.at, o.p)];
+    for (const [k, w] of [["lumbar", o.l], ["thorax", o.t], ["neck", o.n]]) joint.push(put(k, joint.at(-1), w));
+    put("head", joint[3], o.h || 0);
     let t = carry("pelvis", rest.tail0.a), z = 0; q.identity(); va.set(-1, 0, 0);
     for (let i = 0; i < 6; i++) { const d = o.tail(i), r = rest["tail" + i]; vb.set(...d).normalize(); q.premultiply(q2.setFromUnitVectors(va, vb)); va.copy(vb); bones[r.i].makeTranslation(t[0], t[1], z).multiply(m1.makeRotationFromQuaternion(q)).multiply(m2.makeTranslation(-r.a[0], -r.a[1], 0)); t = [t[0] + vb.x * r.l, t[1] + vb.y * r.l]; z += vb.z * r.l; }
     ["L", "R"].forEach((k, j) => {
@@ -64,16 +68,20 @@ function rig() {
       { const [x, y, w, f] = o.fore[j], a = carry("thorax", Bn["scap" + k][1]), sh = put("scap" + k, a, rest["scap" + k].w + (o.t - rest.thorax.w) * (o.free ?? 0.55) + clamp((x - a[0]) * 0.22, -0.3, 0.4)), l3 = rest["hand" + k].l, l1 = rest["arm" + k].l, l2 = rest["fore" + k].l, wr = near(sh, [x + cos(w) * l3, y + sin(w) * l3], (l1 + l2) * 0.99), el = knee(sh, wr, l1, l2, -1);
         put("arm" + k, sh, atan2(el[1] - sh[1], el[0] - sh[0])); put("fore" + k, el, atan2(wr[1] - el[1], wr[0] - el[0])); put("ftoe" + k, put("hand" + k, wr, w + PI), f); }
     });
+    // `curl`: how far the loins, the chest, the neck and the head turn round the upright, to its right
+    if (o.curl) for (let i = 3; i >= 0; i--) {
+      const [x, y] = joint[i], e = m1.makeTranslation(x, y, 0).multiply(m2.makeRotationY(-o.curl[i])).multiply(m2.makeTranslation(-x, -y, 0));
+      for (const k in rest) if (LIMB[i].test(k)) bones[rest[k].i].premultiply(e);
+    }
     return bones;
   };
   const wave = (u, i, k = 0.25) => k * sin(TAU * u - i * 0.75) * (0.3 + i * 0.22);
-  // sitting up, the tail around it, or hanging down behind when it sits at an edge
-  const sit = (hang) => (u) => {
+  // sitting up at an edge, the tail hanging down behind
+  const perch = (u) => {
     const b = 0.012 * sin(TAU * 2 * u), y = 0.62 + b, t = 63 * rad;
     return pose({ at: [-1.24, y - 0.1], p: 42 * rad, l: 60 * rad, t: t + b, n: 58 * rad + b * 2, h: 0.02, free: 0.35, fat: { pelvis: 1.45, lumbar: 1.42, thorax: 1.16, thighL: 1.35, thighR: 1.35 },
       hind: [[-0.12, 0.11, 178 * rad, 0], [-0.12, 0.11, 178 * rad, 0]], fore: [[0.36, 0.13, 100 * rad, 0], [0.42, 0.13, 100 * rad, 0]],
-      tail: hang ? (i) => { const w = wave(u, i, 0.3); return i < 1 ? [-1, -0.35, 0.05] : i < 2 ? [-0.7, -0.9, w * 0.5] : [-0.12 + 0.05 * i, -1, w + (i > 4 ? 0.35 : 0)]; }
-        : (i) => [[-0.6, -0.5, 0.55], [-0.1, -0.12, 1], [0.7, 0, 0.75], [1, 0, 0.15], [1, 0, -0.1], [0.95, 0.12 + max(0, wave(u, i, 0.5)), -0.35]][i] });
+      tail: (i) => { const w = wave(u, i, 0.3); return i < 1 ? [-1, -0.35, 0.05] : i < 2 ? [-0.7, -0.9, w * 0.5] : [-0.12 + 0.05 * i, -1, w + (i > 4 ? 0.35 : 0)]; } });
   };
   // lying with its paws out in front
   const lie = (hang) => (u) => {
@@ -82,6 +90,31 @@ function rig() {
       hind: [[-0.42, 0.11, 176 * rad, 0], [-0.42, 0.11, 176 * rad, 0]], fore: [[1.72, 0.12, 168 * rad, 0], [1.6, 0.12, 168 * rad, 0]],
       tail: hang ? (i) => { const w = wave(u, i, 0.34); return i < 1 ? [-1, -0.5, 0.1] : [-0.35 + 0.05 * i, -1, w]; } : (i) => [[-1, -0.55, 0.15], [-0.9, -0.1, 0.5], [-0.45, 0, 0.9], [0.3, 0, 1], [0.85, 0, 0.5], [1, 0.05 + max(0, wave(u, i, 0.4)), 0]][i] });
   };
+  // asleep in a ring, its tail round its nose
+  const curl = (u) => {
+    const b = 0.022 * sin(TAU * 2 * u);
+    return pose({ at: [-0.6, 0.8], p: 0.1, l: 0.04 + b, t: -0.14 - b, n: -0.26, h: -0.12, free: 0, curl: [0.75, 1.0, 0.7, 0.2], fat: { pelvis: 1.28, lumbar: 1.3 + b, thorax: 1.2 + b, thighL: 1.2, thighR: 1.2 },
+      hind: [[0.72, 0.11, 178 * rad, 0], [0.6, 0.11, 178 * rad, 0]], fore: [[1.7, 0.12, 178 * rad, 0], [1.6, 0.12, 178 * rad, 0]],
+      tail: (i) => [[-0.7, -0.75, 0.55], [-0.45, -0.5, 1], [-0.1, 0, 1], [0.15, 0, 1], [0.6, 0, 0.9], [1, 0.02, 0.5]][i] });
+  };
+  // asleep with its chin on its paws
+  const doze = (u) => {
+    const b = 0.024 * sin(TAU * 2 * u);
+    return pose({ at: [-1.42, 0.82], p: 0.3, l: 0.1 + b, t: -0.12 - b, n: -0.12, h: -0.16, free: 0, fat: { pelvis: 1.3, lumbar: 1.34 + b, thorax: 1.2 + b, thighL: 1.25, thighR: 1.25 },
+      hind: [[-0.42, 0.11, 176 * rad, 0], [-0.42, 0.11, 176 * rad, 0]], fore: [[1.95, 0.12, 176 * rad, 0], [1.85, 0.12, 176 * rad, 0]],
+      tail: (i) => { const w = wave(u, i, 0.12); return i < 1 ? [-1, -0.5, 0.1] : [-0.35 + 0.05 * i, -1, w]; } });
+  };
+  // down in front, up behind, and slowly back again
+  const stretch = (u) => {
+    const k = sm(sin(PI * u) * 1.5), t = mix(-0.03, -0.62, k);
+    return pose({ at: [mix(-1.42, -1.2, k), mix(2.1, 2.28, k)], p: mix(0.15, 0.1, k), l: mix(0.07, -0.42, k), t, n: mix(0.62, 0.42, k), h: mix(0, 0.12, k), free: 0.2,
+      hind: [[-1.06, 0.13, 104 * rad, 0], [-1.06, 0.13, 104 * rad, 0]], fore: [[mix(1.02, 2.0, k), 0.13, mix(104, 150, k) * rad, 0], [mix(1.02, 1.86, k), 0.13, mix(104, 150, k) * rad, 0]],
+      tail: (i) => { const a = PI - mix(0.1, 0.75, k) - i * mix(0.05, 0.12, k); return [cos(a), sin(a), wave(u * 2, i, 0.12)]; } });
+  };
+  // low on its paws, ready to jump
+  const crouch = (u) => pose({ at: [-1.36, 1.24 + 0.02 * sin(TAU * u)], p: 0.2, l: 0.02, t: -0.12, n: 0.5, h: 0.1, free: 0.3, fat: { thighL: 1.25, thighR: 1.25 },
+    hind: [[-0.86, 0.12, 128 * rad, 0], [-0.74, 0.12, 128 * rad, 0]], fore: [[1.15, 0.12, 120 * rad, 0], [1.27, 0.12, 120 * rad, 0]],
+    tail: (i) => { const a = PI + 0.25 - i * 0.12; return [cos(a), sin(a), 0.5 * sin(TAU * u - i * 0.8) * (0.2 + i * 0.12)]; } });
   // in the air, from the push to the landing
   const leap = (u) => {
     const k = sm(u * 2.2) * (1 - sm(u * 2.4 - 1.35)), lean = mix(0.75, -0.55, sm(u));
@@ -89,19 +122,18 @@ function rig() {
       hind: [0, 0.12].map((o) => [mix(-1.0, -3.0, k) + o, mix(0.45, 1.5 - lean * 1.1, k), mix(110, 20, k) * rad, mix(0, -1.6, k)]), fore: [0, 0.16].map((o) => [mix(1.3, 2.75, k) + o, mix(0.5, 2.0 + lean * 1.3, k), mix(110, 185, k) * rad, mix(0, 0.3, k)]),
       tail: (i) => { const a = PI + lean * 0.6 - 0.12 * i * (1 - u) + 0.2 * u * i * 0.4; return [cos(a), sin(a), 0]; } });
   };
-  return { sit: [sit(false), 6], perch: [sit(true), 5], lie: [lie(false), 7], lounge: [lie(true), 5], leap: [leap, 0.8] };
+  return { perch: [perch, 5], lie: [lie(false), 7], lounge: [lie(true), 5], curl: [curl, 7], doze: [doze, 7], stretch: [stretch, 3.4], crouch: [crouch, 0.7], leap: [leap, 0.8] };
 }
 // every frame of everything, three texels a bone
-function movements() {
-  if (tale) return tale;
+function* movements() {
   const r = rig(), rows = {}, names = Object.keys(r);
   let total = 0;
   for (const n of names) { const f = Math.round(r[n][1] * FPS); rows[n] = { at: total, f, len: r[n][1] }; total += f; }
   const T = new Float32Array(total * B * 12);
-  for (const n of names) for (let f = 0; f < rows[n].f; f++) r[n][0](f / rows[n].f).forEach((m, b) => { const e = m.elements; T.set([e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]], ((rows[n].at + f) * B + b) * 12); });
+  for (const n of names) for (let f = 0; f < rows[n].f; f++, f % 48 || (yield)) r[n][0](f / rows[n].f).forEach((m, b) => { const e = m.elements; T.set([e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]], ((rows[n].at + f) * B + b) * 12); });
   const tex = new THREE.DataTexture(T, B * 3, total, THREE.RGBAFormat, THREE.FloatType);
   tex.needsUpdate = true;
-  return tale = { rows, tex };
+  tale = { rows, tex };
 }
 
 /* ---------- the fur: a small block of hair roots that repeats: how near the closest hair is, its number, and soft clumps ---------- */
@@ -123,11 +155,11 @@ function* hairs() {
 // what takes a while and is needed only once, in pieces
 export function* groom() {
   if (!block) yield* hairs();
-  movements();
+  if (!tale) yield* movements();
 }
 
 // what every program of a cat starts with: the pose, the turn of the head, and the shape of the kind
-const POSE = `uniform highp sampler2D uPose; in vec4 bi, bw; in vec4 aA, aB; in vec4 m0, m1, m2; in vec4 aLook; uniform vec4 uKind[${Object.keys(KINDS).length * 5}];
+const POSE = `uniform highp sampler2D uPose; in vec4 bi, bw; in vec4 aA, aB; in vec4 m0, m1, m2; in vec4 aLook, aSay; uniform vec4 uKind[${Object.keys(KINDS).length * 5}];
   #define kind(i) uKind[int(aB.w + .5) * 5 + i]
   #define form kind(0)
   mat4 row(int b, int r){ b *= 3; return mat4(texelFetch(uPose, ivec2(b, r), 0), texelFetch(uPose, ivec2(b + 1, r), 0), texelFetch(uPose, ivec2(b + 2, r), 0), vec4(0., 0., 0., 1.)); }
@@ -137,6 +169,8 @@ const POSE = `uniform highp sampler2D uPose; in vec4 bi, bw; in vec4 aA, aB; in 
   float ofHead(){ vec4 h = vec4(equal(ivec4(bi), ivec4(4))); return dot(h, bw); }
   mat3 nod(){ float a = aLook.x, b = aLook.y, c = aLook.w; mat3 Y = mat3(cos(a), 0., -sin(a), 0., 1., 0., sin(a), 0., cos(a)), Z = mat3(cos(b), sin(b), 0., -sin(b), cos(b), 0., 0., 0., 1.), X = mat3(1., 0., 0., 0., cos(c), sin(c), 0., -sin(c), cos(c)); return Y * Z * X * form.z; }
   const vec3 NECK = vec3(${NECK.map((v) => v.toFixed(2)).join()});
+  /* the lower jaw, as far down as it says */
+  vec3 jaw(vec3 p, float w){ float k = aSay.x * w * smoothstep(2.615, 2.575, p.y) * smoothstep(2.02, 2.24, p.x), c = cos(k * .62), s = sin(k * .62); vec2 h = vec2(2.06, 2.6), d = p.xy - h; p.xy = h + vec2(d.x * c + d.y * s, d.y * c - d.x * s); return p; }
   /* more or less of it around the ribs and the belly, a little on the legs, and the ears */
   vec3 build(vec3 p, vec3 n, float w){
     float body = smoothstep(.95, 1.6, p.y) * smoothstep(-1.95, -1.35, p.x) * (1. - w), legs = (1. - smoothstep(.7, 1.3, p.y)) * smoothstep(.05, .3, p.y) * step(-1.8, p.x);
@@ -148,15 +182,16 @@ const END = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 const OUT = "layout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n#include <common>\n";
 
 const FUR = (shells) => `${POSE}
-  in vec4 nor, gro, ext; out vec3 N, G, W, R, M; out float H, O, Len; flat out vec4 vTip, vDark, vMark; flat out float bare;
-  void main(){ float w = ofHead(); mat3 q = nod(), q1 = q / form.z; vec3 p0 = build(position, nor.xyz, w), n0 = mix(nor.xyz, q1 * nor.xyz, w), g0 = mix(gro.xyz, q1 * gro.xyz, w); p0 = mix(p0, q * (p0 - NECK) + NECK, w);
+  in vec4 nor, gro, ext; out vec3 N, G, W, R, M; out float H, O, Len; flat out vec4 vTip, vDark, vMark; flat out float bare, say, awake;
+  void main(){ float w = ofHead(); mat3 q = nod(), q1 = q / form.z; vec3 p0 = build(jaw(position, w), nor.xyz, w), n0 = mix(nor.xyz, q1 * nor.xyz, w), g0 = mix(gro.xyz, q1 * gro.xyz, w); p0 = mix(p0, q * (p0 - NECK) + NECK, w);
     float tail = smoothstep(-1.7, -2.3, position.x), ruff = smoothstep(.7, 1.2, position.x) * smoothstep(2.1, 1.6, position.x);
     mat4 st = stand(), m = st * skin(); mat3 r = mat3(m); float size = length(st[0].xyz), L = ext.x * .5 * form.y * (1. + max(0., form.y - 1.2) * (tail * 1.6 + ruff * .6)) * mix(1., min(1., 1.25 / max(1., form.y)), w); vec3 n = normalize(r * n0), g = normalize(r * g0 + 1e-4);
     float h = float(gl_InstanceID % ${shells}) / ${(shells - 1).toFixed(1)}; vec4 p = m * vec4(p0, 1.); p.xyz += (n * h * (.72 - .22 * h) + g * (h * .42 + h * h * .62)) * L * size;
-    N = n; G = g; R = position; H = h; O = gro.w; M = ext.yzw; Len = L; vTip = kind(1); vDark = kind(2); vMark = kind(3); bare = step(form.y, .01); vec4 ww = modelMatrix * p; W = ww.xyz; N = normalize(mat3(modelMatrix) * N); G = normalize(mat3(modelMatrix) * G); gl_Position = projectionMatrix * viewMatrix * ww; }`;
+    N = n; G = g; R = position; H = h; O = gro.w; M = ext.yzw; Len = L; vTip = kind(1); vDark = kind(2); vMark = kind(3); bare = step(form.y, .01); say = aSay.x; awake = aLook.z; vec4 ww = modelMatrix * p; W = ww.xyz; N = normalize(mat3(modelMatrix) * N); G = normalize(mat3(modelMatrix) * G); gl_Position = projectionMatrix * viewMatrix * ww; }`;
 
-const COAT = `precision highp sampler3D; uniform sampler3D hair; in vec3 N, G, W, R, M; in float H, O, Len; flat in vec4 vTip, vDark, vMark; flat in float bare; ${OUT} ${LIGHT}
-  void main(){ float cov = 1.; vec4 a = texture(hair, R * mix(3.1, 4.9, step(.15, M.z))), b = texture(hair, R * .62 + .37); float id = a.g, cl = b.b, len = clamp(.34 + .42 * id + .9 * (cl - .42), .16, 1.);
+const COAT = `precision highp sampler3D; uniform sampler3D hair; in vec3 N, G, W, R, M; in float H, O, Len; flat in vec4 vTip, vDark, vMark; flat in float bare, say, awake; ${OUT} ${LIGHT}
+  void main(){ float inside = smoothstep(.04, .2, say) * smoothstep(2.618, 2.606, R.y) * smoothstep(2.572, 2.584, R.y) * smoothstep(2.12, 2.2, R.x); if (H > 0. && inside > .3) discard;
+    float cov = 1.; vec4 a = texture(hair, R * mix(3.1, 4.9, step(.15, M.z))), b = texture(hair, R * .62 + .37); float id = a.g, cl = b.b, len = clamp(.34 + .42 * id + .9 * (cl - .42), .16, 1.);
     if (H > 0.) { float k = H / len; if (k > 1. || Len < .004) discard; float th = .64 - .44 * k, w = max(fwidth(a.r), .02); cov = clamp((th - a.r) / w + .5, 0., 1.); if (cov < .3) discard; }
     float up = mix(H, 1., bare);
     vec3 n = normalize(N), v = normalize(cameraPosition - W), T = normalize(G + n * .55 + (vec3(id, fract(id * 7.3), fract(id * 13.7)) - .5) * .24);
@@ -174,20 +209,25 @@ const COAT = `precision highp sampler3D; uniform sampler3D hair; in vec3 N, G, W
     x += ao * mix(.35, 1., black) * (1. - bare) * (s1 * vec3(.2, .185, .17) * (.6 + id * .5) + s2 * vec3(.055, .045, .04) + s3 * vec3(.07, .026, .024));
     x += edge * ao * (clamp(nm + .6, 0., 1.) * vec3(.62, .5, .4) * mix(.25, .75, black) + clamp(-n.y + .2, 0., 1.) * vec3(.16, .02, .03)) * (.35 + .65 * H);
     vec3 nose = mix(vec3(.5, .2, .18), vec3(.075, .035, .034), black) * (.4 + dk) + pow(max(0., dot(n, hk)), 38.) * .16, ear = mix(vec3(.62, .3, .26), vec3(.13, .05, .043), black) * (.35 + dk * .8) * mix(.5, 1., O), lid = vec3(.012, .008, .008);
-    x = mix(x, ear, smoothstep(.35, .95, M.z) * (1. - H * .75)); x = mix(x, lid, smoothstep(.25, .7, M.y)); x = mix(x, nose, smoothstep(.2, .7, M.x));
+    x = mix(x, ear, smoothstep(.35, .95, M.z) * (1. - H * .75)); x = mix(x, lid, smoothstep(.25, .7, M.y) * mix(.25, 1., awake)); x = mix(x, nose, smoothstep(.2, .7, M.x));
+    /* in its mouth: dark at the back, with a tongue */
+    x = mix(x, mix(vec3(.16, .02, .035), vec3(.82, .3, .32), smoothstep(2.598, 2.588, R.y) * smoothstep(.1, .06, abs(R.z))) * (.45 + dk * .6), inside);
     gl_FragColor = vec4(x, 1.); ${END} }`;
 
 // the eyes: a wet ball with an iris set behind the surface
-const BALL = (eye, head) => `${POSE} in float side; uniform mat3 E[2]; out vec3 L, W, Nw, Lv; out float open; flat out vec4 tone;
+const BALL = (eye, head) => `${POSE} in float side; uniform mat3 E[2]; out vec3 L, W, Nw, Lv; out float open; flat out vec4 tone, lid;
   void main(){ mat3 e = E[int(side)], q = nod(); vec3 c = vec3(${head[0] + eye.c[0]}, ${head[1] + eye.c[1]}, ${eye.c[2]} * (1. - 2. * side)); mat4 m = modelMatrix * stand() * skin(); vec3 mid = (m * vec4(q * (c - NECK) + NECK, 1.)).xyz; mat3 F = mat3(m) * q * e; float r = ${eye.r.toFixed(4)};
-    L = position; vec3 w = mid + F * position * r; W = w; Nw = normalize(F * position); float k = dot(F[0], F[0]); Lv = transpose(F) * (cameraPosition - mid) / (k * r); open = aLook.z; tone = kind(4); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
-const IRIS = `in vec3 L, W, Nw, Lv; in float open; flat in vec4 tone; ${OUT} ${LIGHT}
+    L = position; vec3 w = mid + F * position * r; W = w; Nw = normalize(F * position); float k = dot(F[0], F[0]); Lv = transpose(F) * (cameraPosition - mid) / (k * r); open = aLook.z; tone = kind(4); lid = kind(3).w > .5 && kind(3).w < 1.5 ? kind(3) : kind(1); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
+const IRIS = `in vec3 L, W, Nw, Lv; in float open; flat in vec4 tone, lid; ${OUT} ${LIGHT}
   float hs(float x){ return fract(sin(x * 127.1) * 43758.5); } float ns(float x){ float i = floor(x), f = fract(x); return mix(hs(i), hs(i + 1.), f * f * (3. - 2. * f)); }
   void main(){ vec3 n = normalize(L), v = normalize(Lv - L), r = refract(-v, n, .75), p = n + r * (.28 / max(.25, -r.z)); vec2 q = p.xy; float d = length(q), a = atan(q.y, q.x), fib = ns(a * 22. + 3.) * .5 + ns(a * 51.) * .3 + ns(a * 9. + d * 6.) * .35;
     vec3 iris = mix(vec3(.62, .23, .012), vec3(1., .56, .06), smoothstep(.2, .72, d) * .7 + fib * .4); iris = mix(iris, tone.rgb * (.65 + .6 * smoothstep(.2, .72, d)), tone.a) * (.5 + .8 * fib); iris = mix(iris, iris * vec3(.6, .45, .4), smoothstep(.32, .18, d) * .6); iris *= 1. - smoothstep(.72, .88, d) * .96;
     float w = .13, sl = abs(q.y) > .62 ? 1. : smoothstep(0., .035, abs(q.x) / w - (1. - pow(abs(q.y) / .62, 2.))); iris *= sl * mix(.4, 1.2, smoothstep(.75, -.35, q.y));
     vec3 nw = normalize(Nw), vw = normalize(cameraPosition - W); float g = pow(max(0., dot(nw, normalize(KEY + vw))), 300.) * 2.4 + pow(max(0., dot(nw, normalize(FILL + vw))), 120.) * .22;
-    vec3 z = iris * (.9 + .4 * max(0., dot(nw, FILL))) + g; float ld = max(L.y - mix(-.9, 1., open), -L.y - mix(.35, 1., open)); z = mix(z, vec3(.012, .008, .008), smoothstep(-.03, .03, ld)); gl_FragColor = vec4(z, 1.); ${END} }`;
+    vec3 z = iris * (.9 + .4 * max(0., dot(nw, FILL))) + g; /* the lids: they meet low on the eye, in a dark line that curves */
+    float line = -.42 + .3 * L.x * L.x, up = L.y - mix(line, 1., open), low = mix(line, -1., open) - L.y, ld = max(up, low);
+    vec3 skin = lid.rgb * (clamp(dot(nw, KEY) * .55 + .45, 0., 1.) + .16) * .8; skin = mix(vec3(.012, .008, .008), skin, smoothstep(.05, .2, ld) * smoothstep(.75, .3, open));
+    z = mix(z, skin, smoothstep(-.03, .03, ld)); gl_FragColor = vec4(z, 1.); ${END} }`;
 
 // whiskers: thin threads that hang a little
 function whiskers(X) {
@@ -209,7 +249,8 @@ function whiskers(X) {
 
 // shells: how many layers the fur has; fine: the body with more faces
 export function clowder({ shells = 14, fine = true } = {}) {
-  const g = new THREE.Group(), list = [], { head, file, start } = data, lod = head.lod[fine ? 0 : 1], { rows, tex } = movements();
+  for (const all = groom(); !all.next().done;);
+  const g = new THREE.Group(), list = [], { head, file, start } = data, lod = head.lod[fine ? 0 : 1], { rows, tex } = tale;
   const at = (K, n, c) => new K(file, start + lod[n], c), own = {}, changing = [], shapes = [], Y = new THREE.Vector3(0, 1, 0);
   const M = new THREE.Matrix4(), V = new THREE.Vector3(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), back = new THREE.Quaternion();
   // a shape that is there once for every cat, or `per` times
@@ -239,19 +280,18 @@ export function clowder({ shells = 14, fine = true } = {}) {
   return Object.assign(g, {
     cats: list,
     add(o) {
-      const p = { kind: "black", clip: "sit", mix: 0, over: 0.35, t: 0, x: 0, y: 0, z: 0, turn: 0, size: 1, yaw: 0, nod: 0, tilt: 0, blink: Math.random() * 6, far: false, ...o };
+      const p = { kind: "black", clip: "perch", mix: 0, over: 0.35, t: 0, x: 0, y: 0, z: 0, turn: 0, size: 1, yaw: 0, nod: 0, tilt: 0, say: 0, shut: 0, blink: Math.random() * 6, far: false, ...o };
       p.was = p.clip;
       p.t0 = p.t;
       p.play = (c, over = 0.35) => {
         if (c === p.clip) return;
-        Object.assign(p, { was: p.clip, t0: p.t, clip: c, t: c === "leap" ? 0 : p.t, mix: 1, over });
+        Object.assign(p, { was: p.clip, t0: p.t, clip: c, t: ONCE.has(c) ? 0 : p.t, mix: 1, over });
       };
       list.push(p);
       return p;
     },
     build() {
-      for (const g = groom(); !g.next().done;);
-      for (const k of ["m0", "m1", "m2", "aA", "aB", "aLook"]) own[k] = new Float32Array(list.length * 4);
+      for (const k of ["m0", "m1", "m2", "aA", "aB", "aLook", "aSay"]) own[k] = new Float32Array(list.length * 4);
       const pose = { uPose: { value: tex }, uKind: { value: looks() } }, coat = new THREE.Mesh(body(shells), program({ ...pose, hair: { value: block } }, FUR(shells), COAT));
 
       /* its shadow: only the body */
@@ -290,7 +330,7 @@ export function clowder({ shells = 14, fine = true } = {}) {
     },
     // turns a head towards a point of the space the cats are in
     aim(p, x, y, z, e, k = 1) {
-      const lying = p.clip === "lie" || p.clip === "lounge";
+      const lying = LOW.has(p.clip);
       V.set(x - p.x, y - p.y, z - p.z).applyQuaternion(back.setFromAxisAngle(Y, p.turn).invert()).divideScalar(p.size);
       V.y -= lying ? 1.9 : 2.9;
       V.x -= lying ? 1.9 : 0.4;
@@ -299,7 +339,7 @@ export function clowder({ shells = 14, fine = true } = {}) {
     },
     tick(dt) {
       const put = (o, i, clip, t, w) => {
-        const r = rows[clip], once = clip === "leap", f = (once ? min(t / r.len, 0.999) : mod(t / r.len, 1)) * r.f, a = Math.floor(f);
+        const r = rows[clip], once = ONCE.has(clip), f = (once ? min(t / r.len, 0.999) : mod(t / r.len, 1)) * r.f, a = Math.floor(f);
         o[i] = r.at + a;
         o[i + 1] = r.at + (once ? min(a + 1, r.f - 1) : (a + 1) % r.f);
         o[i + 2] = f - a;
@@ -319,7 +359,8 @@ export function clowder({ shells = 14, fine = true } = {}) {
         own.m0.set([e[0], e[4], e[8], e[12]], i);
         own.m1.set([e[1], e[5], e[9], e[13]], i);
         own.m2.set([e[2], e[6], e[10], e[14]], i);
-        own.aLook.set([p.yaw, p.nod, p.blink < 0 ? abs(p.blink / 0.1 + 1) : 1, p.tilt], i);
+        own.aLook.set([p.yaw, p.nod, min(1 - p.shut, p.blink < 0 ? abs(p.blink / 0.1 + 1) : 1), p.tilt], i);
+        own.aSay[i] = p.say;
         i += 4;
       });
       for (const [geo, per] of shapes) geo.instanceCount = i / 4 * per;
