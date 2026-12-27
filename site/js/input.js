@@ -18,7 +18,7 @@ const DO = {
   project: (hit) => openProject(hit.i),
   next: () => chooseNext(),
   part: (hit) => pickPart(hit.value),
-  letter: poke, dome: poke, stamp: poke, ink: poke
+  letter: poke, dome: poke, stamp: poke, ink: poke, cat: poke
 };
 
 let mouse = null, last = "", under = "", held = null, tapped = -1e9;

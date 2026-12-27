@@ -1,5 +1,5 @@
-// Contact: on the left a cat tree without an end, that turns round and round. The cats on it look at the pointer. Every few
-// seconds, or when you click, ribbons of ink wind over the page and leave the next colours behind. The dot of the i bounces
+// Contact: on the left a cat tree without an end, that turns round and round. The cats on it look at the pointer, and one that
+// you click says meow. Every few seconds, or when you click anywhere else, ribbons of ink wind over the page and leave the next colours behind. The dot of the i bounces
 // above the heading, and leads home.
 import * as THREE from "../vendor/three.module.min.js";
 import { daylight, sun, lacquer, paper } from "../gl/light.js";
@@ -53,6 +53,27 @@ export default function* contact(renderer) {
   mist.frustumCulled = false;
   yield;
 
+  /* what the cats say: a small word beside the head, in the colours of the page */
+  const says = new THREE.Group(), WORD = 2.7;                // how much wider than high it is
+  const saying = WORLDS.map(({ far, type }) => {
+    const c = document.createElement("canvas"), x = c.getContext("2d");
+    c.width = 256; c.height = Math.round(256 / WORD);
+    x.font = '900 82px "Inter Tight"'; x.textAlign = "center"; x.lineJoin = "round"; x.lineWidth = 11;
+    if ("letterSpacing" in x) x.letterSpacing = "-4px";
+    x.strokeStyle = far; x.fillStyle = type[0];
+    x.strokeText("meow", 126, 66); x.fillText("meow", 126, 66);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+  for (const p of tree.cats) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: saying[0], depthTest: false, depthWrite: false, toneMapped: false }));
+    m.visible = false;
+    m.cat = p;
+    says.add(m);
+  }
+  yield;
+
   const whirl = new Whirl(renderer), from = new THREE.Color(), to = new THREE.Color();
   const [side0, side1, say0, say1] = Array.from({ length: 4 }, () => new THREE.Color()), dye = (a, b) => whirl.lacquer(lacquer({ color: "#ffffff" }), a, b);
   const face = dye(from, to), side = dye(side0, side1), glass = dye(from, to), type = [face, side], loud = [dye(say0, say1), side];
@@ -63,19 +84,19 @@ export default function* contact(renderer) {
   // on a tall screen the two lines stand next to each other
   const ends = (row) => Math.max(...l.filter((o) => o.row === row).map((o) => o.x + o.w / 2)), join = ends(0) + TRACK * 2 + 0.176 - INDENT;
   words.add(dot);
-  scene.add(wall, tree.group, mist, words, key, key.target);
+  scene.add(wall, tree.group, mist, says, words, key, key.target);
 
   // In a picture the letters only throw their shadow and wear nothing. On the page they lie on top of the rest.
   const none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), letters = [...l.map((o) => o.m), dot];
   let worn = glass;                      // js/flight.js may have taken the glass off the ball
   const inked = (on) => { l.forEach((o) => { o.m.material = on ? (o.row ? loud : type) : none; }); if (!on) worn = dot.material; dot.material = on ? worn : none; };
-  const show = (on) => { wall.visible = tree.group.visible = mist.visible = on; };
+  const show = (on) => { wall.visible = tree.group.visible = mist.visible = says.visible = on; };
   letters.forEach((m, j) => { m.renderOrder = j ? 2 : 1; m.frustumCulled = false; });
   letters[0].onBeforeRender = (r, sc, c, g, m) => { if (m === face) { r.state.buffers.depth.setMask(true); r.clearDepth(); } };
   inked(true);
 
   const px2 = new THREE.Vector2(), clear = new THREE.Color(), spot = new THREE.Vector3();
-  let W = 1, H = 1, unit = 1, k = 1, middle = [0, 0], box = [0, 0, 0, 0], tall = false;
+  let W = 1, H = 1, unit = 1, k = 1, middle = [0, 0], box = [0, 0, 0, 0], room = [0, 0], tall = false;
   // `who` is the page to be, `shown` the one that is drawn: the old one goes on moving until the new one can be
   // seen, and only then becomes a picture
   let who = 0, shown = 0, first = true, spun = NEVER, came = 0, asked = 0, busy = NEVER, drawn = NEVER, blank = true, now = 0;
@@ -88,6 +109,7 @@ export default function* contact(renderer) {
     plaster.color.set(w.wall);
     mist.material.uniforms.c.value.set(w.far);
     tree.dress(four(shown));
+    says.children.forEach((m) => { m.material.map = saying[four(shown)]; });
     const old = before().type, now = world().type;
     from.set(old[0]);
     to.set(now[0]);
@@ -111,6 +133,17 @@ export default function* contact(renderer) {
     const v = whirl.u.uView.value;
     v.set(W / 2, 0, W / 2, 0, H / 2, H / 2, 0, 0, 1).multiply(onWall(front, A)).multiply(onWall(cam, B).invert()).multiply(A.set(2 / W, 0, -1, 0, 2 / H, -1, 0, 0, 1));
   };
+
+  // the words rise beside the cats that speak on this side of the tree, and stay in the part of the page where the tree is clear to see
+  const speak = () => says.children.forEach((m) => {
+    const p = m.cat, q = p.mouth, f = (FAR - q.z) / FAR, y = H / 2 - q.y / f / unit, on = !p.far && p.act === "meow" && q.z > tree.group.position.z && y > room[0] && y < room[1];
+    m.visible = on;
+    if (!on) return;
+    const h = Math.max(24, Math.min(H * 0.052, 46)) * unit * f, side = q.x / f < middle[0] ? -1 : 1, half = h * WORD / 2, edge = (W / 2 - 8) * unit * f - half;
+    m.scale.set(h * WORD, h, 1);
+    m.position.set(clamp(q.x + side * (half * 0.8 + k * 0.4), -edge, edge), q.y + k * (1.1 + p.since * 0.35), Math.max(q.z, 1));
+    m.material.opacity = p.say;
+  });
 
   const fitPictures = () => whirl.size(trial ? px2.set(64, 48) : renderer.getDrawingBufferSize(px2), touchUI ? 2.6e6 : 4e6);
   // Draws everything but the letters into a picture. In the thick of a whirl a coarser one will do, and only as
@@ -156,6 +189,7 @@ export default function* contact(renderer) {
       tree.group.scale.setScalar(k);
       tree.reach = (tall ? (box[3] / 2 + 80) * unit : HIGH / 2) / k0 + 2.8;
       const mz = 3.4, mf = (FAR - mz) / FAR, top = tall ? box[1] - 34 : 0, under = tall ? box[1] + box[3] + 66 : H;
+      room = tall ? [top + 90, under - 70] : [H * 0.14, H * 0.92];
       mist.position.set(0, 0, mz);
       mist.scale.set(W * unit * mf * 1.3, HIGH * mf, 1);
       mist.material.uniforms.a.value.set(...(tall ? [1 - under / H, 1 - (under - 90) / H, 1 - (top + 80) / H, 1 - (top + 6) / H] : [0.0, 0.12, 0.84, 0.97]));
@@ -230,6 +264,7 @@ export default function* contact(renderer) {
       if (aim.on) goal.set(W * 0.22 * unit, aim.y * HIGH / 2, 6); else goal.set(p.tx * W / 2 * unit, p.ty * HIGH / 2, 6);
       eye.lerp(goal, ease(dt, 6, still));
       tree.tick(still ? 0 : dt, on ? eye : null);
+      speak();
 
       if (whirl.now.go && !away) {
         tint(whirl, before().type, world().type);
@@ -281,8 +316,12 @@ export default function* contact(renderer) {
       renderer.shadowMap.autoUpdate = shadows;
     },
 
-    over(ray) { return ray.intersectObject(dot.target)[0] ? { kind: "gate" } : { kind: "ink", quiet: true }; },
-    press() { if (!first || now > SPIN * 0.8) asked = Math.min(3, asked + 1); },
+    over(ray) {
+      if (ray.intersectObject(dot.target)[0]) return { kind: "gate" };
+      const i = tree.hit(ray.ray);
+      return i < 0 ? { kind: "ink", quiet: true } : { kind: "cat", i };
+    },
+    press(hit) { if (hit.kind === "cat") tree.call(hit.i); else if (!first || now > SPIN * 0.8) asked = Math.min(3, asked + 1); },
     // the ball is about to be drawn by itself, in the middle of a picture: it keeps the one colour it has in its place
     alone() {
       const p = dot.getWorldPosition(spot).project(cam);
