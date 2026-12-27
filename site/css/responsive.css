@@ -36,7 +36,7 @@
 
   #about { --word: clamp(50px, min(16.4vw, 9vh), 110px); }
   #about h2 { top: var(--top); }
-  .lead { top: calc(var(--top) + 6px + var(--word)); right: var(--gx); max-width: 30em; font-size: clamp(14px, min(4.1vw, 2vh), 22px); }
+  .lead, .js #a-list > li { top: calc(var(--top) + 6px + var(--word)); right: var(--gx); width: auto; max-width: 30em; font-size: clamp(14px, min(4vw, 2vh), 22px); }
 
   /* the cat between the heading and the links; --m is as high as the address at the bottom */
   #contact { --u: min(1.72vw, 1.05vh); --f: clamp(32px, min(12vw, 7.4vh), 112px); --t: calc(58px + env(safe-area-inset-top, 0px)); --m: calc(var(--f) * 2.08 + var(--s) * 1.9 + max(20px, env(safe-area-inset-bottom, 0px))); }
@@ -121,7 +121,9 @@
   .js #w-list button { font-size: 14px; }
   #about { --word: 30px; }
   #about h2 { top: calc(var(--top) - 6px); }
-  .lead { top: calc(var(--top) + 26px); max-width: 33vw; font-size: 11.5px; line-height: 1.25; }
+  .lead, .js #a-list > li { top: calc(var(--top) + 26px); font-size: 11.5px; line-height: 1.25; }
+  .lead { max-width: 33vw; }
+  .js #a-list > li { width: 42vw; font-size: 12.5px; }
   #contact h2 { top: 56px; font-size: calc(var(--u) * 8.6); }
   .way { font-size: 16px; }
   .li { right: 30%; top: 45%; }

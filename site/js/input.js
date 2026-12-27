@@ -39,9 +39,10 @@ function look() {
     tip.style.transform = `translate(${mouse.x + (flip ? -16 : 18)}px,${mouse.y + 20}px)${flip ? " translateX(-100%)" : ""}`;
   }
 }
-/* a project's button has the focus: its people come closer, the way they do under the pointer */
+/* a project's button has the focus: its people come closer, the way they do under the pointer; and a stamp comes to the front */
 let focused = false;
 function focus(e) {
+  if (e.type === "focusin" && here() === "about" && e.target.dataset.stamp && e.target.matches(":focus-visible")) { current().bring(+e.target.dataset.stamp); redraw(); }
   const b = e.type === "focusin" && onName(e);
   focused = !!b && b.matches(":focus-visible");
   if (here() === "projects" && current().hover) { current().hover(focused ? { kind: "project", i: +b.dataset.i } : null); redraw(); }
@@ -155,6 +156,7 @@ function click(e) {
   const byKey = e.detail === 0, d = b.dataset;
   if (d.to) go(d.to, byKey);
   else if (d.i) openProject(+d.i, byKey);
+  else if (d.stamp) { current().press({ kind: "stamp", i: +d.stamp }); redraw(); }
   else if (d.choice) choose(+d.choice);
   else if (d.turn) turn(+d.turn, byKey);
   else if (d.next) step(1, byKey);

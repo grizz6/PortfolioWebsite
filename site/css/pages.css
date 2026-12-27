@@ -38,8 +38,22 @@ main.light .btn { background: var(--on); color: var(--ink); }
 .js #about h2 { opacity: 0; }
 #about { --word: clamp(48px, min(6.6vw, 11.2vh), 124px); }
 #about h2 { left: var(--gx); top: calc(var(--top) + 4px); color: var(--accent); font-size: var(--word); letter-spacing: -0.06em; }
-.lead { left: var(--gx); top: calc(var(--top) + 8px + 1.02 * var(--word)); max-width: min(25em, 33vw, 58vh); font-size: clamp(15px, min(1.3vw, 2.2vh), 20px); line-height: 1.38; text-wrap: pretty; transition: opacity 0.3s; }
-.front .lead { opacity: 0; }
+.lead, .js #a-list > li { left: var(--gx); top: calc(var(--top) + 8px + 1.02 * var(--word)); line-height: 1.38; text-wrap: pretty; }
+.lead { max-width: min(26em, 32.5vw, 60vh); font-size: clamp(14px, min(1.27vw, 2.2vh), 20px); transition: opacity 0.3s; }
+.lead.off { opacity: 0; }
+/* what the stamp at the front stands for takes the place of the lead */
+.js #a-list { position: static; }
+.js #a-list > li { position: absolute; padding-top: 0.25em; width: min(29em, 40vw); font-size: clamp(15px, min(1.35vw, 2.4vh), 21px); opacity: 0; transform: translateY(10px); transition: opacity 0.18s, transform 0.18s; }
+.js #a-list > li.on { opacity: 1; transform: none; transition: opacity 0.4s 0.16s, transform 0.5s 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
+#a-list h3 { font-size: 1.5em; font-weight: 900; line-height: 1.05; letter-spacing: -0.045em; }
+#a-list button { padding: 0; font: inherit; letter-spacing: inherit; text-align: left; }
+.js main #a-list button { pointer-events: none; }
+#a-list .when { margin-top: 0.3em; color: var(--accent); }
+#a-list ul { margin-top: 0.75em; }
+#a-list ul li { padding-left: 1em; text-indent: -1em; }
+#a-list ul li::before { content: ""; display: inline-block; width: 0.42em; height: 0.42em; margin-right: 0.58em; border-radius: 50%; background: var(--accent); vertical-align: 0.12em; }
+#a-list ul li + li { margin-top: 0.4em; }
+#a-list .with { margin-top: 0.85em; font-weight: 800; letter-spacing: -0.01em; }
 
 /* contact: the heading holds the place of the one in the scene, and .cat is the room for the cat tree */
 .js #contact h2 { opacity: 0; }
@@ -73,7 +87,7 @@ html:not(.js) :is(#stage, #tip, .cue, #project) { display: none; }
 html:not(.js) :is(nav, .links) { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 html:not(.js) section { padding-top: 56px; }
 html:not(.js) :is(h1, h2) { margin-bottom: 0.3em; font-size: clamp(44px, 9vw, 84px); font-weight: 900; line-height: 0.95; letter-spacing: -0.05em; }
-html:not(.js) article { padding: 14px 0; }
+html:not(.js) :is(article, #a-list > li) { padding: 14px 0; }
 html:not(.js) #w-list span { display: block; }
 html:not(.js) .more { display: block; max-width: none; margin-top: 1em; }
 html:not(.js) .lead { width: auto; max-width: none; }

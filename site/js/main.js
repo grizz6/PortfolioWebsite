@@ -7,13 +7,17 @@ import { start } from "./pages.js";
 import { rehearse } from "./flight.js";
 import { bindInput } from "./input.js";
 import { plain } from "./plain.js";
+import { esc } from "./util.js";
 import { stamps } from "../data/experience.js";
 
 const type = (weight) => document.fonts.load(`${weight} 40px "Inter Tight"`, "Risk 10-K");
 
 async function boot() {
   deal();
-  document.querySelector("#about ul").innerHTML = stamps.map((s) => `<li>${s.lines.join(" ")}: ${s.text}</li>`).join("");
+  document.getElementById("a-list").innerHTML = stamps.map((s, i) => `<li>
+      <h3><button type="button" data-stamp="${i}">${esc(s.lines.join(" "))}</button></h3><p class="when">${esc(s.when)}</p>
+      <ul>${s.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>${s.tools ? `<p class="with">${esc(s.tools)}</p>` : ""}
+    </li>`).join("");
   if (!initStage()) { plain(); window.__ready = true; return; }
   initDetail();
   /* the scenes print words on paper, so the type has to be there first; it is optional all the same */

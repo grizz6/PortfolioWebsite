@@ -10,7 +10,7 @@ export function plain() {
       <p>${p.links.map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(" ")}</p>
     </article>`).join("");
   document.getElementById("project").remove();
-  document.querySelector("#about ul").classList.remove("sr-only");
+  document.querySelectorAll("#a-list button").forEach((b) => b.replaceWith(b.textContent));
   document.querySelectorAll("section[hidden]").forEach((s) => { s.hidden = false; });
   document.querySelectorAll("[data-to]").forEach((b) => b.addEventListener("click", () => document.getElementById(b.dataset.to).scrollIntoView()));
   document.getElementById("copy").addEventListener("click", (e) => { e.preventDefault(); copyEmail(); });
