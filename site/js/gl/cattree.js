@@ -206,7 +206,8 @@ export function cattree({ shells, fine }) {
         else if (look && p.act !== "jump") cats.aim(p, see.x, see.y, see.z, e, 0.85);
         else { p.yaw += (0.5 * sin(p.t * 0.4 + p.x) - p.yaw) * e; p.nod += (0.12 * sin(p.t * 0.3) - p.nod) * e; }
         if (p.say) p.nod += (0.42 - p.nod) * e * 2 * p.say;
-        /* where its head is, in the scene */
+        /* where its head is, in the scene, and how far to the right it faces */
+        p.right = cos(p.turn - spin);
         const low = LOW.has(p.clip), f = (low ? 1.5 : 0.5) * p.size;
         p.mouth.copy(turn.localToWorld(at.set(p.x + cos(p.turn) * f, p.y + (low ? 1.7 : 2.9) * p.size, p.z - sin(p.turn) * f)));
       }

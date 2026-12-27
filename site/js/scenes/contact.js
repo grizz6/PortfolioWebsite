@@ -137,11 +137,12 @@ export default function* contact(renderer) {
   // the words rise beside the cats that speak on this side of the tree, and stay in the part of the page where the tree is clear to see
   const speak = () => says.children.forEach((m) => {
     const p = m.cat, q = p.mouth, f = (FAR - q.z) / FAR, up = q.y + k * (1.1 + p.since * 0.35), y = H / 2 - up / f / unit, on = !p.far && p.act === "meow" && q.z > tree.group.position.z && y > room[0] && y < room[1];
+    if (on && !m.visible) m.side = Math.abs(p.right) > 0.2 ? Math.sign(p.right) : q.x / f < middle[0] ? -1 : 1;      // on the side it faces
     m.visible = on;
     if (!on) return;
-    const h = Math.max(24, Math.min(H * 0.052, 46)) * unit * f, side = q.x / f < middle[0] ? -1 : 1, half = h * WORD / 2, edge = (W / 2 - 8) * unit * f - half;
+    const h = Math.max(24, Math.min(H * 0.052, 46)) * unit * f, half = h * WORD / 2, edge = (W / 2 - 8) * unit * f - half;
     m.scale.set(h * WORD, h, 1);
-    m.position.set(clamp(q.x + side * (half * 0.8 + k * 0.4), -edge, edge), up, Math.max(q.z, 1));
+    m.position.set(clamp(q.x + m.side * (half * 0.8 + k * 0.4), -edge, edge), up, Math.max(q.z, 1));
     m.material.opacity = p.say;
   });
 
