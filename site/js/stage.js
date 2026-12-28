@@ -1,6 +1,6 @@
 // The stage: one canvas behind the words, the scene that plays on it, and what lies under the pointer.
 // A scene is { scene, cam, ball, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }, made in pieces,
-// and may have draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
+// and may have `slow` shadows, draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
 // needed, or in a quiet moment before. Its camera sees the window; what the stage has below that is added to the view
 // here, except for a scene that is `whole` and sees to it itself.
 import * as THREE from "./vendor/three.module.min.js";
@@ -26,7 +26,7 @@ const PIECE = 4, HASTE = 8;    // how many ms of a frame go into getting other p
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, pilot = null;
+let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, odd = false, dull = false, pilot = null;
 let wanted = "", since = 0, worked = 0;   // the page you wait for and since when, and when a piece of one was last made
 
 // what three of the scenes have to load first; if that fails it is tried again the next time
@@ -100,7 +100,7 @@ export function play(name, t = 0) {
   clock = t;
   dirty = true;
   wanted = "";
-  thrift.odd = true;                     // with the shadows
+  odd = true;                            // the next picture has shadows
   if (pace.page(name)) grain();
 }
 
@@ -127,7 +127,7 @@ function size() {
   renderer.setSize(window.innerWidth, window.innerHeight + foot(), false);
   grain();
   Object.values(made).forEach(fit);
-  thrift.odd = true;
+  odd = true;
 }
 
 // a point of the window on the whole stage; y goes from 1 at the top to -1 at the bottom
@@ -253,10 +253,12 @@ function frame(ms) {
 
   touch(now);
   clock += dt;
-  thrift.odd = !thrift.odd;
+  odd = !odd;
   now.update(still ? 6 : clock, dt, p, still);
   pace.begin();
+  dull = odd && !!(thrift.on || now.slow);
   paint(renderer, now);
+  dull = false;
   pace.end();
   /* a frame in which something else was done says nothing about how long drawing takes */
   if (gap > 250 || clock < 0.4 || still) return;
@@ -271,9 +273,9 @@ export function initStage() {
   renderer.debug.checkShaderErrors = false;      // asking makes the page wait for the graphics card
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  /* the shadows are drawn first, from the sun: with `thrift` only for every second picture */
+  /* the shadows are drawn first, from the sun. They are soft: where they are `slow`, every second picture is enough. */
   const { shadowMap } = renderer, cast = shadowMap.render;
-  shadowMap.render = (...a) => { if (!thrift.on || !thrift.odd || pilot) cast.apply(shadowMap, a); };
+  shadowMap.render = (...a) => { if (!dull) cast.apply(shadowMap, a); };
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.95;
   pace = pacing();

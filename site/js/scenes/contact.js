@@ -12,7 +12,6 @@ import { edges, foot } from "../edges.js";
 import { aim, layout, lighten, tint, untint, wear } from "../tint.js";
 import { root, touchUI } from "../state.js";
 import { clamp, ease, lerp, pop, smooth } from "../util.js";
-import { thrift } from "../pace.js";
 
 // The four pages: `far` is how the wall looks when it is lit, and `type` the words on it: "Come", the ball and the address,
 // the sides of the letters, everything else, and "say hi". One of the two colours is quiet and one loud, both warm; large
@@ -152,16 +151,14 @@ export default function* contact(renderer) {
   const fitPictures = () => whirl.size(px2.set(W, H).multiplyScalar(Math.min(2, window.devicePixelRatio || 1)), touchUI ? 1.6e6 : 3.2e6);
   const fine = () => (trial ? 64 / whirl.fresh.width : Math.min(1, renderer.getDrawingBufferSize(px2).x / whirl.fresh.width));
   // Draws everything but the letters into a picture. In the thick of a whirl a coarser one will do, which gets finer as it calms
-  // down, with shadows that move in every second one, and only as much of it as can be seen.
+  // down, and only as much of it as can be seen.
   const brew = (share, part) => {
     whirl.room(part ? share * lerp(0.62, 1, seg(whirl.now.along, 0.45, 0.9)) : share, part);
     renderer.getClearColor(clear);
     renderer.setClearColor(WORLDS[four(shown)].wall);
     inked(false);
     renderer.setRenderTarget(whirl.fresh);
-    renderer.shadowMap.autoUpdate = !(part && thrift.odd);
     renderer.render(scene, front);
-    renderer.shadowMap.autoUpdate = true;
     inked(true);
     renderer.setClearColor(clear, renderer.getClearAlpha());
     drawn = now;
@@ -174,7 +171,7 @@ export default function* contact(renderer) {
   };
 
   const s = {
-    scene, cam, ball: dot, whole: true,
+    scene, cam, ball: dot, whole: true, slow: true,
     get light() { return world().light; },
     get edge() { return world().far; },
 
