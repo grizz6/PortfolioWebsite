@@ -9,7 +9,7 @@ import { clamp, whole } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
-import { pacer } from "./pace.js";
+import { pacer, thrift } from "./pace.js";
 import { look } from "./sky.js";
 import { dig, foot } from "./edges.js";
 import home from "./scenes/home.js";
@@ -21,12 +21,12 @@ import contact from "./scenes/contact.js";
 import { prepare as cats } from "./gl/cats.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
-const PIXELS = 3.2e6;          // the most a frame may have
+const PIXELS = 3.2e6, FIRST = 2.4e6;        // the most a frame may have, and how many it gets at first
 const PIECE = 4, HASTE = 8;    // how many ms of a frame go into getting other pages ready, and into one you wait for: more and more
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, pilot = null;
+let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, odd = false, pilot = null;
 let wanted = "", since = 0, worked = 0;   // the page you wait for and since when, and when a piece of one was last made
 
 // what three of the scenes have to load first; if that fails it is tried again the next time
@@ -100,7 +100,8 @@ export function play(name, t = 0) {
   clock = t;
   dirty = true;
   wanted = "";
-  pace.again();
+  odd = true;                            // with the shadows
+  if (pace.page(name)) grain();
 }
 
 // a scene may take the shape of the window in pieces too
@@ -115,8 +116,10 @@ function* fitted(s) {
 }
 const fit = (s) => whole(fitted(s));
 // how many pixels a frame gets; it empties the canvas
+const area = () => window.innerWidth * (window.innerHeight + foot()), fine = () => Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / area()));
+const pacing = () => pacer(renderer.getContext(), Math.min(1, Math.sqrt(FIRST / area()) / fine()));
 function grain() {
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (window.innerWidth * (window.innerHeight + foot())))) * pace.share);
+  renderer.setPixelRatio(fine() * pace.share);
   dirty = true;
 }
 function size() {
@@ -124,6 +127,7 @@ function size() {
   renderer.setSize(window.innerWidth, window.innerHeight + foot(), false);
   grain();
   Object.values(made).forEach(fit);
+  odd = true;
 }
 
 // a point of the window on the whole stage; y goes from 1 at the top to -1 at the bottom
@@ -245,13 +249,14 @@ function frame(ms) {
 
   touch(now);
   clock += dt;
+  odd = !odd;
   now.update(still ? 6 : clock, dt, p, still);
   pace.begin();
   paint(renderer, now);
   pace.end();
   /* a frame in which something else was done says nothing about how long drawing takes */
-  if (gap > 250 || clock < 1 || still || performance.now() - worked < 60) return;
-  coarser = pace.judge(gap) || coarser;
+  if (gap > 250 || clock < 0.4 || still) return;
+  coarser = pace.judge(gap, clock > 1 && performance.now() - worked > 60) || coarser;
 }
 
 // false when the browser has no 3D graphics
@@ -262,14 +267,17 @@ export function initStage() {
   renderer.debug.checkShaderErrors = false;      // asking makes the page wait for the graphics card
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* the shadows are drawn first, from the sun: with `thrift` only for every second picture */
+  const { shadowMap } = renderer, cast = shadowMap.render;
+  shadowMap.render = (...a) => { if (!thrift.on || !odd || pilot) cast.apply(shadowMap, a); };
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.95;
-  pace = pacer(renderer.getContext());
+  pace = pacing();
   size();
   window.addEventListener("resize", size);
   calm.addEventListener("change", redraw);
   /* the graphics card can drop everything it holds, on phones mostly: build it all again */
-  canvas.addEventListener("webglcontextrestored", () => { now = null; made = {}; jobs = {}; pace = pacer(renderer.getContext()); root.dispatchEvent(new Event("stage")); });
+  canvas.addEventListener("webglcontextrestored", () => { now = null; made = {}; jobs = {}; pace = pacing(); root.dispatchEvent(new Event("stage")); });
   last = turn = performance.now();
   requestAnimationFrame(frame);
   return true;
