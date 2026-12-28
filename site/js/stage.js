@@ -5,7 +5,7 @@
 // here, except for a scene that is `whole` and sees to it itself.
 import * as THREE from "./vendor/three.module.min.js";
 import { SETTLED, calm, pointer, root } from "./state.js";
-import { clamp, follow, whole } from "./util.js";
+import { clamp, follow, smooth, whole } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
@@ -22,11 +22,12 @@ import { prepare as cats } from "./gl/cats.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
 const PIXELS = 3.2e6, FIRST = 2.4e6;        // the most a frame may have, and how many it gets at first
+const SOFTLY = 0.8;            // seconds until the things on a page you come to move at their full speed
 const PIECE = 4, HASTE = 8;    // how many ms of a frame go into getting other pages ready, and into one you wait for: more and more
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, odd = false, dull = false, pilot = null;
+let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, from = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, odd = false, dull = false, pilot = null;
 let wanted = "", since = 0, worked = 0;   // the page you wait for and since when, and when a piece of one was last made
 
 // what three of the scenes have to load first; if that fails it is tried again the next time
@@ -97,7 +98,7 @@ export const steer = (fn) => { pilot = fn; };
 export function play(name, t = 0) {
   now = made[name];
   now.drawn = true;
-  clock = t;
+  clock = from = t;
   dirty = true;
   wanted = "";
   odd = true;                            // the next picture has shadows
@@ -254,7 +255,7 @@ function frame(ms) {
   touch(now);
   clock += dt;
   odd = !odd;
-  now.update(still ? 6 : clock, dt, p, still);
+  now.update(still ? 6 : clock, dt * smooth(0.12 + (clock - from) / SOFTLY), p, still);
   pace.begin();
   dull = odd && !!(thrift.on || now.slow);
   paint(renderer, now);
