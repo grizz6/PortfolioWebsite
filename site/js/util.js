@@ -2,6 +2,8 @@
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+// the same, but it sets off and comes to rest even more softly
+export const glide = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
 export const mod = (i, n) => ((i % n) + n) % n;
 // how much of the way to go in this frame, the same at any frame rate
 export const ease = (dt, speed, still) => (still ? 1 : 1 - Math.exp(-dt * speed));
