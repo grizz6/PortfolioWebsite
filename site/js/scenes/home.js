@@ -42,6 +42,10 @@ export default function* home(renderer) {
     light.visible = !on;
   };
 
+  // whether a ray meets the dome, which is a ball that was pressed flat
+  const flat = new THREE.Matrix4(), look = new THREE.Ray(), ball = new THREE.Sphere(new THREE.Vector3(), 1);
+  const onDome = (r) => look.copy(r).applyMatrix4(flat.copy(dome.matrixWorld).invert()).intersectsSphere(ball);
+
   let now = 0, landed = NEVER, beat = -1, pressed = NEVER, far = 0, aim = [0, 0, 0];
   return {
     scene, cam, ball: dot,
@@ -87,7 +91,7 @@ export default function* home(renderer) {
     // what is under the pointer
     over(ray) {
       if (ray.intersectObject(dot.target)[0]) return { kind: "gate" };
-      const l = ray.intersectObjects(pads, false)[0], d = ray.intersectObject(dome)[0];
+      const l = ray.intersectObjects(pads, false)[0], d = onDome(ray.ray);
       if (d) return { kind: "dome" };
       return l ? { kind: "letter", i: l.object.userData.i } : null;
     },

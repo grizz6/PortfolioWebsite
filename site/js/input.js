@@ -21,12 +21,17 @@ const DO = {
   letter: poke, dome: poke, stamp: poke, ink: poke, cat: poke
 };
 
+const AGAIN = 70;                      // ms after which it looks again at what is under a pointer that rests, for the things move too
+let moved = false, looked = 0, found = null;
 let mouse = null, last = "", under = "", held = null, tapped = -1e9;
+const seen = () => (held || moving() ? null : mouse.name && here() === "projects" ? { kind: "project", i: +mouse.name.dataset.i } : mouse.free || mouse.name ? probe(mouse.x, mouse.y) : null);
 function look() {
   requestAnimationFrame(look);
   if (held && held.way === "spin" && moving()) letGo();       // the next page is not what you took hold of
   if (!mouse) return;
-  const hit = held || moving() ? null : mouse.name && here() === "projects" ? { kind: "project", i: +mouse.name.dataset.i } : mouse.free || mouse.name ? probe(mouse.x, mouse.y) : null, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
+  const ms = performance.now();
+  if (moved || moving() || ms - looked > AGAIN) { moved = false; looked = ms; found = seen(); }
+  const hit = found, said = hit && hit.kind === "part" ? partName(hit.value) : "";     // the tip names the pieces of an object, nothing else
   root.classList.toggle("can-click", !!hit && !hit.quiet);
   root.classList.toggle("can-drag", !hit && here() === "project" && mouse.free);
   if (current() && current().hover && !focused) current().hover(hit);
@@ -65,6 +70,7 @@ function move(e) {
   pointer.tx = e.clientX / window.innerWidth * 2 - 1;
   pointer.ty = 1 - e.clientY / window.innerHeight * 2;
   pointer.over = e.pointerType === "mouse" ? 1 : 0;
+  moved = true;
   if (e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY, free: !onControl(e), name: onName(e) };
   if (!held || e.pointerId !== held.id) return;
   const h = held, dx = e.clientX - h.x, dy = e.clientY - h.y, W = window.innerWidth;
