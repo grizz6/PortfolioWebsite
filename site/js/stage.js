@@ -224,10 +224,13 @@ export async function warm(rehearse) {
 
 // How far things move on in a picture, in seconds. The screen shows pictures at even times, so it is a whole number of its
 // turns, also after a late one: that keeps every speed even. What the clock says beyond that is made up for little by little.
-// After a stall of more than MOST ms things carry on from where they were.
+// After a stall of more than MOST ms things carry on from where they were, unless every picture takes that long.
 const MOST = 84;
+let stalled = false;
 function step(gap) {
-  if (gap > MOST) { owed = 0; return 0.034; }
+  const again = stalled;
+  stalled = gap > MOST;
+  if (stalled) { owed = 0; return again ? Math.min(gap, 100) / 1000 : 0.034; }
   const turns = Math.max(1, Math.round(gap / pace.beat)) * pace.beat, even = Math.abs(gap - turns) < pace.beat * 0.35 ? turns : gap;
   owed = clamp(owed + gap - even, -8, 8);
   const some = owed * 0.08;
