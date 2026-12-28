@@ -2,6 +2,7 @@
 // their own. The fur lies over the body in layers. What they can do is worked out once, frame by frame, and kept in a
 // picture, so that all of them together cost four draws.
 import * as THREE from "../vendor/three.module.min.js";
+import { thrift } from "../pace.js";
 const { sin, cos, PI, min, max, abs, hypot, atan2, acos } = Math, TAU = PI * 2, rad = PI / 180;
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v)), mix = (a, b, k) => a + (b - a) * k, mod = (a, n) => ((a % n) + n) % n;
 const sm = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
@@ -181,12 +182,12 @@ const LIGHT = "const vec3 KEY = normalize(vec3(-.42, .66, .7)), MOON = normalize
 const END = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n";
 const OUT = "layout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n#include <common>\n";
 
-const FUR = (shells) => `${POSE}
+const FUR = `${POSE} uniform int uLayers;
   in vec4 nor, gro, ext; out vec3 N, G, W, R, M; out float H, O, Len; flat out vec4 vTip, vDark, vMark; flat out float bare, say, awake;
   void main(){ float w = ofHead(); mat3 q = nod(), q1 = q / form.z; vec3 p0 = build(jaw(position, w), nor.xyz, w), n0 = mix(nor.xyz, q1 * nor.xyz, w), g0 = mix(gro.xyz, q1 * gro.xyz, w); p0 = mix(p0, q * (p0 - NECK) + NECK, w);
     float tail = smoothstep(-1.7, -2.3, position.x), ruff = smoothstep(.7, 1.2, position.x) * smoothstep(2.1, 1.6, position.x);
     mat4 st = stand(), m = st * skin(); mat3 r = mat3(m); float size = length(st[0].xyz), L = ext.x * .5 * form.y * (1. + max(0., form.y - 1.2) * (tail * 1.6 + ruff * .6)) * mix(1., min(1., 1.25 / max(1., form.y)), w); vec3 n = normalize(r * n0), g = normalize(r * g0 + 1e-4);
-    float h = float(gl_InstanceID % ${shells}) / ${(shells - 1).toFixed(1)}; vec4 p = m * vec4(p0, 1.); p.xyz += (n * h * (.72 - .22 * h) + g * (h * .42 + h * h * .62)) * L * size;
+    float h = float(gl_InstanceID % uLayers) / float(uLayers - 1); vec4 p = m * vec4(p0, 1.); p.xyz += (n * h * (.72 - .22 * h) + g * (h * .42 + h * h * .62)) * L * size;
     N = n; G = g; R = position; H = h; O = gro.w; M = ext.yzw; Len = L; vTip = kind(1); vDark = kind(2); vMark = kind(3); bare = step(form.y, .01); say = aSay.x; awake = aLook.z; vec4 ww = modelMatrix * p; W = ww.xyz; N = normalize(mat3(modelMatrix) * N); G = normalize(mat3(modelMatrix) * G); gl_Position = projectionMatrix * viewMatrix * ww; }`;
 
 const COAT = `precision highp sampler3D; uniform sampler3D hair; in vec3 N, G, W, R, M; in float H, O, Len; flat in vec4 vTip, vDark, vMark; flat in float bare, say, awake; ${OUT} ${LIGHT}
@@ -247,7 +248,7 @@ function whiskers(X) {
   return { place, order };
 }
 
-// shells: how many layers the fur has; fine: the body with more faces
+// shells: how many layers the fur has, and it does with fewer where drawing takes too long; fine: the body with more faces
 export function clowder({ shells = 14, fine = true } = {}) {
   for (const all = groom(); !all.next().done;);
   const g = new THREE.Group(), list = [], { head, file, start } = data, lod = head.lod[fine ? 0 : 1], { rows, tex } = tale;
@@ -292,7 +293,8 @@ export function clowder({ shells = 14, fine = true } = {}) {
     },
     build() {
       for (const k of ["m0", "m1", "m2", "aA", "aB", "aLook", "aSay"]) own[k] = new Float32Array(list.length * 4);
-      const pose = { uPose: { value: tex }, uKind: { value: looks() } }, coat = new THREE.Mesh(body(shells), program({ ...pose, hair: { value: block } }, FUR(shells), COAT));
+      const pose = { uPose: { value: tex }, uKind: { value: looks() } }, layers = [shells, Math.ceil(shells * 0.58)], furs = layers.map((n) => body(n)), uLayers = { value: shells }, coat = new THREE.Mesh(furs[0], program({ ...pose, hair: { value: block }, uLayers }, FUR, COAT));
+      g.thin = (on) => { const k = on ? 1 : 0; coat.geometry = furs[k]; uLayers.value = layers[k]; };
 
       /* its shadow: only the body */
       const dark = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), START = POSE.replace(/\bin vec4/g, "attribute vec4") + "\nattribute vec4 nor;";
@@ -345,6 +347,7 @@ export function clowder({ shells = 14, fine = true } = {}) {
         o[i + 2] = f - a;
         o[i + 3] = w;
       };
+      g.thin(thrift.on);
       let i = 0;
       list.forEach((p) => {
         p.t += dt;
