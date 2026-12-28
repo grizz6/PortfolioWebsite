@@ -3,6 +3,7 @@
 // move and fade, which costs next to nothing.
 import { smooth } from "./util.js";
 
+const RISE = 14;           // how many pixels the next ones come up from below
 const part = (a, b, u) => smooth((u - a) / (b - a));
 
 export function copyOf(main) {
@@ -21,6 +22,7 @@ export function carry(u, s, w, h, copy, next) {
   copy.style.opacity = (1 - part(0.02, 0.24, u)).toFixed(3);
   copy.style.transformOrigin = `${((w + s.still.x) * m).toFixed(1)}px ${((h - s.still.y) * m).toFixed(1)}px`;
   copy.style.transform = `scale(${s.near.toFixed(4)})`;
-  next.style.opacity = part(0.62 * wide, 1.02 * wide, s.r).toFixed(3);
-  next.style.transform = `scale(${s.settling.toFixed(4)})`;
+  const come = part(0.62 * wide, 1.02 * wide, s.r);
+  next.style.opacity = come.toFixed(3);
+  next.style.transform = `translate3d(0,${((1 - come) * RISE).toFixed(2)}px,0) scale(${s.settling.toFixed(4)})`;
 }
