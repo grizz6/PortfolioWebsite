@@ -26,6 +26,7 @@ export function pacer(gl) {
   const less = (by) => { at = Math.max(LEAST, at * by); store(at); again(); return true; };
   const p = {
     get share() { return at; },
+    get beat() { return beat; },
     // the time between two pictures: on a screen that shows more than about 60 a second, every second or third of its turns
     get every() { return beat * Math.max(1, Math.floor(17.6 / beat)); },
     turn(gap) {

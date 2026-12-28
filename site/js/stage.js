@@ -26,7 +26,7 @@ const PIECE = 4, HASTE = 8;    // how many ms of a frame go into getting other p
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, usual = 1 / 60, coarser = false, pilot = null;
+let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, pilot = null;
 let wanted = "", since = 0, worked = 0;   // the page you wait for and since when, and when a piece of one was last made
 
 // what three of the scenes have to load first; if that fails it is tried again the next time
@@ -211,16 +211,27 @@ export async function warm(rehearse) {
   }
 }
 
+// How far things move on in a picture, in seconds. The screen shows pictures at even times, so it is a whole number of its
+// turns, also after a late one: that keeps every speed even. What the clock says beyond that is made up for little by little.
+// After a stall of more than MOST ms things carry on from where they were.
+const MOST = 84;
+function step(gap) {
+  if (gap > MOST) { owed = 0; return 0.034; }
+  const turns = Math.max(1, Math.round(gap / pace.beat)) * pace.beat, even = Math.abs(gap - turns) < pace.beat * 0.35 ? turns : gap;
+  owed = clamp(owed + gap - even, -8, 8);
+  const some = owed * 0.08;
+  owed -= some;
+  return (even + some) / 1000;
+}
+
 function frame(ms) {
   requestAnimationFrame(frame);
   pace.turn(ms - turn);
   turn = ms;
   if (ms - last < pace.every * 0.75) return;             // a screen that is faster than this: not every turn, but evenly
   if (coarser && !pilot) { coarser = false; grain(); }
-  // a late frame moves things on by little more than a usual one, so that nothing jumps
-  const gap = ms - last, real = clamp(gap / 1000, 0, 0.1), dt = Math.min(real, usual * 1.6), still = calm.matches;   // after a stall, carry on from where it was
+  const gap = ms - last, dt = step(gap), still = calm.matches;
   last = ms;
-  usual += (real - usual) * 0.12;
   if (document.hidden || !now || (still && !dirty && !pilot)) return;
   dirty = false;
   if (pilot) {
