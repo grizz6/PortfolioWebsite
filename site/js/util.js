@@ -5,6 +5,13 @@ export const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 export const mod = (i, n) => ((i % n) + n) % n;
 // how much of the way to go in this frame, the same at any frame rate
 export const ease = (dt, speed, still) => (still ? 1 : 1 - Math.exp(-dt * speed));
+// o[k] goes to `to` like something with a weight: it sets off softly, comes to rest softly and never swings past it.
+// o[v] keeps its speed; `quick` is how soon it is there, about 5 / quick seconds
+export function follow(o, k, v, to, dt, quick) {
+  const off = o[k] - to, j = ((o[v] || 0) + quick * off) * dt, e = Math.exp(-quick * dt);
+  o[k] = to + (off + j) * e;
+  o[v] = ((o[v] || 0) - quick * j) * e;
+}
 // from 0 to 1, a little past it, and back
 export const pop = (t) => { t = clamp(t) - 1; return 1 + 2.4 * t * t * t + 1.4 * t * t; };
 // the shortest way round from one angle to another

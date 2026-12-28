@@ -5,7 +5,7 @@
 // here, except for a scene that is `whole` and sees to it itself.
 import * as THREE from "./vendor/three.module.min.js";
 import { SETTLED, calm, pointer, root } from "./state.js";
-import { clamp, whole } from "./util.js";
+import { clamp, follow, whole } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
 import { paint, picture } from "./gl/screen.js";
@@ -247,9 +247,9 @@ function frame(ms) {
     if (pilot) return;                   // it has landed: go straight on with the page, so that no frame is lost
   }
 
-  const p = pointer, e = 1 - Math.exp(-dt * 3.2);
-  if (still) p.x = p.y = p.on = 0;
-  else { p.x += (p.tx - p.x) * e; p.y += (p.ty - p.y) * e; p.on += (p.over - p.on) * e; }
+  const p = pointer;
+  if (still) p.x = p.y = p.on = p.vx = p.vy = p.von = 0;
+  else { follow(p, "x", "vx", p.tx, dt, 5.5); follow(p, "y", "vy", p.ty, dt, 5.5); follow(p, "on", "von", p.over, dt, 6); }
 
   touch(now);
   clock += dt;

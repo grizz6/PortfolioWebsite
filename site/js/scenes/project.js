@@ -59,7 +59,7 @@ export default function* project(renderer, projects) {
     return { g, rows, all, dot, pads: all.map((l) => l.pad), spots: rows.map(() => ({ x: 200, y: 200, size: 20 })) };   // somewhere on the screen until the page is measured, so that warm() gets the letters ready
   }
 
-  let front = 0, over = -1, tall = false, side = -1.05, close = 0, spin = 0, drag = null, slide = 0, came = Infinity;   // slide: the speed it is let go with; came: when a ball went into its name
+  let front = 0, over = -1, tall = false, side = -1.05, close = 0, spin = 0, drag = null, held = 0, slide = 0, came = Infinity;   // slide: the speed it is let go with; came: when a ball went into its name
   let room = [0.35, 0.8], near = null;   // the part of a tall screen the words leave free, and the camera's distance and height for it
 
   // the distance and the height that put the object in front in that room
@@ -95,10 +95,9 @@ export default function* project(renderer, projects) {
 
     // turning the object; x is in widths of the screen, and the speed in widths a second
     pull(x) {
-      if (drag === null) drag = spin;
-      const to = drag + x * 4.5;
+      if (drag === null) { drag = spin; held = 0; }
       slide = 0;
-      spin = to;
+      held = x * 4.5;
     },
     release(speed) { drag = null; slide = speed * 4.5; },
 
@@ -112,6 +111,7 @@ export default function* project(renderer, projects) {
 
     update(t, dt, p, still) {
       const s = still ? 0 : 1, o = stands[front], born = still ? 1 : pop((t - 0.1) / 1.1);
+      if (drag !== null) spin += (drag + held - spin) * ease(dt, 26, still);        // evenly, however unevenly the finger is reported
       if (drag === null) { spin += slide * dt; slide *= still ? 0 : Math.exp(-dt * 2.6); }
       o.stand.rotation.y = o.look.turn + spin + Math.sin(t * 0.3) * 0.1 * s + p.x * 0.18 + (1 - born) * -1.6;
       o.stand.position.y = (1 - born) * -1.4;
