@@ -43,6 +43,18 @@ export function sun(power, pos, size, target = [0, 0, 0]) {
   return l;
 }
 
+// Left alone, everything in all scenes throws its shadow with one material, whose program is then looked up again for every
+// other thing. So each kind of thing in a scene gets one of its own.
+export function shades(scene) {
+  const kinds = scene.userData.shades = scene.userData.shades || new Map();
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.castShadow || o.customDepthMaterial || Array.isArray(o.material) && o.material.some((m) => m.alphaTest)) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material, kind = [!!o.isInstancedMesh, !!o.isSkinnedMesh, !!o.geometry.morphAttributes.position, m.shadowSide, m.side, m.alphaTest > 0 && m.uuid].join();
+    if (!kinds.has(kind)) kinds.set(kind, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
+    o.customDepthMaterial = kinds.get(kind);
+  });
+}
+
 // how far back a camera must stand to see w by h
 export function reach(cam, w, h) {
   const t = Math.tan(cam.fov * Math.PI / 360);

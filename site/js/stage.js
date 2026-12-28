@@ -8,6 +8,7 @@ import { SETTLED, calm, pointer, root } from "./state.js";
 import { clamp, follow, smooth, whole } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
+import { shades } from "./gl/light.js";
 import { paint, picture } from "./gl/screen.js";
 import { pacer, thrift } from "./pace.js";
 import { look } from "./sky.js";
@@ -39,7 +40,7 @@ async function call(s) {
   for (let i = 1; i < 6; i++) {
     const p = await load("projects").catch(() => null);
     if (made.projects !== s) return;
-    if (p) { await bits(s.arrive(p), "projects"); redraw(); return; }
+    if (p) { await bits(s.arrive(p), "projects"); shades(s.scene); redraw(); return; }
     await pause(i * 4000);
   }
 }
@@ -77,6 +78,7 @@ async function bits(job, name) {
 async function put(name) {
   const mine = made, s = await bits(await BUILD[name](), name);
   if (mine !== made) throw new Error("lost");            // and so has the graphics card
+  shades(s.scene);
   await bits(fitted(s), name);
   made[name] = s;
   if (name === "projects" && !s.full) setTimeout(call, 0, s);
