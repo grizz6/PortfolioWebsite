@@ -81,7 +81,7 @@ function wood() {
   }
   const paint = [
     painted("#ffffff", { roughness: 1, paint: "float s=vn(p*31.),t=vn(p*7.);h=s*.006+t*.02;c*=.94+.1*t+.03*s;" }),
-    painted("#ffffff", { roughness: 0.95, paint: "float s=abs(sin(p.y*34.+vn(p*4.)*.6));h=s*.03;c*=.7+.32*s+(vn(p*31.)-.5)*.2;" }),
+    painted("#ffffff", { roughness: 0.95, paint: "/* seen from too far for its turns it is smooth */ float s=mix(abs(sin(p.y*34.+vn(p*4.)*.6)),.64,smoothstep(.16,.42,fwidth(p.y)*10.8));h=s*.03;c*=.7+.32*s+(vn(p*31.)-.5)*.2;" }),
     new THREE.MeshStandardMaterial({ roughness: 0.5 }),
     new THREE.MeshStandardMaterial({ color: "#2a0a12", roughness: 1 })
   ];
