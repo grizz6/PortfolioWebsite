@@ -259,7 +259,7 @@ function frame(ms) {
   odd = !odd;
   now.update(still ? 6 : clock, dt * smooth(0.12 + (clock - from) / SOFTLY), p, still);
   pace.begin();
-  dull = odd && !!(thrift.on || now.slow);
+  dull = odd && !still && !!(thrift.on || now.slow);
   paint(renderer, now);
   dull = false;
   pace.end();
