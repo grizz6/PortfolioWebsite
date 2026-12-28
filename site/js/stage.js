@@ -156,7 +156,8 @@ function* programs(s) {
 }
 const linked = (s) => [...(s.programs || [])].every((m) => { const p = renderer.properties.get(m).currentProgram; return !p || p.isReady(); });
 function* feed(s) {
-  const all = [], { cam, scene } = s, seen = cam.layers.mask;
+  const all = [], { cam, scene, ball } = s, seen = cam.layers.mask, there = ball.visible;
+  ball.visible = true;                   // also where it only shows on the way
   scene.traverseVisible((o) => { if (o.isLight) o.layers.enable(FEED); else if (o.isMesh || o.isPoints || o.isLine) all.push(o); });
   for (const o of all) {
     o.layers.enable(FEED);
@@ -166,8 +167,11 @@ function* feed(s) {
     renderer.setRenderTarget(null);
     cam.layers.mask = seen;
     o.layers.disable(FEED);
+    ball.visible = there;
     yield;
+    ball.visible = true;
   }
+  ball.visible = there;
 }
 function shot(s) { paint(renderer, s, small); }
 export async function ready(s, name) {

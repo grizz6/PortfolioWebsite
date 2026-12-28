@@ -136,6 +136,8 @@ function ready() {
 export function rehearse(renderer, s, small) {
   if (leg) return;
   ready();
+  from = photo(renderer, from);
+  to = photo(renderer, to);
   const at = { x: 0.2, y: 0.1, r: 0.05 };
   empty(renderer, s, null, small);
   sit(renderer, s, old);
