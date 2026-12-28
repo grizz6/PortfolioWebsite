@@ -11,7 +11,8 @@ import { SPIN, Whirl } from "../gl/whirl.js";
 import { edges, foot } from "../edges.js";
 import { aim, layout, lighten, tint, untint, wear } from "../tint.js";
 import { root, touchUI } from "../state.js";
-import { clamp, ease, pop, smooth } from "../util.js";
+import { clamp, ease, lerp, pop, smooth } from "../util.js";
+import { thrift } from "../pace.js";
 
 // The four pages: `far` is how the wall looks when it is lit, and `type` the words on it: "Come", the ball and the address,
 // the sides of the letters, everything else, and "say hi". One of the two colours is quiet and one loud, both warm; large
@@ -146,24 +147,28 @@ export default function* contact(renderer) {
     m.material.opacity = p.say;
   });
 
-  const fitPictures = () => whirl.size(trial ? px2.set(64, 48) : renderer.getDrawingBufferSize(px2), touchUI ? 2.6e6 : 4e6);
-  // Draws everything but the letters into a picture. In the thick of a whirl a coarser one will do, and only as
-  // much of it as can be seen.
+  // The pictures are as large as the page can ever be drawn, so that they are made once; what is drawn in them is as fine as
+  // the page is just then.
+  const fitPictures = () => whirl.size(px2.set(W, H).multiplyScalar(Math.min(2, window.devicePixelRatio || 1)), touchUI ? 1.6e6 : 3.2e6);
+  const fine = () => (trial ? 64 / whirl.fresh.width : Math.min(1, renderer.getDrawingBufferSize(px2).x / whirl.fresh.width));
+  // Draws everything but the letters into a picture. In the thick of a whirl a coarser one will do, which gets finer as it calms
+  // down, with shadows that move in every second one, and only as much of it as can be seen.
   const brew = (share, part) => {
-    fitPictures();
-    whirl.room(part && whirl.now.along < 0.6 ? share * 0.75 : share, part);
+    whirl.room(part ? share * lerp(0.62, 1, seg(whirl.now.along, 0.45, 0.9)) : share, part);
     renderer.getClearColor(clear);
     renderer.setClearColor(WORLDS[four(shown)].wall);
     inked(false);
     renderer.setRenderTarget(whirl.fresh);
+    renderer.shadowMap.autoUpdate = !(part && thrift.odd);
     renderer.render(scene, front);
+    renderer.shadowMap.autoUpdate = true;
     inked(true);
     renderer.setClearColor(clear, renderer.getClearAlpha());
     drawn = now;
   };
   // what is on the page now becomes the picture that is carried off
   const keep = () => {
-    if (now - drawn > 0.1) brew(1, false);
+    if (now - drawn > 0.1) { fitPictures(); brew(fine(), false); }
     whirl.keep();
     renderer.setRenderTarget(null);
   };
@@ -304,8 +309,9 @@ export default function* contact(renderer) {
         show(true);
       }
       if (!go) { renderer.setRenderTarget(target); renderer.render(scene, cam); return; }
-      if (shown !== who) brew(1, false);
-      else if (rad > -6) brew(target ? target.viewport.z / target.width : 1, true);
+      fitPictures();
+      if (shown !== who) brew(fine(), false);
+      else if (rad > -6) brew(fine(), true);
       seeAgain();
       whirl.pour(target, shown === who ? whirl.old : whirl.fresh);
       const plain = renderer.autoClear, shadows = renderer.shadowMap.autoUpdate;

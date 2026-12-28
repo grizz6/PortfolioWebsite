@@ -10,7 +10,8 @@ const TOLD = 10, SEEN = 24;              // how many pictures it looks at before
 const WORK = { home: 1, about: 0.65, projects: 1.8, project: 0.4, contact: 1.6 };        // what a picture of each takes, next to one of Home
 
 // Where the fewest pixels are not enough either: shadows then move in every second picture, and the fur has fewer layers.
-export const thrift = { on: false };
+// `odd` is every second picture.
+export const thrift = { on: false, odd: false };
 
 const KEY = "shares", stored = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (err) { return {}; } };
 const store = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (err) { /* then not */ } };

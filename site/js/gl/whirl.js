@@ -43,28 +43,28 @@ export class Whirl {
     };
     this.own = {
       uOld: { value: this.old.texture }, uNew: { value: this.fresh.texture },
-      uSize: { value: new THREE.Vector2(1, 1) }, uShare: { value: 1 }, uWide: { value: 9 }, uGo: { value: 0 }, uAway: { value: 0 }, uBack: { value: 0 },
+      uSize: { value: new THREE.Vector2(1, 1) }, uShare: { value: 1 }, uPast: { value: 1 }, uWide: { value: 9 }, uGo: { value: 0 }, uAway: { value: 0 }, uBack: { value: 0 },
       uRibbon: { value: ["#1a090c", "#9c142a", "#f7a328", "#f2b8a8"].map((c) => new THREE.Color(c)) }
     };
     const mat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: { ...this.u, ...this.own },
       vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: GLSL + `uniform sampler2D uOld,uNew;uniform vec2 uSize;uniform float uWide,uShare,uGo,uAway,uBack;uniform vec3 uRibbon[4];
-        /* the new picture may fill a share of its texture only: never read what lies beyond */
-        vec2 part(vec2 p){ p/=uSize; return uShare<1.?clamp(p*uShare,vec2(0.),uShare-.75/vec2(textureSize(uNew,0))):p; }
+      fragmentShader: GLSL + `uniform sampler2D uOld,uNew;uniform vec2 uSize;uniform float uWide,uShare,uPast,uGo,uAway,uBack;uniform vec3 uRibbon[4];
+        /* a picture may fill a share of its texture only: never read what lies beyond */
+        vec2 part(vec2 p,float k){ p/=uSize; return k<1.?clamp(p*k,vec2(0.),k-.75/vec2(textureSize(uNew,0))):p; }
         /* from the new picture outwards: black, oxblood, black, gold, blush, oxblood, black */
         int ribbon(float n){ int k=int(n+.5); return k==1||k==5?1:k==3?2:k==4?3:0; }
         void main(){ vec2 p=base(gl_FragCoord.xy); vec3 col=vec3(0.);
-          if(uGo<.5) col=texture2D(uNew,part(p)).rgb;
+          if(uGo<.5) col=texture2D(uNew,part(p,uShare)).rgb;
           else { vec2 l=loosen(p,uWarp*${RIPPLE}),a=whirl(l,uAway),b=whirl(l,uBack); float e=distance(whirl(loosen(p,uWarp),uTurn),uSun)-uRad; vec2 g=vec2(dFdx(e),dFdy(e)); float px=max(length(g),.02);
             vec2 ax=dFdx(a)*.574/uSize,ay=dFdy(a)*.574/uSize,bx=dFdx(b)*.574/uSize,by=dFdy(b)*.574/uSize;
-            if(e<px) col=textureGrad(uNew,part(b),bx*uShare,by*uShare).rgb;
+            if(e<px) col=textureGrad(uNew,part(b,uShare),bx*uShare,by*uShare).rgb;
             if(e>-px&&e<uEdge+px){ float k=e/uWide,n=floor(k),h=(k-n)*2.-1.;
               vec3 no=normalize(vec3(g/px*h,sqrt(max(.02,1.-h*h)))),li=normalize(vec3(-.36,.5,.78)),half_=normalize(li+vec3(0.,0.,1.)); float shine=max(0.,dot(no,half_));
               vec3 ink=uRibbon[ribbon(n)]*(.35+1.35*max(0.,dot(no,li)))+vec3(.55)*pow(shine,70.)+vec3(.10)*pow(shine,9.);
               ink*=smoothstep(0.,1.6,(1.-abs(h))*.5*uWide/px);
               col=mix(col,linearToOutputTexel(vec4(toneMapping(ink),1.)).rgb,smoothstep(-px,px,e)); }
-            if(e>uEdge-px) col=mix(col,textureGrad(uOld,a/uSize,ax,ay).rgb,smoothstep(-px,px,e-uEdge)); }
+            if(e>uEdge-px) col=mix(col,textureGrad(uOld,part(a,uPast),ax*uPast,ay*uPast).rgb,smoothstep(-px,px,e-uEdge)); }
           gl_FragColor=vec4(col,1.); }`
     });
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
@@ -147,6 +147,7 @@ export class Whirl {
     if (target) size.set(target.viewport.z, target.viewport.w); else this.renderer.getDrawingBufferSize(size);
     this.u.uPx.value.set(size.x / this.w, size.y / this.h);
     this.own.uOld.value = from.texture;
+    this.own.uPast.value = from === this.fresh ? this.own.uShare.value : 1;
     this.renderer.setRenderTarget(target);
     this.renderer.render(this.scene, this.cam);
   }

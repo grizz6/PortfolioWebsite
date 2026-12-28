@@ -26,7 +26,7 @@ const PIECE = 4, HASTE = 8;    // how many ms of a frame go into getting other p
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, odd = false, pilot = null;
+let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, pilot = null;
 let wanted = "", since = 0, worked = 0;   // the page you wait for and since when, and when a piece of one was last made
 
 // what three of the scenes have to load first; if that fails it is tried again the next time
@@ -100,7 +100,7 @@ export function play(name, t = 0) {
   clock = t;
   dirty = true;
   wanted = "";
-  odd = true;                            // with the shadows
+  thrift.odd = true;                     // with the shadows
   if (pace.page(name)) grain();
 }
 
@@ -127,7 +127,7 @@ function size() {
   renderer.setSize(window.innerWidth, window.innerHeight + foot(), false);
   grain();
   Object.values(made).forEach(fit);
-  odd = true;
+  thrift.odd = true;
 }
 
 // a point of the window on the whole stage; y goes from 1 at the top to -1 at the bottom
@@ -253,7 +253,7 @@ function frame(ms) {
 
   touch(now);
   clock += dt;
-  odd = !odd;
+  thrift.odd = !thrift.odd;
   now.update(still ? 6 : clock, dt, p, still);
   pace.begin();
   paint(renderer, now);
@@ -273,7 +273,7 @@ export function initStage() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   /* the shadows are drawn first, from the sun: with `thrift` only for every second picture */
   const { shadowMap } = renderer, cast = shadowMap.render;
-  shadowMap.render = (...a) => { if (!thrift.on || !odd || pilot) cast.apply(shadowMap, a); };
+  shadowMap.render = (...a) => { if (!thrift.on || !thrift.odd || pilot) cast.apply(shadowMap, a); };
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.95;
   pace = pacing();
