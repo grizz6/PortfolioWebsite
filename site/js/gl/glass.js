@@ -28,11 +28,14 @@ export class Lens {
           ${web ? "totalEmissiveRadiance+=max(texture2D(map,vMapUv).rgb-.02,0.)*.85+vec3(1.,.74,.64)*pow(1.-nv,3.)*.6;" : ""} }`);
     };
     this.size = new THREE.Vector2();
+    this.at = new THREE.Vector3();
   }
 
   // how large the glass looks, as a share of the height of the picture
   measure(cam, at, radius) {
     this.u.uSize.value = radius / cam.position.distanceTo(at) * cam.projectionMatrix.elements[5] / 2;
+    cam.updateMatrixWorld();
+    this.at.copy(at).project(cam);
   }
 
   // inside(true) dresses the scene for the view through the glass, inside(false) puts it back
@@ -41,6 +44,10 @@ export class Lens {
     const wide = to ? Math.ceil(to.width * SHARE) : x, high = to ? Math.ceil(to.height * SHARE) : y;     // a picture may be drawn in part
     if (this.target.width !== wide || this.target.height !== high) this.target.setSize(wide, high);
     this.target.viewport.set(0, 0, x, y);
+    /* what is seen through it lies behind it, so nothing else is drawn; a little more than that, for it is seen from the side */
+    const { scissor } = this.target, a = this.at, r1 = this.u.uSize.value * y * 1.16 + 6, left = Math.max(0, Math.floor((a.x + 1) / 2 * x - r1)), low = Math.max(0, Math.floor((a.y + 1) / 2 * y - r1));
+    this.target.scissorTest = true;
+    scissor.set(left, low, Math.max(1, Math.min(x, Math.ceil((a.x + 1) / 2 * x + r1)) - left), Math.max(1, Math.min(y, Math.ceil((a.y + 1) / 2 * y + r1)) - low));
     this.u.uPart.value.set(x / this.target.width, y / this.target.height);
     this.u.uRes.value.copy(w);
     glass.visible = false;
