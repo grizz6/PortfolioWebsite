@@ -3,6 +3,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
 import { Mirror, beam, polish } from "../gl/sheen.js";
+import { thrift } from "../pace.js";
 import { forge, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { SETTLED } from "../state.js";
@@ -160,9 +161,11 @@ export default function* project(renderer, projects) {
     // first what the top of the stand mirrors, then everything
     draw(target) {
       const o = stands[front];
-      renderer.shadowMap.autoUpdate = false;            // the shadows of the picture before are good enough for it
-      mirror.draw(renderer, scene, cam, o.stand.position.y - 0.03 + o.top.high, [floor, o.foot, o.top.mesh, o.name.g, air]);
-      renderer.shadowMap.autoUpdate = true;
+      if (thrift.mirror || target) {
+        renderer.shadowMap.autoUpdate = false;            // the shadows of the picture before are good enough for it
+        mirror.draw(renderer, scene, cam, o.stand.position.y - 0.03 + o.top.high, [floor, o.foot, o.top.mesh, o.name.g, air]);
+        renderer.shadowMap.autoUpdate = true;
+      }
       renderer.setRenderTarget(target);
       renderer.render(scene, cam);
     },

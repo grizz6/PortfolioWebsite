@@ -135,7 +135,7 @@ export default function* projects(renderer, list, people) {
   yield;
 
   return {
-    scene, cam, ball: dot, slow: true, full: !!people,
+    scene, cam, ball: dot, full: !!people,
     // the people have come: they turn up in their rooms, one after the other
     * arrive(data) { yield* bring(data); since = now; },
     get edge() { return "#" + haze.getHexString(); },         // the colour at the top of the screen

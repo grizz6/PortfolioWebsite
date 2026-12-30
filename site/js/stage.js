@@ -1,6 +1,6 @@
 // The stage: one canvas behind the words, the scene that plays on it, and what lies under the pointer.
 // A scene is { scene, cam, ball, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }, made in pieces,
-// and may have `slow` shadows, draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
+// and may have draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
 // needed, or in a quiet moment before. Its camera sees the window; what the stage has below that is added to the view
 // here, except for a scene that is `whole` and sees to it itself.
 import * as THREE from "./vendor/three.module.min.js";
@@ -22,13 +22,13 @@ import contact from "./scenes/contact.js";
 import { prepare as cats } from "./gl/cats.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
-const PIXELS = 3.2e6, FIRST = 2.4e6;        // the most a frame may have, and how many it gets at first
+const PIXELS = 3e6, FIRST = 1.6e6;        // the most a frame may have, and how many it gets at first
 const SOFTLY = 0.8;            // seconds until the things on a page you come to move at their full speed
 const PIECE = 4, HASTE = 8;    // how many ms of a frame go into getting other pages ready, and into one you wait for: more and more
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();
-let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, from = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, odd = false, dull = false, pilot = null;
+let renderer, pace, made = {}, jobs = {}, now = null, clock = 0, from = 0, last = 0, turn = 0, dirty = true, owed = 0, coarser = false, round = 0, dull = false, pilot = null;
 let wanted = "", since = 0, worked = 0;   // the page you wait for and since when, and when a piece of one was last made
 
 // what three of the scenes have to load first; if that fails it is tried again the next time
@@ -103,7 +103,7 @@ export function play(name, t = 0) {
   clock = from = t;
   dirty = true;
   wanted = "";
-  odd = true;                            // the next picture has shadows
+  round = 0;                             // the next picture has everything
   if (pace.page(name)) grain();
 }
 
@@ -130,7 +130,7 @@ function size() {
   renderer.setSize(window.innerWidth, window.innerHeight + foot(), false);
   grain();
   Object.values(made).forEach(fit);
-  odd = true;
+  round = 0;
 }
 
 // a point of the window on the whole stage; y goes from 1 at the top to -1 at the bottom
@@ -259,12 +259,16 @@ function frame(ms) {
 
   touch(now);
   clock += dt;
-  odd = !odd;
   now.update(still ? 6 : clock, dt * smooth(0.12 + (clock - from) / SOFTLY), p, still);
   pace.begin();
-  dull = odd && !still && !!(thrift.on || now.slow);
+  /* shadows and reflections are soft: they take turns, so that no picture has to do both */
+  const all = still || !round;
+  round = round % (thrift.on ? 3 : 2) + 1;
+  dull = !all && round !== 1;
+  thrift.mirror = all || round === 2;
   paint(renderer, now);
   dull = false;
+  thrift.mirror = true;
   pace.end();
   /* a frame in which something else was done says nothing about how long drawing takes */
   if (gap > 250 || clock < 0.4 || still) return;
@@ -279,7 +283,7 @@ export function initStage() {
   renderer.debug.checkShaderErrors = false;      // asking makes the page wait for the graphics card
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  /* the shadows are drawn first, from the sun. They are soft: where they are `slow`, every second picture is enough. */
+  /* the shadows are drawn first, from the sun. They are soft, so every second picture is enough. */
   const { shadowMap } = renderer, cast = shadowMap.render;
   shadowMap.render = (...a) => { if (!dull) cast.apply(shadowMap, a); };
   renderer.toneMapping = THREE.NeutralToneMapping;

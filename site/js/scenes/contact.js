@@ -171,7 +171,7 @@ export default function* contact(renderer) {
   };
 
   const s = {
-    scene, cam, ball: dot, whole: true, slow: true,
+    scene, cam, ball: dot, whole: true,
     get light() { return world().light; },
     get edge() { return world().far; },
 

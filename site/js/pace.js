@@ -9,9 +9,9 @@ const ENOUGH = 0.6, SPARE = 0.36;        // the part of the time between two pic
 const TOLD = 10, SEEN = 24;              // how many pictures it looks at before it decides, with and without a clock on the card
 const WORK = { home: 1, about: 0.65, projects: 1.8, project: 0.7, contact: 1.6 };        // what a picture of each takes, next to one of Home
 
-// Where the fewest pixels are not enough either: shadows then move in every second picture on all pages, and the fur has fewer
-// layers.
-export const thrift = { on: false };
+// Where the fewest pixels are not enough either: shadows then move in every third picture, and the fur has fewer layers.
+// `mirror`: whether this picture is one that draws reflections.
+export const thrift = { on: false, mirror: true };
 
 const KEY = "shares", stored = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (err) { return {}; } };
 const store = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (err) { /* then not */ } };
