@@ -8,7 +8,7 @@
 .detail .ask { margin-top: 16px; color: var(--accent); font-size: 24px; }
 main.light .detail .ask { color: var(--gold); }
 .fig { letter-spacing: -0.06em; }
-.fig b { display: inline-block; font-weight: inherit; font-variant-numeric: tabular-nums; }
+.fig b { display: inline-block; margin-right: 0.1em; font-weight: inherit; font-variant-numeric: tabular-nums; }
 .detail .fig { margin: 22px 0 0; font-size: clamp(36px, 3.6vw, 56px); line-height: 1; }
 .detail .fig span { display: block; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.4; }
 
