@@ -2,7 +2,7 @@
 // stands beside it in letters; a click on it leads back to Projects.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
-import { Mirror, polish } from "../gl/sheen.js";
+import { Mirror, beam, polish } from "../gl/sheen.js";
 import { forge, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { SETTLED } from "../state.js";
@@ -23,8 +23,8 @@ export default function* project(renderer, projects) {
   const key = sun(3.1, [-6, 10, 6], 4.6);
   /* the stand takes some of the light from the floor around it */
   polish(floor.material, { near: "float d=max(0.,length(p.xz)-1.7); near=1.-.7*(1.-d/sqrt(d*d+.07));" });
-  const mirror = new Mirror();
-  scene.add(floor, key, key.target);
+  const mirror = new Mirror(), air = beam(key, { wide: 1.9, long: 6, floor: FLOOR + 0.2 });
+  scene.add(floor, key, key.target, air);
 
   const plate = new THREE.CylinderGeometry(1.66, 1.7, 0.2, 128), black = polish(lacquer({ roughness: 0.2 }), { mirror });
   const box = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 1.9, 24).translate(0, 0.7, 0), new THREE.MeshBasicMaterial({ visible: false }));
@@ -42,7 +42,7 @@ export default function* project(renderer, projects) {
     stand.visible = false;
     scene.add(stand);
     yield;
-    stands.push({ ...o, look, stand, foot, top, ground: new THREE.Color(p.ground), name: name(p) });
+    stands.push({ ...o, look, stand, foot, top, light: p.dark ? 0.062 : 0.028, ground: new THREE.Color(p.ground), name: name(p) });
   }
   yield;
 
@@ -121,6 +121,7 @@ export default function* project(renderer, projects) {
       o.stand.rotation.y = o.look.turn + spin + Math.sin(t * 0.3) * 0.1 * s + p.x * 0.18 + (1 - born) * -1.6;
       o.stand.position.y = (1 - born) * -1.4;
       o.tick(t, dt, still, 1);
+      air.ready(o.light * clamp(born), t);
 
       if (tall) {
         const want = fitRoom(), e = ease(dt, 4.2, still);
@@ -159,7 +160,7 @@ export default function* project(renderer, projects) {
     // first what the top of the stand mirrors, then everything
     draw(target) {
       const o = stands[front];
-      mirror.draw(renderer, scene, cam, o.stand.position.y - 0.03 + o.top.high, [floor, o.foot, o.top.mesh, o.name.g]);
+      mirror.draw(renderer, scene, cam, o.stand.position.y - 0.03 + o.top.high, [floor, o.foot, o.top.mesh, o.name.g, air]);
       renderer.shadowMap.autoUpdate = false;            // the shadows are the same in both
       renderer.setRenderTarget(target);
       renderer.render(scene, cam);

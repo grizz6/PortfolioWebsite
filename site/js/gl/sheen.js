@@ -1,5 +1,5 @@
-// What makes the objects on the pages of the projects sit in their room: a polished top that mirrors what stands on it, and
-// less light where things are close together.
+// What makes the objects on the pages of the projects sit in their room: a polished top that mirrors what stands on it, less
+// light where things are close together, and a beam of light in the air, with the shadows that the object throws in it.
 import * as THREE from "../vendor/three.module.min.js";
 import { touchUI } from "../state.js";
 import { thrift } from "../pace.js";
@@ -71,4 +71,48 @@ export class Mirror {
     scene.background = ground;
     hidden.forEach((o, i) => { o.visible = seen[i]; });
   }
+}
+
+// Light that can be seen in the air: a round beam from the sun `key` onto the place `on`. At every pixel it goes through the beam
+// in steps and asks the shadow map which of them are in the light.
+const STEPS = touchUI ? 6 : 10;
+export function beam(key, { wide, long, floor }) {
+  const way = key.position.clone().sub(key.target.position).normalize();
+  const u = { uMap: { value: null }, uTo: { value: null }, uWay: { value: way }, uTint: { value: new THREE.Color("#ffe9d6") }, uPower: { value: 0 }, uTime: { value: 0 }, uSteps: { value: STEPS } };
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(wide, wide, long, 40).translate(0, long / 2 - 1, 0), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u,
+    vertexShader: "varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}",
+    fragmentShader: `#include <packing>
+      varying vec3 w; uniform sampler2D uMap; uniform mat4 uTo; uniform vec3 uWay,uTint; uniform float uPower,uTime,uSteps;
+      float cell(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+      float mist(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(mix(cell(i),cell(i+vec3(1,0,0)),f.x),mix(cell(i+vec3(0,1,0)),cell(i+vec3(1,1,0)),f.x),f.y),mix(mix(cell(i+vec3(0,0,1)),cell(i+vec3(1,0,1)),f.x),mix(cell(i+vec3(0,1,1)),cell(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      void main(){
+        vec3 d=normalize(w-cameraPosition),q=d-uWay*dot(d,uWay),o=w-uWay*dot(w,uWay);
+        float a=dot(q,q),b=dot(o,q),far=max(0.,-2.*b/max(a,1e-4));                       // how far it is to the other side of the beam
+        if(d.y<0.) far=min(far,(${floor.toFixed(2)}-w.y)/d.y);
+        far=min(far,${(wide * 5).toFixed(1)});
+        float gap=far/uSteps,s=gap*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),sum=0.;
+        for(float i=0.;i<uSteps;i++,s+=gap){
+          vec3 p=w+d*s; vec3 off=p-uWay*dot(p,uWay); vec4 m=uTo*vec4(p,1.);
+          float lit=step(m.z-.002,unpackRGBAToDepth(texture2D(uMap,m.xy))),e=max(0.,1.-dot(off,off)/${(wide * wide).toFixed(3)});
+          sum+=lit*e*(.55+.9*mist(p*1.7+vec3(uTime*.05,-uTime*.09,uTime*.03)))*smoothstep(${(long * 0.62).toFixed(2)},.2,dot(p,uWay));
+        }
+        gl_FragColor=vec4(uTint*uPower*sum*gap,1.);
+      }`
+  }));
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), way);
+  m.renderOrder = 3;
+  m.frustumCulled = false;
+  // before it is drawn: the shadow map belongs to the light
+  m.ready = (power, t) => {
+    const { map, matrix } = key.shadow;
+    m.visible = power > 0.001;
+    u.uMap.value = map && map.texture;
+    u.uTo.value = matrix;
+    u.uPower.value = power;
+    u.uTime.value = t;
+    u.uSteps.value = thrift.on ? STEPS - 2 : STEPS;
+  };
+  return m;
 }
