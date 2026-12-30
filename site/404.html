@@ -11,15 +11,23 @@
   body { min-height: 100vh; min-height: 100svh; display: grid; align-content: end; background: var(--accent); color: var(--on); padding: max(28px, env(safe-area-inset-left, 0px)); overflow: hidden; }
   h1 { margin: 0; font-weight: 900; font-size: clamp(120px, 34vw, 420px); letter-spacing: -0.06em; line-height: 0.8; }
   p { margin: 18px 0 0; font-size: 17px; }
-  a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; margin-top: 14px; border-radius: 999px; background: var(--ink); color: var(--paper); text-decoration: none; width: max-content; }
+  a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 22px; font-weight: 800; letter-spacing: -0.02em; transition: background-color 0.25s, color 0.25s; margin-top: 14px; border-radius: 999px; background: var(--ink); color: var(--paper); text-decoration: none; width: max-content; }
   a:hover, a:focus-visible { background: var(--on); color: var(--ink); }
   i { position: fixed; width: 70vmin; height: 70vmin; border-radius: 50%; background: var(--ink); right: -18vmin; top: -22vmin; }
+  @media (prefers-reduced-motion: no-preference) {
+    i { animation: drop 1.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    h1, p, a { animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    p { animation-delay: 0.1s; }
+    a { animation-delay: 0.2s; }
+    @keyframes drop { from { transform: translateY(-80%); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  }
 </style>
 </head>
 <body>
 <i aria-hidden="true"></i>
 <h1>404</h1>
 <p>This page does not exist.</p>
-<a href="/">Back to the name</a>
+<a href="/">Back home</a>
 </body>
 </html>
