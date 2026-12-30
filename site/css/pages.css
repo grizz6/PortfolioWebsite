@@ -83,6 +83,10 @@ main.light .btn { background: var(--on); color: var(--ink); }
 .gh { right: 6%; top: 51%; }
 .ig { right: 16%; top: 62%; }
 .mail { right: var(--gx); bottom: max(20px, env(safe-area-inset-bottom, 0px)); padding-bottom: 0.16em; font-weight: 800; font-size: clamp(38px, calc(var(--u) * 6.3), 116px); line-height: 0.96; letter-spacing: -0.025em; text-align: right; text-decoration: none; }
+.mail, .way { transition: scale 0.35s var(--soft); }
+.mail { transform-origin: 100% 60%; }
+.mail:active { scale: 0.985; }
+.way:active { scale: 0.96; }
 .mail small { display: block; width: fit-content; margin-left: auto; font-size: var(--s); font-weight: 400; line-height: 1.9; letter-spacing: 0; }
 /* a ring that can be seen on every ground, also while the words are cut */
 #contact a:focus-visible { outline-color: var(--on); box-shadow: 0 0 0 4px var(--ink); }
