@@ -6,7 +6,7 @@ import { hash } from "../util.js";
 
 const FALLS = 900, SPOTS = 190, LIGHTS = 90;
 export const RAIN = 0, SNOW = 1, LEAF = 2;           // what comes down
-const POOL = 0, HALO = 1, FLY = 2;       // light on the ground, light around a lamp, and a firefly
+const POOL = 0, HALO = 1, FLY = 2, CONE = 3;       // light on the ground, light around a lamp, a firefly, and the light in the air below a lamp
 const RING = 0, SMOKE = 1;
 
 // n squares, each with four numbers in `at` and four in `own`, for a program that puts their corners where they belong
@@ -79,20 +79,25 @@ export function air() {
   mist.renderOrder = 5;
 
   // light that is added to what is there; own: how large, how strong, how flat, which
-  const shine = squares(LIGHTS, `uniform float uLamps,uFlies;
+  const shine = squares(LIGHTS, `uniform float uLamps,uFlies; varying float vCone;
     void main(){
       vQ=position.xy; vec4 v; float k=own.x,a=own.y*uLamps; vec3 warm=vec3(1.,.62,.3);
       if(own.w<.5) v=modelViewMatrix*vec4(at.xyz+vec3(position.x*k,0.,-position.y*k*own.z),1.);
       else if(own.w<1.5){ v=modelViewMatrix*vec4(at.xyz,1.); v.xy+=position.xy*k; v.z+=.5; }
+      else if(own.w>2.5){ v=modelViewMatrix*vec4(at.xyz+vec3(0.,at.y*(position.y-1.)*.5,0.),1.); v.x+=position.x*k; }
       else { float s=at.w*40.; vec3 p=at.xyz+vec3(sin(uT*.31+s)*.7+sin(uT*.17+s*2.)*.5,(.25+.3*sin(uT*.43+s*3.)),cos(uT*.27+s)*.6)*uSize; v=modelViewMatrix*vec4(p,1.); v.xy+=position.xy*k; a=uFlies*pow(max(0.,sin(uT*(.7+.3*own.y)+s*5.)),3.); warm=vec3(.75,1.,.3); }
-      gl_Position=projectionMatrix*v; vC=vec4(warm,a); if(a<.004) gl_Position=vec4(0.,0.,3.,1.);
-    }`, `void main(){ float r=dot(vQ,vQ),d=max(0.,1.-r); gl_FragColor=vec4(vC.rgb*vC.a*d*d,1.); }`, { ...base, uLamps, uFlies }, { blending: THREE.AdditiveBlending });
+      gl_Position=projectionMatrix*v; vCone=step(2.5,own.w); vC=vec4(warm,a); if(a<.004) gl_Position=vec4(0.,0.,3.,1.);
+    }`, `varying float vCone; void main(){
+      float r=dot(vQ,vQ),d=max(0.,1.-r); d*=d;
+      if(vCone>.5){ float y=.5-.5*vQ.y,x=vQ.x/mix(.1,1.,y),e=max(0.,1.-x*x); d=e*sqrt(e)*smoothstep(1.,.55,y)*smoothstep(0.,.03,y)/(.35+2.1*y); }
+      gl_FragColor=vec4(vC.rgb*vC.a*d,1.);
+    }`, { ...base, uLamps, uFlies }, { blending: THREE.AdditiveBlending });
   shine.renderOrder = 4;
   g.add(falls, mist, shine);
 
   // `free(k)` gives a place on the ground that is not in a room, the same one for the same k; `pools` are [x, y, z, size, power, flat] on
-  // the ground, `halos` the same around lamps, and `tops` the ends of the chimneys
-  g.fit = ({ size, free, pools, halos, tops, few }) => {
+  // the ground, `halos` the same around lamps, `cones` below them, and `tops` the ends of the chimneys
+  g.fit = ({ size, free, pools, halos, cones, tops, few }) => {
     uSize.value = size;
     const n = few ? 420 : FALLS;
     for (let i = 0; i < n; i++) { const p = free(i); falls.put(i, [p.x, p.z, hash(i, 2), (i + 0.5) / n], [(3.2 + hash(i, 3) * 2.2) * size, hash(i, 4), hash(i, 5), 0]); }
@@ -104,6 +109,7 @@ export function air() {
     let l = 0;
     pools.forEach(([x, y, z, big, power, flat]) => { if (l < LIGHTS) shine.put(l++, [x, y, z, 0], [big, power, flat, POOL]); });
     halos.forEach(([x, y, z, big, power]) => { if (l < LIGHTS) shine.put(l++, [x, y, z, 0], [big, power, 1, HALO]); });
+    cones.forEach(([x, y, z, big, power]) => { if (l < LIGHTS) shine.put(l++, [x, y, z, 0], [big, power, 1, CONE]); });
     for (let i = 0; l < LIGHTS && i < (few ? 14 : 34); i++) { const p = free(i * 7 + 2); shine.put(l++, [p.x, 0.12 * size, p.z, hash(i, 9)], [0.042 * size, hash(i, 10), 1, FLY]); }
     shine.done(l);
   };

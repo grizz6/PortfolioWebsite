@@ -407,7 +407,7 @@ export function* town(sky) {
   // rooms, `on(x, y)` is the place on the ground under a pixel, `px(p)` how many pixels a unit is there, and `size` how large a
   // metre of the rooms is. `rooms` are those, for the light that falls out of them. `road` and `path` are how low on the screen those two are.
   g.fit = function* ({ W, H, top, on, px, free, clear, size, tall, road, path, rooms }) {
-    const nt = [0, 0, 0], pools = [], halos = [], tops = [], tint = (all, b) => all[(r() < sky.on ? sky.next : sky.trees)][Math.floor(b * all[sky.trees].length)] || all[sky.trees][0];
+    const nt = [0, 0, 0], pools = [], halos = [], cones = [], tops = [], tint = (all, b) => all[(r() < sky.on ? sky.next : sky.trees)][Math.floor(b * all[sky.trees].length)] || all[sky.trees][0];
     let nb = 0, nh = 0, ns = 0, nl = 0, seats = 0, nf = 0, nu = 0;
     const taken = [], r = dice(3);
     const ok = (x, y, w, h, gap) => free(x - w / 2, y - h, w, h, y) && taken.every((t) => Math.abs(t[0] - x) > (t[2] + w) / 2 * (t[4] ? 0.8 : gap) || Math.abs(t[1] - y) > Math.max(4, (t[3] + h) * (t[4] ? 0.4 : 0.13)));
@@ -441,7 +441,7 @@ export function* town(sky) {
     /* lamps along the near side of it */
     for (let i = 0, n = Math.floor(reach / 3.1); road && i < 2 * n && nl < MOST.lamps; i++) {
       const x = (i - n + 0.5) * 3.1 + 0.6, p = v.set(x * size, 0, (lane(x) + 1.55) * size).clone(), k = size * 0.95, u = px(p) * k, y = road + 1.55 * k * px(p) * 0.4;
-      if (clear(p, 0.3 * k) && free(W / 2 + p.x * px(p) - 0.2 * u, y - 2 * u, 0.4 * u, 2 * u, y)) { lamps.setMatrixAt(nl++, at(p, 0, k)); pools.push([p.x, 0.016 * size, p.z, 1.9 * k, 0.75, 0.9]); halos.push([p.x, 1.735 * k, p.z, 0.7 * k, 0.34]); }
+      if (clear(p, 0.3 * k) && free(W / 2 + p.x * px(p) - 0.2 * u, y - 2 * u, 0.4 * u, 2 * u, y)) { lamps.setMatrixAt(nl++, at(p, 0, k)); pools.push([p.x, 0.016 * size, p.z, 1.9 * k, 0.75, 0.9]); halos.push([p.x, 1.735 * k, p.z, 0.7 * k, 0.34]); cones.push([p.x, 1.7 * k, p.z, 1.2 * k, 0.85]); }
     }
     for (let i = 0; i < 60 && seats < (tall ? 1 : MOST.benches) && path; i++) {
       const x = (0.06 + r() * 0.88) * W, p = on(x, path), k = size * 0.88;
@@ -485,7 +485,7 @@ export function* town(sky) {
     yield;
     for (const { p, k, turn } of rooms) pools.push([p.x + 0.8 * k * Math.sin(turn), 0.018 * size, p.z + 0.8 * k * Math.cos(turn), 1.85 * k, tall ? 0.24 : 0.42, tall ? 0.36 : 0.42]);
     const open = (i) => { for (let n = 0; ; n++) { const p = on((hash(i, n + 11) * 1.12 - 0.06) * W, top * 0.8 + hash(i, n + 31) * (H * 1.12 - top * 0.8)); if (n > 7 || clear(p, 0.14 * size)) return p.clone(); } };
-    above.fit({ size, free: open, pools, halos, tops, few: tall });
+    above.fit({ size, free: open, pools, halos, cones, tops, few: tall });
   };
   /* what comes down: what falls from the trees, or from the sky */
   const down = { kind: LEAF, much: 0 }, dye = new THREE.Color(), dye2 = new THREE.Color(), grey = new THREE.Color(), bright = new THREE.Color("#ffffff");
