@@ -61,6 +61,9 @@ function cushion(r, h) {
 }
 const post = (r, h) => new THREE.CylinderGeometry(r, r, h, 40, 1, true);
 
+// how much light gets to a place on the rope: less close to a cushion, of which only the nearest three count
+const BESIDE = `float k=floor(p.y/${RISE.toFixed(2)}+.5); for(float j=-1.;j<2.;j++){ float a=mod(k+j,5.)*${STEP.toFixed(5)}; vec2 d=vec2(length(p.xz-${FAR.toFixed(2)}*vec2(sin(a),cos(a)))-1.6,abs(p.y-(k+j)*${RISE.toFixed(2)}+.2)-.2); near*=1.-.6*exp(-length(max(d,0.))/.24); }`;
+
 function wood() {
   const plush = pile(), rope = pile(), piping = pile(), hole = pile(), long = LOOK * RISE;
   rope.add(post(0.62, long), 0, long / 2, 0);
@@ -80,8 +83,10 @@ function wood() {
     if (i % 2 === 0) rope.add(post(0.17, RISE * 5 - 0.3), sin(a + 0.52) * (FAR + 0.95), y - RISE * 2.5, cos(a + 0.52) * (FAR + 0.95));
   }
   const paint = [
-    painted("#ffffff", { roughness: 1, paint: "float s=vn(p*31.),t=vn(p*7.);h=s*.006+t*.02;c*=.94+.1*t+.03*s;" }),
-    painted("#ffffff", { roughness: 0.95, paint: "/* seen from too far for its turns it is smooth */ float s=mix(abs(sin(p.y*34.+vn(p*4.)*.6)),.64,smoothstep(.16,.42,fwidth(p.y)*10.8));h=s*.03;c*=.7+.32*s+(vn(p*31.)-.5)*.2;" }),
+    painted("#ffffff", { roughness: 1, paint: `float s=vn(p*31.),t=vn(p*7.);h=s*.006+t*.02;c*=.94+.1*t+.03*s;
+      /* its fine hairs catch the light at the edges, and it is darker close to the trunk */
+      float rim=1.-abs(dot(normalize(vNormal),normalize(vViewPosition))); c=mix(c,c*1.3+.05,rim*rim*rim); near=1.-.55*exp(-max(0.,length(p.xz)-.62)/.34);` }),
+    painted("#ffffff", { roughness: 0.95, paint: "/* seen from too far for its turns it is smooth */ float s=mix(abs(sin(p.y*34.+vn(p*4.)*.6)),.64,smoothstep(.16,.42,fwidth(p.y)*10.8));h=s*.03;c*=.7+.32*s+(vn(p*31.)-.5)*.2;" + BESIDE }),
     new THREE.MeshStandardMaterial({ roughness: 0.5 }),
     new THREE.MeshStandardMaterial({ color: "#2a0a12", roughness: 1 })
   ];
