@@ -25,6 +25,8 @@ export class Lens {
           vec3 c=vec3(through(q-d*(k-.006-e*.03)).r,through(q-d*k).g,through(q-d*(k+.006+e*.03)).b);
           float f=.04+.96*pow(1.-nv,5.);
           totalEmissiveRadiance+=c*mix(uRim,uTint,smoothstep(.02,.62,nv))*(1.-f);
+          /* the sun comes in at the top left and gathers on the other side, inside the glass */
+          float in1=max(0.,dot(normal.xy,vec2(.62,-.62))+.12); totalEmissiveRadiance+=vec3(1.,.2,.1)*in1*in1*(.16+.5*smoothstep(.75,.25,nv)*smoothstep(0.,.2,nv));
           ${web ? "totalEmissiveRadiance+=max(texture2D(map,vMapUv).rgb-.02,0.)*.85+vec3(1.,.74,.64)*pow(1.-nv,3.)*.6;" : ""} }`);
     };
     this.size = new THREE.Vector2();
@@ -71,7 +73,8 @@ export function glow(radius, colour, hot, power) {
     vertexShader: "varying vec2 v;void main(){v=uv*3.-1.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader: `varying vec2 v;uniform vec3 a,b;uniform float k;
       void main(){float r=length(v),s=smoothstep(1.12,.8,r),h=exp(-dot(v-vec2(.38,-.42),v-vec2(.38,-.42))*7.);
-      gl_FragColor=vec4(mix(a,b,h*.8),s*k*(.75+h*.5));
+      vec2 d=normalize(v+1e-4); float w=max(0.,dot(d,vec2(.67,-.74))),c=exp(-pow((r-.99-.07*w)*(16.-7.*w),2.))*w*w*w;       // a thin bright line where the edge bends the light together
+      gl_FragColor=vec4(mix(mix(a,b,h*.8),vec3(1.,.62,.42),c*.75),max(s*k*(.75+h*.5),c*.8));
       #include <colorspace_fragment>
       }`
   }));
