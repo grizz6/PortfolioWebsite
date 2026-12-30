@@ -8,7 +8,7 @@
 
 @media (max-aspect-ratio: 17/20) {
   :root { --top: calc(66px + env(safe-area-inset-top, 0px)); --bot: calc(56px + env(safe-area-inset-bottom, 0px)); }
-  nav button { padding: 0 8px; font-size: 15px; }
+  nav button { --pad: 8px; font-size: 15px; }
   nav .brand { margin-left: -8px; }
   nav .links { margin-right: -8px; }
 
@@ -51,7 +51,7 @@
 }
 
 @media (max-width: 380px) and (max-aspect-ratio: 17/20) {
-  nav button { padding: 0 6px; font-size: 14px; white-space: nowrap; }
+  nav button { --pad: 6px; font-size: 14px; white-space: nowrap; }
   nav .brand { margin-left: -6px; }
   nav .links { margin-right: -6px; }
 }
