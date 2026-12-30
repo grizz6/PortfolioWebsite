@@ -9,6 +9,7 @@ import { LAST, face, measure } from "./detail.js";
 import { untint } from "./tint.js";
 import { edges } from "./edges.js";
 import { outside } from "./sky.js";
+import { countPage } from "./count.js";
 
 const PAGES = ["home", "about", "projects", "contact"];
 const NAMES = { home: "Grishma Gajurel", projects: "Projects", about: "About", contact: "Contact" };
@@ -70,6 +71,7 @@ function settle(p, { byKey = false } = {}) {
   const name = p.page === "project" ? projects[p.i].title : NAMES[p.page];
   document.title = p.page === "home" ? quiet : `${name} | ${NAMES.home}`;
   live.textContent = name;
+  countPage(p.page === "home" ? "/" : p.page === "project" ? `/projects/${p.key}` : `/${p.page}`, name);
   if (byKey) {
     const q = p.page === "project" ? "#p-text h2" : was && was.page === "project" ? `#w-list button[data-i="${was.i}"]` : "";
     const n = q && $(q);

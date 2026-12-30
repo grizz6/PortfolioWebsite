@@ -4,6 +4,7 @@ import { pointer, root, touchUI } from "./state.js";
 import { current, probe, redraw } from "./stage.js";
 import { choose, chooseNext, partName, pickPart } from "./detail.js";
 import { copyEmail } from "./copy.js";
+import { countClick } from "./count.js";
 import { hurry } from "./flight.js";
 import { go, here, leave, moving, openProject, step, turn } from "./pages.js";
 
@@ -156,7 +157,9 @@ function press(e) {
 /* ---------- buttons ---------- */
 function click(e) {
   if (e.detail && e.timeStamp - tapped < 250) { e.preventDefault(); return; }      // the same tap, which has just brought up another page under the finger
-  if (e.target.closest("#copy")) { e.preventDefault(); copyEmail(); return; }
+  if (e.target.closest("#copy")) { e.preventDefault(); copyEmail(); countClick("Email copied"); return; }
+  const a = e.target.closest("a[href]");
+  if (a) countClick(here() === "project" ? `${document.querySelector("#p-text h2").textContent}: ${a.textContent.trim()}` : a.textContent.trim());
   const b = e.target.closest("button");
   if (!b) return;
   const byKey = e.detail === 0, d = b.dataset;
