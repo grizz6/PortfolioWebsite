@@ -33,9 +33,10 @@ export function painted(color, { paint, shape = "", more = "", uniforms = {}, ..
 vec3 tilt(vec3 q,vec3 n,float h){vec3 sx=dFdx(q),sy=dFdy(q),a=cross(sy,n),b=cross(n,sx);float d=dot(sx,a);return normalize(abs(d)*n-sign(d)*(dFdx(h)*a+dFdy(h)*b));}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\nvec3 p=vPlace,c=diffuseColor.rgb,e=vec3(0.);float r=roughness,h=0.,near=1.;{${paint}}diffuseColor.rgb=c;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(r,.04,1.);")
-      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal=tilt(-vViewPosition,normal,h);
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+normal=tilt(-vViewPosition,normal,h);
         /* bumps smaller than a pixel would glitter: there it is rougher instead */
-        vec3 nx=dFdx(normal),ny=dFdy(normal); roughnessFactor=sqrt(min(1.,roughnessFactor*roughnessFactor+min(.2,.5*(dot(nx,nx)+dot(ny,ny)))));")
+        vec3 nx=dFdx(normal),ny=dFdy(normal); roughnessFactor=sqrt(min(1.,roughnessFactor*roughnessFactor+min(.2,.5*(dot(nx,nx)+dot(ny,ny)))));`)
       .replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse*=near;reflectedLight.indirectSpecular*=near;reflectedLight.directDiffuse*=mix(1.,near,.4);")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=e;");
   };
