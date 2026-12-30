@@ -5,7 +5,7 @@ import { SETTLED, calm, root } from "./state.js";
 import { build, have, play, ready, redraw, wantProject } from "./stage.js";
 import { drop, fly, flying, hurry } from "./flight.js";
 import { carry, copyOf } from "./words.js";
-import { LAST, face, measure } from "./detail.js";
+import { LAST, arrive, face, measure, prime } from "./detail.js";
 import { untint } from "./tint.js";
 import { edges } from "./edges.js";
 import { outside } from "./sky.js";
@@ -105,14 +105,15 @@ async function ride(to, dir) {
     from: at.scene, to: to.scene, i: to.i, dir, kind: to.page === "project" ? to.i % 4 : KIND[to.page], ink: inkFor(at, to), built: built(to),
     on: {
       leave() { const c = copyOf(main); main.style.opacity = 0; main.after(copy = c); },
-      dress() { dress(to); },
+      dress() { dress(to); if (to.page === "project") prime(); },
       go(u, s, w, h) {
         carry(u, s, w, h, copy, main);
-        if (!toned && s.r > Math.hypot(w * 0.75, h * 0.9)) { toned = true; tone(to); }      // the ring has gone over the menu
+        if (!toned && s.r > Math.hypot(w * 0.75, h * 0.9)) { toned = true; tone(to); arrive(); }      // the ring has gone over the menu
       }
     }
   });
   if (copy) copy.remove();
+  if (!toned) arrive();
   main.style.opacity = main.style.transform = "";
   if (!there) getComputedStyle(main).opacity;            // the words are there again at once, they do not fade in
   main.inert = false;

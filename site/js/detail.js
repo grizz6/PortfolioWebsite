@@ -22,7 +22,7 @@ export function initDetail() {
 
 function page() {
   const p = projects[front], v = view();
-  el.text.innerHTML = `<h2 tabindex="-1">${p.lines.map((l) => `<span>${esc(l)}</span>`).join(" <br>")}</h2><p class="ask">${esc(p.ask)}</p><p class="fig">${esc(p.figure)} <span>${esc(p.caption)}</span></p>`;
+  el.text.innerHTML = `<h2 tabindex="-1">${p.lines.map((l) => `<span>${esc(l)}</span>`).join(" <br>")}</h2><p class="ask">${esc(p.ask)}</p><p class="fig"><b>${esc(p.figure)}</b> <span>${esc(p.caption)}</span></p>`;
   el.play.setAttribute("aria-label", v.label);
   el.play.innerHTML = v.options.map((o, i) => `<button type="button" data-choice="${i}">${o.colour ? `<i style="background:${o.colour}"></i>` : ""}${esc(o.name)}</button>`).join("");
   el.foot.innerHTML = p.links.map((l) => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ${ARROW}</a>`).join("")
@@ -33,6 +33,26 @@ function page() {
     b.disabled = !to;
     b.setAttribute("aria-label", to ? `${label}: ${to.title}` : label);
   });
+}
+
+// its numbers count up when you arrive; until then they wait at nought. Each keeps the room it needs.
+let count = 0, wait = null;
+export function prime() {
+  cancelAnimationFrame(count);
+  const f = el.text.querySelector(".fig b"), end = f && f.textContent;
+  wait = null;
+  if (!f || calm.matches) return;
+  f.style.minWidth = `${f.offsetWidth}px`;
+  const at = (k) => { f.textContent = end.replace(/[\d.]*\d/g, (n) => (k < 1 ? (+n * k).toFixed((n.split(".")[1] || "").length) : n)); };
+  at(0);
+  wait = at;
+}
+export function arrive() {
+  const at = wait, t0 = performance.now();
+  wait = null;
+  if (!at) return;
+  const step = (t) => { const k = Math.min(1, Math.max(0, t - t0) / 1000); at(1 - (1 - k) ** 4); if (k < 1) count = requestAnimationFrame(step); };
+  count = requestAnimationFrame(step);
 }
 
 // what the object shows, and what is said about it
