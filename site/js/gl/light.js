@@ -16,7 +16,7 @@ chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace("float get
       vec2 texel = 1.0 / shadowMapSize;
       float turn = grainy( gl_FragCoord.xy ) * 6.2831853, found = 0.0, sum = 0.0, lean = 0.05 / shadowRadius;       // lean: what is further from the middle may be nearer to the light
       for ( float i = 0.0; i < 8.0; i ++ ) {
-        vec2 o = spiral( i, 8.0, turn ) * ${WIDEST};
+        vec2 o = spiral( i, 8.0, turn ); o *= length( o ) * ${WIDEST};       // most looks are near, so that thin shadows are not missed
         float d = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o * texel ) );
         if ( d < shadowCoord.z - length( o ) * lean ) { found ++; sum += d; }
       }
