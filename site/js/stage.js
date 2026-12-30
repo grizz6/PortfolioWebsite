@@ -4,7 +4,7 @@
 // needed, or in a quiet moment before. Its camera sees the window; what the stage has below that is added to the view
 // here, except for a scene that is `whole` and sees to it itself.
 import * as THREE from "./vendor/three.module.min.js";
-import { SETTLED, calm, pointer, root } from "./state.js";
+import { SETTLED, calm, pointer, root, touchUI } from "./state.js";
 import { clamp, follow, smooth, whole } from "./util.js";
 import { projects } from "../data/projects.js";
 import { stamps } from "../data/experience.js";
@@ -22,9 +22,9 @@ import contact from "./scenes/contact.js";
 import { prepare as cats } from "./gl/cats.js";
 
 export const TALL = 0.85;      // narrower than this, width over height, is a tall screen; css/responsive.css has the same number
-const PIXELS = 3e6, FIRST = 1.6e6;        // the most a frame may have, and how many it gets at first
+const PIXELS = 3e6, FIRST = touchUI ? 0.95e6 : 1.6e6;        // the most a frame may have, and how many it gets at first
 const SOFTLY = 0.8;            // seconds until the things on a page you come to move at their full speed
-const PIECE = 4, HASTE = 8;    // how many ms of a frame go into getting other pages ready, and into one you wait for: more and more
+const PIECE = 3, HASTE = 8;    // how many ms of a frame go into getting other pages ready, and into one you wait for: more and more
 
 const canvas = document.getElementById("stage");
 const ray = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), point = new THREE.Vector3(), at2 = new THREE.Vector2();

@@ -4,10 +4,10 @@
 import { touchUI } from "./state.js";
 
 const LEAST = touchUI ? 0.62 : 0.55;     // never fewer than this share of the pixels, side by side
-const STEP = 0.84;                       // how much a step takes off where nobody can tell how long the card took
+const STEP = 0.84, LEAP = 0.66;          // how much a step takes off, at the least and at the most, where nobody can tell how long the card took
 const ENOUGH = 0.6, SPARE = 0.36;        // the part of the time between two pictures that drawing one may take, and below which it may get more pixels
-const TOLD = 10, SEEN = 24;              // how many pictures it looks at before it decides, with and without a clock on the card
-const WORK = { home: 1, about: 0.65, projects: 1.8, project: 0.7, contact: 1.6 };        // what a picture of each takes, next to one of Home
+const TOLD = 8, SEEN = 14;              // how many pictures it looks at before it decides, with and without a clock on the card
+const WORK = { home: 1, about: 0.65, projects: 1.7, project: 0.75, contact: 1.7 };        // what a picture of each takes, next to one of Home
 
 // Where the fewest pixels are not enough either: shadows then move in every third picture, and the fur has fewer layers.
 // `mirror`: whether this picture is one that draws reflections.
@@ -100,7 +100,7 @@ export function pacer(gl, first = 1) {
       if (now.quick && bad > 0.08) { now.quick = false; now.slow = true; }
       if (told || kept || half || (mean <= 21 && bad < 0.1)) { calm = true; if (!told) again(); else seen = late = sum = 0; return false; }
       const before = now.first = now.first || { mean, bad };
-      if (now.at > LEAST) return give(now.at * STEP);
+      if (now.at > LEAST) return give(now.at * Math.max(LEAP, Math.min(STEP, Math.sqrt(17 / mean))));
       if (!thrift.on) { thrift.on = true; again(); return false; }
       calm = true;
       if (mean < before.mean * 0.9 || bad < before.bad * 0.6) { half = bad > 0.25; again(); return false; }

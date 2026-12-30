@@ -2,7 +2,7 @@
 // that picture, and the light that comes through it lands on the paper.
 import * as THREE from "../vendor/three.module.min.js";
 
-const SHARE = 0.7;   // what is seen through glass needs fewer pixels
+const SHARE = 0.6;   // what is seen through glass needs fewer pixels
 
 export class Lens {
   // `web`: a picture that hangs in the middle of the glass
