@@ -9,7 +9,8 @@
 .dragging body { cursor: grabbing; }
 
 .js nav { position: fixed; z-index: 4; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--gx); right: var(--gx); display: flex; justify-content: space-between; align-items: center; color: var(--ink); pointer-events: none; }
-.js :is(nav, nav .links, nav button) { transition: color 0.15s; }
+.js :is(nav, nav .links, nav button) { transition: color 0.15s, scale 0.3s var(--soft); }
+.js[data-page="contact"] :is(nav, nav .links, nav button, .cue) { transition-duration: 0.05s, 0.3s; }     /* the whirl passes over them quickly */
 .js .cue { transition: color 0.15s, opacity 0.4s, visibility 0.4s; }
 .js.light nav { color: var(--on); }
 nav button { --pad: 12px; min-height: 44px; padding: 0 var(--pad); font-size: 16px; pointer-events: auto; }
@@ -19,7 +20,6 @@ nav .links { display: flex; margin-right: -12px; }
 nav button { position: relative; }
 nav button::after { content: ""; position: absolute; left: var(--pad); right: var(--pad); bottom: 8px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform 0.4s var(--soft); }
 nav [aria-current="page"]::after { transform: none; transform-origin: left; }
-nav button { transition: color 0.15s, scale 0.3s var(--soft); }
 nav button:active { scale: 0.95; }
 @media (hover: hover) { nav button:hover::after { transform: none; transform-origin: left; } }
 
