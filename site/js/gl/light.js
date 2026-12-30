@@ -39,12 +39,29 @@ export function soft(l, size = l.userData.size) {
   l.shadow.radius = size * (c.far - c.near) / ((c.top - c.bottom) / mapSize.y);
 }
 
+// Eight bits are not enough for a soft wall of light: it would show as steps. A little grain, less than one step, hides them.
+chunk.dithering_pars_fragment = "float grit( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }";
+chunk.dithering_fragment = "gl_FragColor.rgb += ( grit( gl_FragCoord.xy ) + grit( gl_FragCoord.xy + 47.0 ) - 1.0 ) / 255.0;";
+
+// A panel is a softbox: cloth with a lamp behind it, brighter in the middle and soft at its edges. The room below it is a little
+// darker than above, and takes some of the colour of the floor.
+const cloth = (c, k) => new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(c).multiplyScalar(k) } }, transparent: true,
+  vertexShader: "varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader: "uniform vec3 c;varying vec2 v;void main(){vec2 e=smoothstep(vec2(1.),vec2(.86),abs(v));gl_FragColor=vec4(c*(1.42-.62*dot(v,v)),e.x*e.y);}"
+});
+const room = (base) => new THREE.ShaderMaterial({
+  side: THREE.BackSide, uniforms: { c: { value: new THREE.Color(base) } },
+  vertexShader: "varying float y;void main(){y=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader: "uniform vec3 c;varying float y;void main(){gl_FragColor=vec4(c*mix(vec3(.74,.68,.67),vec3(1.16),smoothstep(-.7,.7,y)),1.);}"
+});
+
 // panels: [colour, power, width, height, x, y, z]
 export function studio(renderer, base, panels) {
   const s = new THREE.Scene();
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: base, side: THREE.BackSide })));
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), room(base)));
   for (const [c, k, w, h, x, y, z] of panels) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cloth(c, k));
     m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
     s.add(m);
