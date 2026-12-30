@@ -314,7 +314,7 @@ export default function* about(renderer, pics, stamps) {
         c.g.rotation.set(off * 0.5 + (-p.y * 0.16 + Math.sin(t * 0.9) * 0.03 * s) * k + c.near * -p.y * 0.12, off * -0.9 + (p.x * 0.4 + Math.sin(t * 0.7) * 0.06 * s) * k + c.near * p.x * 0.1, off * 0.14 * (i % 2 ? 1 : -1));
         c.pic.position.z = 0.016 + c.near * 0.05 + k * 0.1;        // flush with the engraving, until it is lifted
         c.sign.position.set(c.sign.userData.at[0], c.sign.userData.at[1], c.pic.position.z + 0.02);
-        c.sign.rotation.z = k * Math.PI / 4;
+        c.sign.rotation.z = k * Math.PI / 4 + (1 - k) * c.near * Math.PI / 2;      // a quarter turn under the pointer
         c.sign.scale.setScalar(Math.max(0.001, smooth(wet * 2 - 1) * (1 + c.near * 0.15)));
         c.veil.position.z = c.pic.position.z + 0.004;
         c.back.material.userData.on.value = c.pic.material.userData.on.value = wet * 0.95;
