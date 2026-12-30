@@ -5,6 +5,7 @@
 @media (min-aspect-ratio: 17/20) {
   .js[data-page="home"] .links { color: var(--on); }
 }
+@media (min-aspect-ratio: 17/20) and (max-width: 900px) { .more { font-size: 16px; } }     /* it ends before the dome */
 
 @media (max-aspect-ratio: 17/20) {
   :root { --top: calc(66px + env(safe-area-inset-top, 0px)); --bot: calc(56px + env(safe-area-inset-bottom, 0px)); }
@@ -12,8 +13,8 @@
   nav .brand { margin-left: -8px; }
   nav .links { margin-right: -8px; }
 
-  #home { --big: clamp(28px, 7.7vw, 46px); }
-  .role { top: calc(var(--top) + 8px); max-width: 9.4em; }
+  #home { --big: clamp(24px, 7.7vw, 46px); }
+  .role { top: calc(var(--top) + 8px); max-width: 10.6em; }
   .more { right: var(--gx); top: auto; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); max-width: 19em; text-wrap: balance; }
 
   .detail { right: var(--gx); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; }

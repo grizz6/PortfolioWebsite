@@ -68,7 +68,7 @@ function settle(p, { byKey = false } = {}) {
   at = p;
   tone(p);
   const name = p.page === "project" ? projects[p.i].title : NAMES[p.page];
-  document.title = p.page === "home" ? quiet : `${name} | ${quiet}`;
+  document.title = p.page === "home" ? quiet : `${name} | ${NAMES.home}`;
   live.textContent = name;
   if (byKey) {
     const q = p.page === "project" ? "#p-text h2" : was && was.page === "project" ? `#w-list button[data-i="${was.i}"]` : "";

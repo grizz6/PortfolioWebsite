@@ -26,7 +26,7 @@ main.light .btn { background: var(--on); color: var(--ink); }
 /* home: the name itself is in the scene */
 .js h1 { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #home { --big: clamp(27px, 2.6vw, 40px); }
-.role { left: var(--gx); top: calc(var(--top) + 6px); max-width: 13.5em; color: var(--accent); font-size: var(--big); }
+.role { left: var(--gx); top: calc(var(--top) + 6px); max-width: 15.5em; color: var(--accent); font-size: var(--big); }
 .more { left: var(--gx); top: calc(var(--top) + 20px + 1.9 * var(--big)); font-size: 18px; }
 
 /* projects: the heading holds the place of the one in the scene, which puts each name below its people */
