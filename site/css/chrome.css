@@ -9,7 +9,8 @@
 .dragging body { cursor: grabbing; }
 
 .js nav { position: fixed; z-index: 4; top: calc(14px + env(safe-area-inset-top, 0px)); left: var(--gx); right: var(--gx); display: flex; justify-content: space-between; align-items: center; color: var(--ink); pointer-events: none; }
-.js :is(nav, nav .links, nav button, .cue) { transition: color 0.15s; }
+.js :is(nav, nav .links, nav button) { transition: color 0.15s; }
+.js .cue { transition: color 0.15s, opacity 0.4s, visibility 0.4s; }
 .js.light nav { color: var(--on); }
 nav button { --pad: 12px; min-height: 44px; padding: 0 var(--pad); font-size: 16px; pointer-events: auto; }
 nav .brand { margin-left: -12px; font-weight: 900; letter-spacing: -0.02em; }
