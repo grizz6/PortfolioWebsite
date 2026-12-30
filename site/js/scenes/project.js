@@ -2,6 +2,7 @@
 // stands beside it in letters; a click on it leads back to Projects.
 import * as THREE from "../vendor/three.module.min.js";
 import { studio, sun, reach, lacquer } from "../gl/light.js";
+import { Mirror, polish } from "../gl/sheen.js";
 import { forge, plates, setLines } from "../gl/letters.js";
 import { gulp, within } from "../gl/marble.js";
 import { SETTLED } from "../state.js";
@@ -20,24 +21,28 @@ export default function* project(renderer, projects) {
   floor.receiveShadow = true;
   floor.position.y = FLOOR;
   const key = sun(3.1, [-6, 10, 6], 4.6);
+  /* the stand takes some of the light from the floor around it */
+  polish(floor.material, { near: "float d=max(0.,length(p.xz)-1.7); near=1.-.7*(1.-d/sqrt(d*d+.07));" });
+  const mirror = new Mirror();
   scene.add(floor, key, key.target);
 
-  const plate = new THREE.CylinderGeometry(1.66, 1.7, 0.2, 128), black = lacquer({ roughness: 0.2 });
+  const plate = new THREE.CylinderGeometry(1.66, 1.7, 0.2, 128), black = polish(lacquer({ roughness: 0.2 }), { mirror });
   const box = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 1.9, 24).translate(0, 0.7, 0), new THREE.MeshBasicMaterial({ visible: false }));
   scene.add(box);
   const stands = [];
   for (const p of projects) {
     yield;
     yield* forge(p.lines, { depth: 0.1, fine: false });
-    const look = OBJECTS[p.view], o = look.make(), stand = new THREE.Group(), foot = new THREE.Mesh(plate, black);
+    const look = OBJECTS[p.view], o = look.make(mirror), stand = new THREE.Group(), foot = new THREE.Mesh(plate, black);
     foot.castShadow = foot.receiveShadow = true;
     foot.position.y = -0.14;
     o.g.position.y = -0.03;
     stand.add(foot, o.g);
+    const top = o.top || { mesh: foot, high: -0.01 };                // what the object is mirrored in
     stand.visible = false;
     scene.add(stand);
     yield;
-    stands.push({ ...o, look, stand, ground: new THREE.Color(p.ground), name: name(p) });
+    stands.push({ ...o, look, stand, foot, top, ground: new THREE.Color(p.ground), name: name(p) });
   }
   yield;
 
@@ -149,6 +154,16 @@ export default function* project(renderer, projects) {
       const wide = still ? 0 : gulp(t - came);
       n.dot.landed.m.scale.x *= 1 + wide;
       n.dot.landed.m.scale.y *= 1 - wide * 0.8;
+    },
+
+    // first what the top of the stand mirrors, then everything
+    draw(target) {
+      const o = stands[front];
+      mirror.draw(renderer, scene, cam, o.stand.position.y - 0.03 + o.top.high, [floor, o.foot, o.top.mesh, o.name.g]);
+      renderer.shadowMap.autoUpdate = false;            // the shadows are the same in both
+      renderer.setRenderTarget(target);
+      renderer.render(scene, cam);
+      renderer.shadowMap.autoUpdate = true;
     },
 
     over(ray) {

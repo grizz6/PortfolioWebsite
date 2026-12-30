@@ -2,7 +2,7 @@
 // or out as the order changes: the closer to the middle, the higher it ranks.
 import { banks } from "../../data/banks.js";
 import { ease, mod } from "../util.js";
-import { THREE, std, gold, solid } from "./kit.js";
+import { THREE, std, gold, solid, polish } from "./kit.js";
 
 const place = (key) => { const o = [...banks].sort((a, b) => b[key] - a[key]); return banks.map((b) => o.indexOf(b)); };
 const ORDER = [place("complaints"), place("rate")];
@@ -10,8 +10,13 @@ const most = Math.max(...banks.map((b) => b.complaints));
 const FAN = 0.9;   // how wide the beam is, in radians
 const COLOURS = ["#ffb03a", "#f8ebe5", "#e79a86"].map((c) => new THREE.Color(c));
 
-export function radar() {
-  const g = new THREE.Group(), dish = solid(new THREE.CylinderGeometry(1.42, 1.5, 0.14, 128), std("#7a1022", { roughness: 0.16 })), line = gold();
+// Every ball keeps some of the light of the room from the dish: as much as it covers of what a place there sees above it.
+const NEAR = `if(vSide.y>.9) for(int i=0;i<${banks.length};i++){ vec3 v=uBalls[i].xyz-p; float q=dot(v,v); near*=1.-min(.85,v.y*uBalls[i].w*uBalls[i].w/(q*sqrt(q))); }`;
+
+export function radar(mirror) {
+  const round = banks.map(() => new THREE.Vector4());
+  const skin = polish(std("#7a1022", { roughness: 0.16 }), { mirror, near: NEAR, more: `uniform vec4 uBalls[${banks.length}];`, uniforms: { uBalls: { value: round } } });
+  const g = new THREE.Group(), dish = solid(new THREE.CylinderGeometry(1.42, 1.5, 0.14, 128), skin), line = gold();
   dish.position.y = 0.07;
   g.add(dish);
   for (const r of [0.45, 0.88, 1.3]) {
@@ -38,7 +43,7 @@ export function radar() {
 
   let order = 1, picked = -1, first = true;
   return {
-    g, parts: balls, value: (hit) => hit.object.userData.i,
+    g, top: { mesh: dish, high: 0.14 }, parts: balls, value: (hit) => hit.object.userData.i,
     show(choice, who = -1) { order = choice === undefined ? 1 : choice; picked = who; },
     tick(t, dt, still) {
       beam.rotation.y = mod(t * FAN, Math.PI * 2) - FAN;
@@ -52,6 +57,7 @@ export function radar() {
         const jump = still ? 0 : 0.34 * Math.exp(-since * 1.1) * Math.abs(Math.sin(since * 5));
         m.position.set(Math.cos(u.a) * u.d, 0.14 + u.r + jump * (1 - u.up) + u.up * 0.16, -Math.sin(u.a) * u.d);
         m.scale.setScalar(1 + u.up * 0.18);
+        round[i].set(m.position.x, m.position.y - 0.07, m.position.z, u.r * m.scale.x);
         m.material.color.lerp(COLOURS[rank < 3 ? 0 : rank < 11 ? 1 : 2], e);
       });
       halo.visible = picked >= 0;

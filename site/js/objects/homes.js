@@ -1,14 +1,14 @@
 // Mortgage Payback: a hundred homes that will stop paying. The ones the model catches light up and rise.
 import { ease, hash, pop } from "../util.js";
-import { THREE, std, solid, many } from "./kit.js";
+import { THREE, std, solid, many, polish } from "./kit.js";
 
 const N = 100, CAUGHT = [69, 81];   // at 50% risk and at 35%, from the report
 
-export function homes() {
+export function homes(mirror) {
   const g = new THREE.Group();
   const walls = many(new THREE.BoxGeometry(0.17, 0.15, 0.17).translate(0, 0.075, 0), std("#ffffff"), N);
   const roofs = many(new THREE.ConeGeometry(0.152, 0.13, 4, 1).rotateY(Math.PI / 4).translate(0, 0.215, 0), std("#ffffff"), N);
-  const base = solid(new THREE.BoxGeometry(2.86, 0.09, 2.86), std("#3c0811"));
+  const base = solid(new THREE.BoxGeometry(2.86, 0.09, 2.86), polish(std("#3c0811", { roughness: 0.22 }), { mirror, near: "vec2 q=max(abs(fract(p.xz/.275)-.5)*.275-.085,0.); near=1.-.6*exp(-length(q)/.04);" }));
   base.position.y = 0.045;
   g.add(base, walls, roofs);
 
@@ -16,7 +16,7 @@ export function homes() {
   const o = new THREE.Object3D(), c = new THREE.Color(), lit = new Float32Array(N);
   let choice;
   return {
-    g,
+    g, top: { mesh: base, high: 0.09 },
     show(i) { choice = i; },
     tick(t, dt, still) {
       const n = choice === undefined ? CAUGHT[still || t % 8 > 3.6 ? 1 : 0] : CAUGHT[choice];
