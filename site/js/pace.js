@@ -63,7 +63,7 @@ export function pacer(gl, first = 1) {
       if (!pages[name]) {
         const last = now, room = Math.min(17, beat * 2) * ENOUGH * 0.85;
         let at = was[name];
-        if (!at) at = took ? Math.sqrt(room / (took * WORK[name])) : last && last.at < 1 ? last.at * Math.sqrt(WORK[last.name] / WORK[name]) : first;
+        if (!at) at = took ? Math.sqrt(room / (took * WORK[name])) : last && last.at < 1 ? last.at * Math.sqrt(WORK[last.name] / WORK[name]) : Math.min(first, Math.sqrt(1.2 / WORK[name]));
         pages[name] = { name, at: Math.min(1, Math.max(LEAST, at)), ups: 0, quick: false, slow: false, first: null };
       }
       now = pages[name];

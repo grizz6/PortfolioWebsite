@@ -20,6 +20,7 @@ export default function* project(renderer, projects) {
   scene.environmentIntensity = 0.8;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: bg, roughness: 0.75 }));
   floor.receiveShadow = true;
+  floor.renderOrder = 1;                 // after what stands on it
   floor.position.y = FLOOR;
   const key = sun(3.1, [-6, 10, 6], 4.6);
   /* the stand takes some of the light from the floor around it */

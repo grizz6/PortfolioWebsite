@@ -21,6 +21,7 @@ export default function* home(renderer) {
   const ground = paper(PAPER), ink = lacquer(), key = sun(2.7, [-5, 7, 9], 5, [1.8, 0, 0]);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), ground);
   wall.receiveShadow = true;
+  wall.renderOrder = 1;                  // after the letters, which hide a part of it
 
   yield* forge(["Grıshma", "Gaȷurel"]);
   const letters = setLines(["Grıshma", "Gaȷurel"], ink, { indent: 0.62 }), meshes = letters.map((l) => l.m);
