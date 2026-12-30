@@ -11,7 +11,7 @@ import { SPIN, Whirl } from "../gl/whirl.js";
 import { edges, foot } from "../edges.js";
 import { aim, layout, lighten, tint, untint, wear } from "../tint.js";
 import { root, touchUI } from "../state.js";
-import { clamp, ease, lerp, pop, smooth } from "../util.js";
+import { clamp, ease, lerp, mod, pop, smooth } from "../util.js";
 
 // The four pages: `far` is how the wall looks when it is lit, and `type` the words on it: "Come", the ball and the address,
 // the sides of the letters, everything else, and "say hi". One of the two colours is quiet and one loud, both warm; large
@@ -197,7 +197,7 @@ export default function* contact(renderer) {
       mist.scale.set(W * unit * mf * 1.3, HIGH * mf, 1);
       mist.material.uniforms.a.value.set(...(tall ? [1 - under / H, 1 - (under - 90) / H, 1 - (top + 80) / H, 1 - (top + 6) / H] : [0.0, 0.12, 0.84, 0.97]));
       const wide = d.size * unit, o = at(d.x + d.w - l.width * d.size, d.y);
-      l.forEach((v) => v.m.position.set(v.x + (tall && v.row ? join : 0), v.y + (tall && v.row ? LEAD : 0), 0));
+      l.forEach((v) => v.m.position.set(v.x + (tall && v.row ? join : 0), (v.home = v.y + (tall && v.row ? LEAD : 0)), 0));
       words.scale.setScalar(wide);
       words.position.set(tall ? at(d.x, 0)[0] : o[0], o[1] - 0.8 * wide, WALL + 0.21 * wide);
       const wx = Math.max(3.6 * W / H, 2.6) + 0.8, sc = key.shadow.camera;
@@ -277,12 +277,15 @@ export default function* contact(renderer) {
         if (!away) edges(s.edge);
       }
 
+      const beat = beats(t, 1.35), j = still ? { up: 0, flat: 0 } : bounce(beat, 1.35), hit = mod(beat, 1.35);
       l.forEach((o, m) => {
         const a = still ? 1 : seg(t, 0.1 + m * 0.045, 0.7 + m * 0.045);
         o.m.scale.setScalar(Math.max(0.001, pop(a)));
         o.m.position.z = (1 - smooth(a)) * 0.8;
+        /* the letters near the ball give way a little when it lands on them */
+        const off = Math.hypot(o.m.position.x - i.m.position.x, o.home - i.home), after = hit - off * 0.12;
+        o.m.position.y = o.home - (still || a < 1 || after < 0 ? 0 : 0.05 * Math.exp(-off * 1.3 - after * 6) * Math.sin(after * 13));
       });
-      const j = still ? { up: 0, flat: 0 } : bounce(beats(t, 1.35), 1.35);
       dot.position.set(i.m.position.x, i.m.position.y + 0.39 + j.up * (tall ? 0.2 : 0.62), 0.085);
       dot.scale.set(1 + j.flat * 0.6, 1 - j.flat, 1).multiplyScalar(Math.max(0.001, still ? 1 : pop(seg(t, 0.8, 1.2))));
     },
