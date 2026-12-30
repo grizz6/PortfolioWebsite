@@ -1,7 +1,7 @@
 // Counts visits with GoatCounter, which sets no cookies and keeps nothing personal. ACCOUNT is the name of the account
-// there, the first part of its address; while it is empty nothing is counted and nothing is sent.
+// there, the first part of its address; if it is empty, nothing is counted and nothing is sent.
 // Open the site once with ?me at the end of the address, and it never counts the visits from that browser again.
-const ACCOUNT = "";
+const ACCOUNT = "griz";
 
 const asked = new URLSearchParams(location.search);
 let mine = asked.has("me");
