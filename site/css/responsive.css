@@ -13,7 +13,7 @@
   nav .links { margin-right: -8px; }
 
   #home { --big: clamp(24px, 7.7vw, 46px); }
-  .role { top: calc(var(--top) + 8px); max-width: 10.6em; }
+  .role { top: calc(var(--top) + 8px); max-width: 9.4em; }
   .more { right: var(--gx); top: auto; bottom: calc(60px + env(safe-area-inset-bottom, 0px)); max-width: 19em; text-wrap: balance; }
 
   .detail { right: var(--gx); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; }

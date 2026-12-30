@@ -3,7 +3,7 @@
 // what you read below the heading when a stamp comes to the front.
 export const stamps = [
   {
-    id: "swe", lines: ["Software & Data", "Engineer"], text: "Aaran Tech, 2021 to 2023",
+    id: "swe", lines: ["Data", "Engineer"], text: "Aaran Tech, 2021 to 2023",
     when: "Aaran Tech, remote, Feb 2021 to Jun 2023",
     points: [
       "Built the Django backend of an online store: catalog, orders and stock.",
