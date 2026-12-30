@@ -160,7 +160,7 @@ export function room(name) {
   const k = kit();
   (ROOMS[name] || ROOMS.callers)(k);
   const m = k.done();
-  indoors(m.material, true);
+  indoors(m.material, true, name === "home");
   return m;
 }
 
@@ -176,7 +176,7 @@ export function acts(person) {
       yield;
     }
     let things = null;
-    if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); indoors(things.material, true); }
+    if (a.things) { const k = kit(); a.things(k); g.add(things = k.done()); indoors(things.material, true, name === "home"); }
     return { g, who, things, step(t, look = 0) { who.forEach((p) => p.m.step(t, p.busy, look)); } };
   };
 }
