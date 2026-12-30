@@ -50,6 +50,12 @@ main.light .btn { background: var(--on); color: var(--ink); }
 .js #a-list { position: static; }
 .js #a-list > li { position: absolute; padding-top: 0.25em; width: min(29em, 40vw); font-size: clamp(15px, min(1.35vw, 2.4vh), 21px); opacity: 0; transform: translateY(10px); transition: opacity 0.18s, transform 0.18s; }
 .js #a-list > li.on { opacity: 1; transform: none; transition: opacity 0.4s 0.16s, transform 0.5s 0.16s cubic-bezier(0.22, 1, 0.36, 1); }
+/* its lines come one after the other */
+.js #a-list .on :is(ul li, .with) { animation: line 0.55s var(--soft) backwards; animation-delay: calc(0.24s + var(--n, 0) * 0.07s); }
+#a-list ul li:nth-child(2) { --n: 1; }
+#a-list ul li:nth-child(3) { --n: 2; }
+#a-list .with { --n: 3; }
+@keyframes line { from { opacity: 0; transform: translateY(8px); } }
 #a-list h3 { font-size: 1.5em; font-weight: 900; line-height: 1.05; letter-spacing: -0.045em; }
 #a-list button { padding: 0; font: inherit; letter-spacing: inherit; text-align: left; }
 .js main #a-list button { pointer-events: none; }
