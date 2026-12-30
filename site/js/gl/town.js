@@ -318,6 +318,14 @@ export function* town(sky) {
       diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.2*uWet),vec3(.92,.92,.96),smoothstep(.3,.72,up)*min(1.,uWhite*1.4));
       float own=step(1.1,vColor.r)*max(step(1.46,vColor.r),step(uAwake,vColor.r)); totalEmissiveRadiance+=vColor.rgb*vec3(1.,.86,.66)*own*uLamps;`);
   };
+  // the sun shines through a leaf: the side it does not reach is lit too, in a warmer green, most of all when you look towards it
+  const through = (o) => {
+    o.fragmentShader = o.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        { vec3 to=directionalLights[0].direction; float at=max(0.,dot(-normal,to)),look=pow(max(0.,dot(-normalize(vViewPosition),to)*.5+.5),6.);
+          reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.12,1.05,.5)*directionalLights[0].color*(.1*at+.05*look); }
+      #endif`);
+  };
   // leaves move a little, each in its own time, and more when it blows
   const leafy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 1.1, ...twig() }), needles = leafy.clone();        // they face outward: those behind the crown are not drawn
   yield;
@@ -329,6 +337,7 @@ export function* town(sky) {
   leafy.onBeforeCompile = needles.onBeforeCompile = (o) => {
     Object.assign(o.uniforms, { uT, uWind, uLeaves });
     weather(o);
+    through(o);
     o.vertexShader = o.vertexShader.replace("#include <common>", "#include <common>\nuniform float uT,uWind; uniform vec2 uLeaves; attribute float keep;").replace("#include <begin_vertex>", `#include <begin_vertex>
       vec3 root=instanceMatrix[3].xyz; float high=smoothstep(.05,1.4,position.y), gust=.35+uWind;
       transformed.x+=high*gust*(.045*sin(uT*1.1+root.x*.6+root.z*.3)+.02*sin(uT*2.7+position.y*3.+root.x)+.014*sin(uT*7.+position.x*31.+position.z*23.));
