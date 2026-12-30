@@ -2,7 +2,7 @@
 // Grishma and the j in Gajurel, and hops between them for as long as you stay.
 import * as THREE from "../vendor/three.module.min.js";
 import { Lens, glow } from "../gl/glass.js";
-import { daylight, sun, reach, paper, lacquer } from "../gl/light.js";
+import { daylight, falloff, sun, reach, paper, lacquer } from "../gl/light.js";
 import { forge, setLines, dotPlace, plates } from "../gl/letters.js";
 import { marble, hop } from "../gl/marble.js";
 import { clamp, ease, pop, smooth } from "../util.js";
@@ -18,7 +18,7 @@ export default function* home(renderer) {
   scene.background = PAPER.clone();
   scene.environment = daylight(renderer);
 
-  const ground = paper(PAPER), ink = lacquer(), key = sun(2.7, [-5, 7, 9], 5, [1.8, 0, 0]);
+  const ground = falloff(paper(PAPER), { at: [0.6, 1.6], near: 1.2, far: 6.2, less: { value: 0.83 } }), ink = lacquer(), key = sun(2.7, [-5, 7, 9], 5, [1.8, 0, 0]);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), ground);
   wall.receiveShadow = true;
   wall.renderOrder = 1;                  // after the letters, which hide a part of it

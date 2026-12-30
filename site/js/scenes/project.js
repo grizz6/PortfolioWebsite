@@ -1,7 +1,7 @@
 // The page of a project: its object on a stand, close enough to pick at. Drag to turn it. Its name
 // stands beside it in letters; a click on it leads back to Projects.
 import * as THREE from "../vendor/three.module.min.js";
-import { studio, sun, reach, lacquer } from "../gl/light.js";
+import { falloff, studio, sun, reach, lacquer } from "../gl/light.js";
 import { Mirror, beam, polish } from "../gl/sheen.js";
 import { thrift } from "../pace.js";
 import { forge, plates, setLines } from "../gl/letters.js";
@@ -16,7 +16,7 @@ export default function* project(renderer, projects) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 90), bg = new THREE.Color();
   scene.background = bg;
   scene.fog = new THREE.Fog(bg, 14, 26);
-  scene.environment = studio(renderer, "#5b4a47", [["#fffaf6", 8, 6, 4, -6, 9, 5], ["#ffe6da", 3, 3, 8, 9, 2, 5], ["#ffffff", 3, 6, 1.4, 0, 9, -6]]);
+  scene.environment = studio(renderer, "#5b4a47", [["#fffaf6", 8, 6, 4, -6, 9, 5], ["#ffe6da", 3, 3, 8, 9, 2, 5], ["#ffffff", 3, 6, 1.4, 0, 9, -6], ["#ffb98a", 7, 9, 1.6, 5, 4, -9], ["#ffd8c4", 5, 1.2, 9, -10, 3, -5]]);
   scene.environmentIntensity = 0.8;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: bg, roughness: 0.75 }));
   floor.receiveShadow = true;
@@ -25,6 +25,8 @@ export default function* project(renderer, projects) {
   const key = sun(3.1, [-6, 10, 6], 4.6);
   /* the stand takes some of the light from the floor around it */
   polish(floor.material, { near: "float d=max(0.,length(p.xz)-1.7); near=1.-.7*(1.-d/sqrt(d*d+.07));" });
+  const dim = { value: 1 };                // on a light ground it would only look dirty
+  falloff(floor.material, { at: [0, 0, 0], near: 1.6, far: 8, less: dim });
   const mirror = new Mirror(), air = beam(key, { wide: 1.9, long: 6, floor: FLOOR + 0.2 });
   scene.add(floor, key, key.target, air);
 
@@ -92,6 +94,7 @@ export default function* project(renderer, projects) {
       bg.copy(stands[i].ground);
       floor.material.color.copy(bg);
       scene.fog.color.copy(bg);
+      dim.value = projects[i].dark ? 0.72 : 0.97;
     },
     pour(project, letter) { stands[front].name.dot.pick(letter); },       // where the ink comes from when you leave
     show(...what) { stands[front].show(...what); },

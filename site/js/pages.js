@@ -42,7 +42,7 @@ function note(p, how = "pushState") {
 const light = (p) => (p.page === "project" ? projects[p.i].dark : p.page === "contact" || p.page === "projects" ? !!(have(p.page) || {}).light : false);
 
 // the colour at the top edge of a page, as it looks in the light of its scene
-const EDGE = { home: "#e9dad1", about: "#f1ebe8" };
+const EDGE = { home: "#ebdacf", about: "#f1ebe8" };
 const edge = (p) => (p.page === "project" ? projects[p.i].ground : EDGE[p.page] || (have(p.scene) || {}).edge || EDGE.home);
 
 // put up the words of a place
