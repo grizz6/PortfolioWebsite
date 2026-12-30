@@ -3,7 +3,7 @@ import { projects } from "../data/projects.js";
 import { calm } from "./state.js";
 import { have, redraw } from "./stage.js";
 import { VIEWS } from "./views.js";
-import { esc } from "./util.js";
+import { esc, freshen } from "./util.js";
 
 const ARROW = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M4 2h6v6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const $ = (id) => document.getElementById(id);
@@ -36,9 +36,11 @@ function page() {
 }
 
 // what the object shows, and what is said about it
-function tell() {
+let told = "";
+function tell(moving) {
   el.play.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === choice)));
-  el.out.innerHTML = view().out(choice, picked);
+  const words = view().out(choice, picked);
+  if (words !== told) { el.out.innerHTML = told = words; if (!moving) freshen(el.out); }
   if (scene()) scene().show(choice, picked);
   measure();
   redraw();
@@ -52,11 +54,11 @@ export function measure() {
   const spots = [...el.text.querySelectorAll("h2 span")].map((l) => ({ x: box.offsetLeft + l.offsetLeft, y: top + l.offsetTop + l.offsetHeight / 2 + size * 0.363, size }));
   scene().leave(front, (top + a.offsetTop + a.offsetHeight + 6) / h, (top + b.offsetTop + 4) / h, spots);
 }
-export function choose(i) {
+export function choose(i, moving) {
   clearTimeout(timer);
   choice = i;
   if (view().pick) picked = view().pick(i, picked);
-  tell();
+  tell(moving);
 }
 export const chooseNext = () => choose((choice + 1) % view().options.length);
 export function pickPart(i) {
@@ -73,7 +75,7 @@ export function face(i) {
   front = i;
   page();
   picked = -1;
-  choose(0);
+  choose(0, true);
   const { later } = view();
   if (later === undefined) return;
   if (calm.matches) choose(later); else timer = setTimeout(() => choose(later), 2300);

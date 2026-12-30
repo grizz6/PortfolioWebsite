@@ -1,4 +1,6 @@
-// Small maths helpers shared by the scenes and the pages.
+// Small helpers shared by the scenes and the pages, most of them maths.
+import { calm } from "./state.js";
+
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -24,6 +26,9 @@ export const hash = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const num = (n) => n.toLocaleString("en-US");
 export const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+
+// new words come up softly in the place of the old ones
+export const freshen = (e, far = 5) => { if (!calm.matches && e.animate) e.animate([{ opacity: 0, transform: `translateY(${far}px)` }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }); };
 
 // a job that comes in pieces, a generator, from start to end
 export const whole = (job) => { let r; do r = job.next(); while (!r.done); return r.value; };
