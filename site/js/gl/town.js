@@ -327,7 +327,7 @@ export function* town(sky) {
       #endif`);
   };
   // leaves move a little, each in its own time, and more when it blows
-  const leafy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 1.1, ...twig() }), needles = leafy.clone();        // they face outward: those behind the crown are not drawn
+  const leafy = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 1.1, defines: { STANDARD: "", FEW: "" }, ...twig() }), needles = leafy.clone();        // they face outward: those behind the crown are not drawn
   yield;
   Object.assign(needles, twig(true));
   yield;
@@ -371,7 +371,7 @@ export function* town(sky) {
   const stems = woods.map((w) => many(w.geometry, wood, MOST.trees));
   const bushes = many(yield* crown(9, 190, [[0, 0.24, 0, 0.32], [0.32, 0.17, 0.05, 0.25], [-0.3, 0.19, 0.02, 0.27], [0.05, 0.2, 0.22, 0.25]], 0.13, 0), needles.clone(), MOST.bushes);
   Object.assign(bushes.material, { map: leafy.map, alphaMap: leafy.alphaMap, onBeforeCompile: needles.onBeforeCompile, customProgramCacheKey: needles.customProgramCacheKey });
-  const blade = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 1.1, side: THREE.DoubleSide });
+  const blade = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 1.1, side: THREE.DoubleSide, defines: { STANDARD: "", FEW: "" } });
   blade.onBeforeCompile = (o) => { flat(o); weather(o); };
   blade.customProgramCacheKey = () => "blades";
   const tufts = many(tuft(21, 0), blade, MOST.tufts), flowers = many(tuft(22, 5), blade, MOST.flowers), lamps = many(lantern(), wood, MOST.lamps), benches = many(bench(), wood, MOST.benches), drives = new THREE.Mesh(car(), wood);

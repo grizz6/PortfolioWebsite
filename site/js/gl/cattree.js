@@ -61,8 +61,8 @@ function cushion(r, h) {
 }
 const post = (r, h) => new THREE.CylinderGeometry(r, r, h, 40, 1, true);
 
-// how much light gets to a place on the rope: less close to a cushion, of which only the nearest three count
-const BESIDE = `float k=floor(p.y/${RISE.toFixed(2)}+.5); for(float j=-1.;j<2.;j++){ float a=mod(k+j,5.)*${STEP.toFixed(5)}; vec2 d=vec2(length(p.xz-${FAR.toFixed(2)}*vec2(sin(a),cos(a)))-1.6,abs(p.y-(k+j)*${RISE.toFixed(2)}+.2)-.2); near*=1.-.6*exp(-length(max(d,0.))/.24); }`;
+// how much light gets to a place on the rope: less close to a cushion, of which only the nearest counts
+const BESIDE = `float k=floor(p.y/${RISE.toFixed(2)}+.5); float a=mod(k,5.)*${STEP.toFixed(5)}; vec2 d=vec2(length(p.xz-${FAR.toFixed(2)}*vec2(sin(a),cos(a)))-1.6,abs(p.y-k*${RISE.toFixed(2)}+.2)-.2); near*=1.-.6*exp(-length(max(d,0.))/.24);`;
 
 function wood() {
   const plush = pile(), rope = pile(), piping = pile(), hole = pile(), long = LOOK * RISE;

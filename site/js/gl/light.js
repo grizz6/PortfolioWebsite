@@ -7,20 +7,23 @@ import { touchUI } from "../state.js";
 // it looks around for what stands in the light and how far away that is, which says how soft the edge is here, then it looks again
 // that far around. The looks lie on a spiral, turned by another angle at every pixel, so that few of them are enough.
 // shadowRadius is how many points of the shadow map wider the edge gets on the way through all the depth it has, see soft().
-const LOOKS = touchUI ? 10 : 14, WIDEST = "20.";
+const LOOKS = touchUI ? 6 : 9, FIRST = touchUI ? 5 : 6, WIDEST = "20.";
 const chunk = THREE.ShaderChunk, SPOT = `
   float grainy( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
   vec2 spiral( float i, float n, float turn ) { float a = i * 2.39996323 + turn; return sqrt( ( i + 0.5 ) / n ) * vec2( cos( a ), sin( a ) ); }`;
 chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace("float getShadow( sampler2D shadowMap, vec2", `${SPOT}
   float getShadow( sampler2D shadowMap, vec2`).replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?#elif defined\( SHADOWMAP_TYPE_VSM \)/, `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
       vec2 texel = 1.0 / shadowMapSize;
+      #ifdef FEW       // leaves and grass are too small for an edge of their own
+        shadow = ( texture2DCompare( shadowMap, shadowCoord.xy + texel * vec2( - 0.9, - 0.4 ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + texel * vec2( 0.9, - 0.5 ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + texel * vec2( 0.1, 1.0 ), shadowCoord.z ) ) / 3.0;
+      #else
       float turn = grainy( gl_FragCoord.xy ) * 6.2831853, found = 0.0, sum = 0.0, lean = 0.05 / shadowRadius;       // lean: what is further from the middle may be nearer to the light
-      for ( float i = 0.0; i < 8.0; i ++ ) {
-        vec2 o = spiral( i, 8.0, turn ); o *= length( o ) * ${WIDEST};       // most looks are near, so that thin shadows are not missed
+      for ( float i = 0.0; i < ${FIRST}.0; i ++ ) {
+        vec2 o = spiral( i, ${FIRST}.0, turn ); o *= length( o ) * ${WIDEST};       // most looks are near, so that thin shadows are not missed
         float d = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o * texel ) );
         if ( d < shadowCoord.z - length( o ) * lean ) { found ++; sum += d; }
       }
-      if ( found > 7.5 ) shadow = 0.0;
+      if ( found > ${FIRST}.0 - 0.5 ) shadow = 0.0;
       else if ( found > 0.5 ) {
         float wide = clamp( ( shadowCoord.z - sum / found ) * shadowRadius, 1.3, ${WIDEST} );
         shadow = 0.0;
@@ -30,7 +33,11 @@ chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace("float get
         }
         shadow /= ${LOOKS}.0;
       }
+      #endif
     #elif defined( SHADOWMAP_TYPE_VSM )`);
+
+// what faces away from the light is dark anyway
+chunk.lights_fragment_begin = chunk.lights_fragment_begin.replace("directionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow )", "directionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 )");
 
 // how large the light is: `size` is how much wider the edge of a shadow gets for every unit it falls. Call it when the area has changed.
 export function soft(l, size = l.userData.size) {

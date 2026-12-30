@@ -7,7 +7,7 @@ const LEAST = touchUI ? 0.62 : 0.55;     // never fewer than this share of the p
 const STEP = 0.84;                       // how much a step takes off where nobody can tell how long the card took
 const ENOUGH = 0.6, SPARE = 0.36;        // the part of the time between two pictures that drawing one may take, and below which it may get more pixels
 const TOLD = 10, SEEN = 24;              // how many pictures it looks at before it decides, with and without a clock on the card
-const WORK = { home: 1, about: 0.65, projects: 1.8, project: 0.4, contact: 1.6 };        // what a picture of each takes, next to one of Home
+const WORK = { home: 1, about: 0.65, projects: 1.8, project: 0.7, contact: 1.6 };        // what a picture of each takes, next to one of Home
 
 // Where the fewest pixels are not enough either: shadows then move in every second picture on all pages, and the fur has fewer
 // layers.
