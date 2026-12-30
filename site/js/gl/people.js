@@ -35,7 +35,7 @@ export function crowd({ file, picture }) {
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   map.needsUpdate = true;
-  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.82, envMapIntensity: 1.6, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.22, alphaTest: 0.42, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ map, roughness: 0.82, envMapIntensity: 1.6, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.22, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
   indoors(material);
 
   function body(p) {

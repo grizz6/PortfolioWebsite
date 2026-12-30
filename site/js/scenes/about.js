@@ -103,7 +103,7 @@ function words(stamp, look, w, h, type) {
 
 // a print that floods in from a point a little below its middle
 function flood(map, high, cut) {
-  const m = new THREE.MeshBasicMaterial({ map, toneMapped: false, alphaTest: cut ? 0.5 : 0, transparent: false });
+  const m = new THREE.MeshBasicMaterial({ map, toneMapped: false, alphaTest: cut ? 0.5 : 0, alphaToCoverage: !!cut, transparent: false });
   m.userData.on = { value: 1 };
   m.userData.high = { value: high };
   m.onBeforeCompile = (s) => {
