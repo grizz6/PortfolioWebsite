@@ -17,10 +17,10 @@ import { clamp, ease, lerp, mod, pop, smooth } from "../util.js";
 // the sides of the letters, everything else, and "say hi". One of the two colours is quiet and one loud, both warm; large
 // words stand out from the page by at least 3 to 1, small ones by 4.5.
 const WORLDS = [
-  { wall: "#efe8e4", far: "#eee1d9", type: ["#3a0512", "#1f0209", "#3a0512", "#cf2f5b"], light: false },
-  { wall: "#b51d33", far: "#bd1129", type: ["#ffe3da", "#d98d80", "#ffe9e2", "#1a0308"], light: true },
-  { wall: "#f2b8a8", far: "#efae9c", type: ["#4a0a1c", "#26040d", "#4a0a1c", "#b51d33"], light: false },
-  { wall: "#74101f", far: "#7b0a18", type: ["#f2b8a8", "#b5655c", "#ffd9ce", "#ff7f9b"], light: true }
+  { wall: "#efe8e4", far: "#eeded5", type: ["#3a0512", "#1f0209", "#3a0512", "#cf2f5b"], light: false },
+  { wall: "#b51d33", far: "#bb102a", type: ["#ffe3da", "#d98d80", "#ffe9e2", "#1a0308"], light: true },
+  { wall: "#f2b8a8", far: "#efae9a", type: ["#4a0a1c", "#26040d", "#4a0a1c", "#b51d33"], light: false },
+  { wall: "#74101f", far: "#780a1a", type: ["#f2b8a8", "#b5655c", "#ffd9ce", "#ff7f9b"], light: true }
 ];
 const REST = 3.4;                        // seconds you can look at the tree before the next whirl
 const AGAIN = 0.7;                       // the share of a whirl after which a click may start the next one

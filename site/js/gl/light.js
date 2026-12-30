@@ -12,6 +12,7 @@ const chunk = THREE.ShaderChunk, SPOT = `
   float grainy( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
   vec2 spiral( float i, float n, float turn ) { float a = i * 2.39996323 + turn; return sqrt( ( i + 0.5 ) / n ) * vec2( cos( a ), sin( a ) ); }`;
 chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace("float getShadow( sampler2D shadowMap, vec2", `${SPOT}
+  vec3 glowing( float s ) { return vec3( s + 0.34 * s * ( 1.0 - s ), s, s - 0.16 * s * ( 1.0 - s ) ); }
   float getShadow( sampler2D shadowMap, vec2`).replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?#elif defined\( SHADOWMAP_TYPE_VSM \)/, `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
       vec2 texel = 1.0 / shadowMapSize;
       #ifdef FEW       // leaves and grass are too small for an edge of their own
@@ -37,7 +38,9 @@ chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace("float get
     #elif defined( SHADOWMAP_TYPE_VSM )`);
 
 // what faces away from the light is dark anyway
-chunk.lights_fragment_begin = chunk.lights_fragment_begin.replace("directionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow )", "directionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 )");
+chunk.lights_fragment_begin = chunk.lights_fragment_begin.replace("directionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow )", "directionalLightShadow = directionalLightShadows[ i ];\n\t\tdirectLight.color *= ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 )")
+  // where a shadow ends some light still comes through, and what does is warmer
+  .replace("? getShadow( directionalShadowMap[ i ]", "? glowing( getShadow( directionalShadowMap[ i ]").replace("vDirectionalShadowCoord[ i ] ) : 1.0", "vDirectionalShadowCoord[ i ] ) ) : vec3( 1.0 )");
 
 // how large the light is: `size` is how much wider the edge of a shadow gets for every unit it falls. Call it when the area has changed.
 export function soft(l, size = l.userData.size) {
@@ -80,8 +83,25 @@ export function studio(renderer, base, panels) {
 }
 
 export const daylight = (renderer) => studio(renderer, "#8d8480", [
-  ["#fffaf6", 9, 6, 4, -7, 8, 8], ["#fff2ea", 3.4, 2, 9, 10, 2, 5], ["#ffffff", 5, 3, 1.6, 2, 9, 9], ["#ff9f86", 1.2, 8, 2, 0, -9, 5]
+  ["#fffaf6", 9, 6, 4, -7, 8, 8], ["#fff2ea", 3.4, 2, 9, 10, 2, 5], ["#ffffff", 5, 3, 1.6, 2, 9, 9], ["#ff9f86", 1.2, 8, 2, 0, -9, 5],
+  ["#ffeade", 0.55, 15, 5, 3, 10, 13], ["#ffd9c6", 6, 1.1, 12, 13, 3, 1], ["#fff4ec", 4, 14, 1, -2, 12, 2]
 ]);
+
+// Light is strongest near the lamp: a wall gets less of it the further away from `at` a place is, and what is left is warmer.
+// `near` and `far` are where that begins and ends, and `less`, a { value }, what is left there.
+export function falloff(m, { at, near, far, less }) {
+  const has = m.onBeforeCompile, key = [at, near, far].join(), v = (n) => Number(n).toFixed(3);
+  m.onBeforeCompile = (s, r) => {
+    has.call(m, s, r);
+    s.uniforms.uLess = less;
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vWide;").replace("#include <project_vertex>", `#include <project_vertex>\nvWide=(modelMatrix*vec4(transformed,1.)).${at.length > 2 ? "xz" : "xy"};`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vWide; uniform float uLess;")
+      .replace("#include <opaque_fragment>", `float gone=smoothstep(${v(near)},${v(far)},distance(vWide,vec2(${v(at[0])},${v(at[1])}))); outgoingLight*=mix(vec3(1.03,1.02,1.),vec3(min(1.,uLess*1.05),uLess,uLess*.97),gone);\n#include <opaque_fragment>`);
+  };
+  const was = m.customProgramCacheKey;
+  m.customProgramCacheKey = () => was.call(m) + "falloff" + key;
+  return m;
+}
 
 // `size` is half the width of the area that gets shadows
 export function sun(power, pos, size, target = [0, 0, 0]) {
