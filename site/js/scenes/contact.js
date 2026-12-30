@@ -2,7 +2,7 @@
 // you click says meow. Every few seconds, or when you click anywhere else, ribbons of ink wind over the page and leave the next colours behind. The dot of the i bounces
 // above the heading, and leads home.
 import * as THREE from "../vendor/three.module.min.js";
-import { daylight, sun, lacquer, paper } from "../gl/light.js";
+import { daylight, sun, lacquer, paper, soft } from "../gl/light.js";
 import { forge, setLines } from "../gl/letters.js";
 import { beats, bounce, marble } from "../gl/marble.js";
 import { groom } from "../gl/cats.js";
@@ -204,11 +204,12 @@ export default function* contact(renderer) {
       Object.assign(sc, { left: -wx, right: wx, top: 4.4, bottom: -4.4 });
       sc.updateProjectionMatrix();
       /* the same grain both ways, and no finer than the shadow needs */
-      const grain = (v) => Math.min(2048, Math.ceil(v * 2 / 0.0043 / 256) * 256), map = key.shadow.mapSize;
+      const grain = (v) => Math.min(2048, Math.ceil(v * 2 / 0.007 / 256) * 256), map = key.shadow.mapSize;
       if (map.x !== grain(wx) || map.y !== grain(4.4)) {
         map.set(grain(wx), grain(4.4));
         if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
       }
+      soft(key);
       front.aspect = W / H;
       front.updateProjectionMatrix();
       front.updateMatrixWorld();

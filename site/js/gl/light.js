@@ -1,13 +1,43 @@
 // Light and the camera: a studio of glowing panels that everything reflects, a sun with soft shadows,
 // and how far back to stand.
 import * as THREE from "../vendor/three.module.min.js";
+import { touchUI } from "../state.js";
 
-// Soft shadows look sixteen times at every pixel. In full light and in full shade five looks are enough: the
-// other eleven only matter along the edge.
-THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace("uv -= f * texelSize;", `uv -= f * texelSize;
-  float five = texture2DCompare( shadowMap, uv + 0.5 * texelSize, shadowCoord.z );
-  for ( int i = 0; i < 4; i ++ ) five += texture2DCompare( shadowMap, uv + ( vec2( i % 2, i / 2 ) * 3.0 - 1.0 ) * texelSize, shadowCoord.z );
-  if ( five < 0.5 || five > 4.5 ) shadow = five * 0.2; else`);
+// Shadows as the sun makes them: sharp where a thing touches what its shadow falls on, and softer the further it is away. First
+// it looks around for what stands in the light and how far away that is, which says how soft the edge is here, then it looks again
+// that far around. The looks lie on a spiral, turned by another angle at every pixel, so that few of them are enough.
+// shadowRadius is how many points of the shadow map wider the edge gets on the way through all the depth it has, see soft().
+const LOOKS = touchUI ? 10 : 14, WIDEST = "20.";
+const chunk = THREE.ShaderChunk, SPOT = `
+  float grainy( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
+  vec2 spiral( float i, float n, float turn ) { float a = i * 2.39996323 + turn; return sqrt( ( i + 0.5 ) / n ) * vec2( cos( a ), sin( a ) ); }`;
+chunk.shadowmap_pars_fragment = chunk.shadowmap_pars_fragment.replace("float getShadow( sampler2D shadowMap, vec2", `${SPOT}
+  float getShadow( sampler2D shadowMap, vec2`).replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?#elif defined\( SHADOWMAP_TYPE_VSM \)/, `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+      vec2 texel = 1.0 / shadowMapSize;
+      float turn = grainy( gl_FragCoord.xy ) * 6.2831853, found = 0.0, sum = 0.0, lean = 0.05 / shadowRadius;       // lean: what is further from the middle may be nearer to the light
+      for ( float i = 0.0; i < 8.0; i ++ ) {
+        vec2 o = spiral( i, 8.0, turn ) * ${WIDEST};
+        float d = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + o * texel ) );
+        if ( d < shadowCoord.z - length( o ) * lean ) { found ++; sum += d; }
+      }
+      if ( found > 7.5 ) shadow = 0.0;
+      else if ( found > 0.5 ) {
+        float wide = clamp( ( shadowCoord.z - sum / found ) * shadowRadius, 1.3, ${WIDEST} );
+        shadow = 0.0;
+        for ( float i = 0.0; i < ${LOOKS}.0; i ++ ) {
+          vec2 o = spiral( i, ${LOOKS}.0, turn ) * wide;
+          shadow += texture2DCompare( shadowMap, shadowCoord.xy + o * texel, shadowCoord.z - length( o ) * lean );
+        }
+        shadow /= ${LOOKS}.0;
+      }
+    #elif defined( SHADOWMAP_TYPE_VSM )`);
+
+// how large the light is: `size` is how much wider the edge of a shadow gets for every unit it falls. Call it when the area has changed.
+export function soft(l, size = l.userData.size) {
+  l.userData.size = size;
+  const { camera: c, mapSize } = l.shadow;
+  l.shadow.radius = size * (c.far - c.near) / ((c.top - c.bottom) / mapSize.y);
+}
 
 // panels: [colour, power, width, height, x, y, z]
 export function studio(renderer, base, panels) {
@@ -36,10 +66,10 @@ export function sun(power, pos, size, target = [0, 0, 0]) {
   l.target.position.set(...target);
   l.castShadow = true;
   l.shadow.mapSize.set(2048, 2048);
-  l.shadow.radius = 5;
   l.shadow.bias = -0.0004;
   l.shadow.normalBias = 0.02;
   Object.assign(l.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.5, far: 60 });
+  soft(l, 0.12);
   return l;
 }
 

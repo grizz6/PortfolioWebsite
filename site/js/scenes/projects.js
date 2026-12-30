@@ -2,7 +2,7 @@
 // has the time of day, the season and the weather of Washington DC, as js/sky.js finds them. Click them to open it. There can be any number of projects: they are spread evenly over the screen first,
 // all of the same size, and then put where the ground lies behind those places.
 import * as THREE from "../vendor/three.module.min.js";
-import { studio, sun } from "../gl/light.js";
+import { studio, sun, soft } from "../gl/light.js";
 import { acts, room } from "../gl/acts.js";
 import { alive } from "../gl/alive.js";
 import { forge, plates, setLines } from "../gl/letters.js";
@@ -184,6 +184,7 @@ export default function* projects(renderer, list, people) {
       wide += 5;
       Object.assign(key.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide, near: -60, far: 90 });
       key.shadow.camera.updateProjectionMatrix();
+      soft(key, 0.05);
 
       /* the neighbourhood fills what is left: nothing stands in front of a room, or behind words */
       const air = 7, menu = [[0, 0, W, 16], ...bar.map((e) => e.getBoundingClientRect()).map((r) => [r.left - 12, 0, r.right + 12, r.bottom])], words = [
