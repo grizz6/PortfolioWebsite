@@ -1,5 +1,5 @@
 // Boot: deal the projects and the stamps, wait for the type, then open the page the address asks for.
-import { root } from "./state.js";
+import { calm, root } from "./state.js";
 import { deal } from "./deck.js";
 import { initStage, warm } from "./stage.js";
 import { initDetail } from "./detail.js";
@@ -25,6 +25,8 @@ async function boot() {
   await start();
   bindInput();
   root.classList.add("ready");
+  /* the words of the first page come up one after the other */
+  if (!calm.matches && root.animate) document.querySelectorAll("main > section:not([hidden]) > :is(p:not(.sr-only), a)").forEach((e, i) => e.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 900, delay: 120 + i * 110, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }));
   window.__ready = true;
   setTimeout(() => warm(rehearse), 1800);       // when the first page has come up
 }
