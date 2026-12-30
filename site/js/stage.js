@@ -1,6 +1,6 @@
 // The stage: one canvas behind the words, the scene that plays on it, and what lies under the pointer.
 // A scene is { scene, cam, ball, fit(tall), enter(i, settled), update(t, dt, pointer, still), over(ray) }, made in pieces,
-// and may have draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
+// and may have `rare` shadows, one in so many pictures, draw(target), alone(), press(hit), miss(), hover(hit) and rehearse(). It is built the first time it is
 // needed, or in a quiet moment before. Its camera sees the window; what the stage has below that is added to the view
 // here, except for a scene that is `whole` and sees to it itself.
 import * as THREE from "./vendor/three.module.min.js";
@@ -263,7 +263,7 @@ function frame(ms) {
   pace.begin();
   /* shadows and reflections are soft: they take turns, so that no picture has to do both */
   const all = still || !round;
-  round = round % (thrift.on ? 3 : 2) + 1;
+  round = round % ((now.rare || 2) + (thrift.on ? 1 : 0)) + 1;
   dull = !all && round !== 1;
   thrift.mirror = all || round === 2;
   paint(renderer, now);
