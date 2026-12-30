@@ -187,7 +187,7 @@ const FUR = `${POSE} uniform int uLayers;
   void main(){ float w = ofHead(); mat3 q = nod(), q1 = q / form.z; vec3 p0 = build(jaw(position, w), nor.xyz, w), n0 = mix(nor.xyz, q1 * nor.xyz, w), g0 = mix(gro.xyz, q1 * gro.xyz, w); p0 = mix(p0, q * (p0 - NECK) + NECK, w);
     float tail = smoothstep(-1.7, -2.3, position.x), ruff = smoothstep(.7, 1.2, position.x) * smoothstep(2.1, 1.6, position.x);
     mat4 st = stand(), m = st * skin(); mat3 r = mat3(m); float size = length(st[0].xyz), L = ext.x * .5 * form.y * (1. + max(0., form.y - 1.2) * (tail * 1.6 + ruff * .6)) * mix(1., min(1., 1.25 / max(1., form.y)), w); vec3 n = normalize(r * n0), g = normalize(r * g0 + 1e-4);
-    float h = float(gl_InstanceID % uLayers) / float(uLayers - 1); vec4 p = m * vec4(p0, 1.); p.xyz += (n * h * (.72 - .22 * h) + g * (h * .42 + h * h * .62)) * L * size;
+    float h = 1. - float(gl_InstanceID % uLayers) / float(uLayers - 1);       /* the outer layers come first: what they hide does not have to be drawn */ vec4 p = m * vec4(p0, 1.); p.xyz += (n * h * (.72 - .22 * h) + g * (h * .42 + h * h * .62)) * L * size;
     N = n; G = g; R = position; H = h; O = gro.w; M = ext.yzw; Len = L; vTip = kind(1); vDark = kind(2); vMark = kind(3); bare = step(form.y, .01); say = aSay.x; awake = aLook.z; vec4 ww = modelMatrix * p; W = ww.xyz; N = normalize(mat3(modelMatrix) * N); G = normalize(mat3(modelMatrix) * G); gl_Position = projectionMatrix * viewMatrix * ww; }`;
 
 const COAT = `precision highp sampler3D; uniform sampler3D hair; in vec3 N, G, W, R, M; in float H, O, Len; flat in vec4 vTip, vDark, vMark; flat in float bare, say, awake; ${OUT} ${LIGHT}
@@ -248,10 +248,10 @@ function whiskers(X) {
   return { place, order };
 }
 
-// shells: how many layers the fur has, and it does with fewer where drawing takes too long; fine: the body with more faces
-export function clowder({ shells = 14, fine = true } = {}) {
+// shells: how many layers the fur has, and it does with fewer where drawing takes too long
+export function clowder({ shells = 9 } = {}) {
   for (const all = groom(); !all.next().done;);
-  const g = new THREE.Group(), list = [], { head, file, start } = data, lod = head.lod[fine ? 0 : 1], { rows, tex } = tale;
+  const g = new THREE.Group(), list = [], { head, file, start } = data, lod = head.lod[1], { rows, tex } = tale;
   const at = (K, n, c) => new K(file, start + lod[n], c), own = {}, changing = [], shapes = [], Y = new THREE.Vector3(0, 1, 0);
   const M = new THREE.Matrix4(), V = new THREE.Vector3(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), back = new THREE.Quaternion();
   // a shape that is there once for every cat, or `per` times

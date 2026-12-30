@@ -41,7 +41,7 @@ export default function* contact(renderer) {
 
   yield* groom();
   yield;
-  const tree = cattree({ shells: touchUI ? 8 : 12, fine: !touchUI });
+  const tree = cattree({ shells: touchUI ? 7 : 9 });
   /* it comes out of the colour of the wall at the top, and goes back into it at the bottom.
      Not `transparent`, for then it would be drawn last, and hide the heading */
   const mist = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({

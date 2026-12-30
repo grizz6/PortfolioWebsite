@@ -107,8 +107,8 @@ const some = (a, b) => a + Math.random() * (b - a), one = (list) => list[Math.fl
 // how each of them lies or sits on a round seat: how far from the middle, and whether it looks outward or along
 const WAYS = { perch: [0.55, true], doze: [0.45, true], lounge: [0, false], curl: [0, false], stretch: [0, false], crouch: [EDGE, false], lie: [0.72, true] };
 
-export function cattree({ shells, fine }) {
-  const cats = clowder({ shells, fine }), tree = wood(), group = new THREE.Group(), turn = new THREE.Group(), taken = new Set();
+export function cattree({ shells }) {
+  const cats = clowder({ shells }), tree = wood(), group = new THREE.Group(), turn = new THREE.Group(), taken = new Set();
   // what it does next, and for how long
   const start = (p, act, long) => Object.assign(p, { act, since: 0, long });
   const rest = (p) => { p.play(p.inside ? "lie" : one(["perch", "lounge"]), 0.6); start(p, "rest", some(1.6, 5)); };
